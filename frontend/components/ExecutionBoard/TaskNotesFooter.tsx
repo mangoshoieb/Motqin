@@ -4,7 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, NotebookPen, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
-import { RichTextContent, RichTextEditor, isRichTextEmpty } from "@/components/ui/RichTextEditor";
+import {
+  RichTextContent,
+  RichTextEditor,
+  caretOffsetFromPoint,
+  isRichTextEmpty,
+} from "@/components/ui/RichTextEditor";
 
 // The notes colour — the footer's background. It's the --notes-bg the task
 // card defines (ExecutionTaskRow) and frames its lower sides with, so the
@@ -55,11 +60,28 @@ export const TaskNotesFooter = ({
   const [draft, setDraft] = useState("");
   // What the open note held before this edit, for Escape.
   const [original, setOriginal] = useState<string | null>(null);
+  // Where in the note's text it was clicked, so the editor opens with the
+  // cursor there (undefined = at the end).
+  const [caretOffset, setCaretOffset] = useState<number | undefined>(undefined);
 
-  const startEditing = (target: number | "new") => {
+  // Whether the open list is tall enough to deserve a "hide" button at its
+  // end as well as the one in the header.
+  const listRef = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
+  const listShown = open && (notes.length + systemNotes.length > 0 || editing !== null);
+  useEffect(() => {
+    const list = listRef.current;
+    if (!listShown || !list) return;
+    const observer = new ResizeObserver(([entry]) => setTall(entry.contentRect.height > 260));
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [listShown]);
+
+  const startEditing = (target: number | "new", caret?: number) => {
     const value = target === "new" ? "" : notes[target] ?? "";
     setOriginal(target === "new" ? null : value);
     setSavedAs(null);
+    setCaretOffset(caret);
     setDraft(value);
     setEditing(target);
     onOpenChange(true);
@@ -70,6 +92,7 @@ export const TaskNotesFooter = ({
   if (composeRequest !== seenRequest) {
     setSeenRequest(composeRequest);
     setOriginal(null);
+    setCaretOffset(undefined);
     setSavedAs(null);
     setDraft("");
     setEditing("new");
@@ -159,6 +182,7 @@ export const TaskNotesFooter = ({
       onEscape={revert}
       placeholder="اكتب ملاحظتك... تُحفظ تلقائيًا"
       autoFocus
+      caretOffset={caretOffset}
       minHeightClass="min-h-16"
     />
   );
@@ -220,7 +244,14 @@ export const TaskNotesFooter = ({
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
             <NotebookPen size={13} />
           </span>
-          {total > 0 && <span className="shrink-0 font-semibold">{countLabel}</span>}
+          {total > 0 ? (
+            <span className="shrink-0 font-semibold">{countLabel}</span>
+          ) : (
+            <span className="flex shrink-0 items-center gap-1 font-semibold">
+              <Plus size={12} />
+              أضف ملاحظة
+            </span>
+          )}
           {latest && (
             <span className="min-w-0 truncate text-amber-800/60 dark:text-amber-200/50">· {previewOf(latest)}</span>
           )}
@@ -228,7 +259,65 @@ export const TaskNotesFooter = ({
       )}
 
       {open && (total > 0 || editing !== null) && (
-        <div className="flex flex-col gap-2 border-t border-amber-200/70 px-4 py-3 dark:border-amber-800/40">
+        <div
+          ref={listRef}
+          className="flex flex-col gap-2 border-t border-amber-200/70 px-4 py-3 dark:border-amber-800/40"
+        >
+          {/* Newest first: a note being written goes on top, then the
+              saved ones from the latest back (they're stored oldest first). */}
+          {editing === "new" && editor}
+
+          {notes
+            .map((note, index) => ({ note, index }))
+            .reverse()
+            .map(({ note, index }) =>
+              // The new note being written stays in the editor above.
+              editing === "new" && index === savedAs ? null : editing === index ? (
+                <div key={index}>{editor}</div>
+              ) : (
+                <div
+                  key={index}
+                  className="group flex items-start gap-2 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-zinc-900"
+                >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    title="تعديل الملاحظة"
+                    // Opens the editor with the cursor where the text was
+                    // clicked, so one click is enough to change a word.
+                    onClick={(event) =>
+                      startEditing(index, caretOffsetFromPoint(event.currentTarget, event.clientX, event.clientY))
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") startEditing(index);
+                    }}
+                    className="min-w-0 flex-1 cursor-text"
+                  >
+                    <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
+                  </div>
+                  <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
+                    <button
+                      type="button"
+                      title="تعديل الملاحظة"
+                      onClick={() => startEditing(index)}
+                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      title="حذف الملاحظة"
+                      onClick={() => remove(index)}
+                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ),
+            )}
+
+          {/* The AI planner's notes came with the task — oldest, so last. */}
           {systemNotes.map((note, index) => (
             <div
               key={`system-${index}`}
@@ -242,50 +331,21 @@ export const TaskNotesFooter = ({
             </div>
           ))}
 
-          {notes.map((note, index) =>
-            // The new note being written stays in the trailing editor below.
-            editing === "new" && index === savedAs ? null : editing === index ? (
-              <div key={index}>{editor}</div>
-            ) : (
-              <div
-                key={index}
-                className="group flex items-start gap-2 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-zinc-900"
-              >
-                <div
-                  role="button"
-                  tabIndex={0}
-                  title="تعديل الملاحظة"
-                  onClick={() => startEditing(index)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") startEditing(index);
-                  }}
-                  className="min-w-0 flex-1 cursor-text"
-                >
-                  <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
-                </div>
-                <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
-                  <button
-                    type="button"
-                    title="تعديل الملاحظة"
-                    onClick={() => startEditing(index)}
-                    className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                  >
-                    <Pencil size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    title="حذف الملاحظة"
-                    onClick={() => remove(index)}
-                    className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-            ),
+          {/* A long list: a way to fold it from the bottom too, without
+              scrolling back up to the header. */}
+          {tall && (
+            <button
+              type="button"
+              onClick={() => {
+                if (editing !== null) commit(true);
+                onOpenChange(false);
+              }}
+              className="mt-1 flex items-center justify-center gap-1 self-center rounded-full px-3 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-white/60 dark:text-amber-200 dark:hover:bg-amber-950/50"
+            >
+              <ChevronDown size={13} className="rotate-180" />
+              إخفاء الملاحظات
+            </button>
           )}
-
-          {editing === "new" && editor}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useWeekStartStore } from "@/app/lib/week-start.store";
 import { userPreferencesService } from "@/app/services/user-preferences.service";
 
 // GET /user-preferences, cached through react-query so the planner board,
@@ -21,4 +23,18 @@ export function useWorkHourLimits() {
   const limits =
     data && data.maxWorkHours > 0 ? { min: data.minWorkHours, max: data.maxWorkHours } : null;
   return { limits, isLoading };
+}
+
+// The student's first day of the week (0 = Sunday … 6 = Saturday). The
+// saved preference wins and is copied into the week-start store, which the
+// week helpers read; until it loads, the store's remembered value is used.
+export function useWeekStart() {
+  const { data } = useUserPreferences();
+  const stored = useWeekStartStore((state) => state.startOfWeek);
+  const setStartOfWeek = useWeekStartStore((state) => state.setStartOfWeek);
+  const saved = data?.startOfWeek;
+  useEffect(() => {
+    if (typeof saved === "number") setStartOfWeek(saved);
+  }, [saved, setStartOfWeek]);
+  return typeof saved === "number" ? saved : stored;
 }

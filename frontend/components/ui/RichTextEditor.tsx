@@ -59,7 +59,41 @@ interface RichTextEditorProps {
   autoFocus?: boolean;
   className?: string; // the editing surface
   minHeightClass?: string;
+  // Where to put the cursor on opening, as a character offset into the
+  // note's text (see caretOffsetFromPoint) — so clicking a word in a read-only
+  // note lands the cursor right there instead of at the end.
+  caretOffset?: number;
 }
+
+/**
+ * How many characters into `container`'s text the point (x, y) falls —
+ * for a click on a read-only note, to open the editor at the same spot.
+ */
+export const caretOffsetFromPoint = (container: HTMLElement, x: number, y: number): number | undefined => {
+  type CaretPosition = { offsetNode: Node; offset: number };
+  const doc = document as Document & {
+    caretPositionFromPoint?: (x: number, y: number) => CaretPosition | null;
+    caretRangeFromPoint?: (x: number, y: number) => Range | null;
+  };
+  let node: Node | null = null;
+  let offset = 0;
+  const position = doc.caretPositionFromPoint?.(x, y);
+  if (position) {
+    node = position.offsetNode;
+    offset = position.offset;
+  } else {
+    const range = doc.caretRangeFromPoint?.(x, y);
+    if (range) {
+      node = range.startContainer;
+      offset = range.startOffset;
+    }
+  }
+  if (!node || !container.contains(node)) return undefined;
+  const before = document.createRange();
+  before.selectNodeContents(container);
+  before.setEnd(node, offset);
+  return before.toString().length;
+};
 
 /** Notes editor: a small formatting toolbar over a Tiptap surface. */
 export function RichTextEditor({
@@ -71,11 +105,15 @@ export function RichTextEditor({
   autoFocus = false,
   className,
   minHeightClass = "min-h-22",
+  caretOffset,
 }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: extensions(placeholder),
     content: value,
-    autofocus: autoFocus ? "end" : false,
+    // With a caret offset the cursor is placed by the effect below instead —
+    // Tiptap applies autofocus a tick after creating the editor, so "end"
+    // would land after (and override) it.
+    autofocus: autoFocus && caretOffset === undefined ? "end" : false,
     // The page is server-rendered; the editor must only mount on the client.
     immediatelyRender: false,
     onUpdate: ({ editor }) => onChange(editor.isEmpty ? "" : editor.getHTML()),
@@ -107,6 +145,33 @@ export function RichTextEditor({
     selector: ({ editor: current }) =>
       current ? toolbar.map(({ isActive }) => isActive(current)) : toolbar.map(() => false),
   });
+
+  // Opened from a click on the note: move the cursor to the clicked spot by
+  // counting the same characters through the document's text nodes. Once,
+  // when the editor is ready.
+  useEffect(() => {
+    if (!editor || caretOffset === undefined) return;
+    let remaining = caretOffset;
+    let target: number | null = null;
+    editor.state.doc.descendants((node, pos) => {
+      if (target !== null) return false;
+      if (!node.isText) return true;
+      const length = node.text?.length ?? 0;
+      if (remaining <= length) {
+        target = pos + remaining;
+        return false;
+      }
+      remaining -= length;
+      return false;
+    });
+    // A tick later, once the view is attached and laid out.
+    const timer = window.setTimeout(() => {
+      if (!editor.isDestroyed) editor.commands.focus(target ?? "end");
+    }, 0);
+    return () => window.clearTimeout(timer);
+    // Only on opening — later offsets would yank the cursor mid-typing.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   // Keep the surface in sync when the caller resets the value (e.g. Escape
   // restores the saved note) without clobbering what's being typed.

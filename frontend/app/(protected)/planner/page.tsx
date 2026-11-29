@@ -10,6 +10,7 @@ import { StudyPlanDuration, studyPlansService } from "@/app/services/motqin";
 import {
   applyStudyPlansToDay,
   currentWeekDates,
+  weekdayIndexOf,
   dateOnly,
   formatPlannerDate,
   nextFreePriority,
@@ -24,7 +25,7 @@ import AiPlanningSection from "@/components/Planner/AiPlanningSection";
 import NextWeekBoard from "@/components/Planner/NextWeekBoard";
 import { AddTaskDialog } from "@/components/ExecutionBoard/AddTaskDialog";
 import { ExecutionTask } from "@/app/types/execution-board.types";
-import { useWorkHourLimits } from "@/app/hooks/useUserPreferences";
+import { useWeekStart, useWorkHourLimits } from "@/app/hooks/useUserPreferences";
 import { useBoardDrag } from "@/app/hooks/useBoardDrag";
 import { usePlannerPerformance } from "@/app/hooks/usePlannerPerformance";
 import { BoardDragGhost } from "@/components/Planner/BoardDragGhost";
@@ -62,8 +63,12 @@ const Planner = () => {
   // earlier weeks or ahead to coming ones (weekOffset < 0 / > 0).
   const [weekOffset, setWeekOffset] = useState(0);
   const isCurrentWeek = weekOffset === 0;
-  const dates = currentWeekDates(weekOffset);
-  const nextWeekDates = currentWeekDates(1);
+  // The week starts on the student's chosen day (startOfWeek).
+  const weekStart = useWeekStart();
+  const dates = currentWeekDates(weekOffset, weekStart);
+  const nextWeekDates = currentWeekDates(1, weekStart);
+  // A weekday's date in the week shown (dayIndex 1 = Sunday … 7 = Saturday).
+  const dateOfDay = (dayIndex: number) => dates.find((date) => weekdayIndexOf(date) === dayIndex);
   const todayDate = dateOnly(new Date());
   // Daily min/max study hours from the planner preferences — colours the
   // hours badge on each day card.
@@ -71,11 +76,11 @@ const Planner = () => {
   const weekQueryKey = ["study-plans", "week", weekOffset, dates[0], dates[6]];
   const { data: studyPlans, isLoading, isFetching } = useQuery({
     queryKey: weekQueryKey,
-    // GET /study-plan/filter: Duration=Week is "this week" server-side, so
-    // any other week goes through CustomRange with the week's bounds.
+    // GET /study-plan/filter with the week's own bounds (CustomRange), so the
+    // board shows exactly the days it lays out, whatever the week's first day.
     queryFn: () =>
       studyPlansService.filter({
-        duration: isCurrentWeek ? StudyPlanDuration.Week : StudyPlanDuration.CustomRange,
+        duration: StudyPlanDuration.CustomRange,
         startDate: dates[0],
         endDate: dates[6],
       }),
@@ -121,8 +126,9 @@ const Planner = () => {
               ? `قبل ${-weekOffset} أسابيع`
               : `بعد ${weekOffset} أسابيع`;
 
-  const days = weekData.map((day, index) => {
-    const date = dates[index];
+  // In the week's own order: it opens on the chosen first day.
+  const days = dates.map((date, position) => {
+    const day = weekData.find((weekday) => weekday.index === weekdayIndexOf(date)) ?? weekData[position];
     const items = studyPlans?.items.filter((item) => item.date === date) ?? [];
     const dayPerformance = performanceByDate.get(date);
     return {
@@ -133,10 +139,12 @@ const Planner = () => {
       ...(dayPerformance && {
         // Hours to one decimal, like the local fallback.
         workingHours: Math.round(dayPerformance.productiveMinutes / 6) / 10,
+        workingMinutes: dayPerformance.productiveMinutes,
         focusSessions: dayPerformance.completedSessionsCount,
       }),
       isFuture: date > todayDate,
       isPast: date < todayDate,
+      isLast: position === dates.length - 1,
     };
   });
 
@@ -255,7 +263,7 @@ const Planner = () => {
       title: item.title,
       priorityValue: item.priority,
     })),
-    onDrop: (taskId, dayIndex, beforeTaskId) => void moveTask(taskId, dates[dayIndex - 1], beforeTaskId),
+    onDrop: (taskId, dayIndex, beforeTaskId) => void moveTask(taskId, dateOfDay(dayIndex) ?? dates[0], beforeTaskId),
   });
 
   // The checkbox is a toggle on the server too — DayCard handles the
@@ -330,7 +338,7 @@ const Planner = () => {
                 onAddTask={
                   day.isPast
                     ? undefined
-                    : () => setAddTaskDate(dates[day.index - 1])
+                    : () => setAddTaskDate(dateOfDay(day.index) ?? null)
                 }
               />
             </div>

@@ -7,6 +7,7 @@ import {
 import { ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
 import { PlannerDay, Task } from "@/app/types/planner.types";
 import { elapsedSinceStart, parseServerDate, restoreSessionClock } from "@/app/lib/session-clock";
+import { getWeekStart } from "@/app/lib/week-start.store";
 
 const completedStatus: number = StudyPlanItemStatus.Completed;
 
@@ -150,18 +151,42 @@ export const studyPlanSessions =(items: StudyPlanItem[]): ExecutionSession[] =>
 export const dateOnly = (value: Date) =>
   `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
 
-export const currentWeekDates = (weekOffset = 0) => {
-  const today = new Date();
-  const sunday = new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate() - today.getDay() + weekOffset * 7,
-  );
+// Weeks start on the student's chosen day (startOfWeek: 0 = Sunday … 6 =
+// Saturday), read from the week-start store unless given. weekOffset counts
+// weeks from the one holding today.
+//
+// A day is still identified by its weekday everywhere (dayIndex 1 = Sunday
+// … 7 = Saturday — the execution board's URL, weekData): the start of the
+// week only changes which dates a week holds and the order they're shown in.
+
+const startOfWeekContaining = (date: Date, startOfWeek: number) =>
+  new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() - startOfWeek + 7) % 7));
+
+export const currentWeekDates = (weekOffset = 0, startOfWeek = getWeekStart()) => {
+  const first = startOfWeekContaining(new Date(), startOfWeek);
+  first.setDate(first.getDate() + weekOffset * 7);
   return Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(sunday);
-    date.setDate(sunday.getDate() + index);
+    const date = new Date(first);
+    date.setDate(first.getDate() + index);
     return dateOnly(date);
   });
+};
+
+// 1 = Sunday … 7 = Saturday, for a "yyyy-MM-dd" date.
+export const weekdayIndexOf = (date: string) => new Date(`${date}T00:00:00`).getDay() + 1;
+
+// The date of weekday `dayIndex` (1 = Sunday) in the week `weekOffset` away.
+export const dateForDay = (dayIndex: number, weekOffset = 0, startOfWeek = getWeekStart()) =>
+  currentWeekDates(weekOffset, startOfWeek).find((date) => weekdayIndexOf(date) === dayIndex);
+
+// Where a date sits: its weekday and how many weeks it is from this one.
+export const weekPositionOf = (date: Date, startOfWeek = getWeekStart()) => {
+  const thisWeek = startOfWeekContaining(new Date(), startOfWeek);
+  const itsWeek = startOfWeekContaining(date, startOfWeek);
+  return {
+    dayIndex: date.getDay() + 1,
+    weekOffset: Math.round((itsWeek.getTime() - thisWeek.getTime()) / (7 * 24 * 60 * 60 * 1000)),
+  };
 };
 
 export const formatPlannerDate = (date: string) => {
@@ -173,8 +198,8 @@ export const formatPlannerDate = (date: string) => {
 const isDoneSession = (session: { status: number }) =>
   session.status === StudySessionStatus.Completed || session.status === StudySessionStatus.ManuallyCompleted;
 
-export const completedSessionHours = (items: StudyPlanItem[]) => {
-  const minutes = items.reduce(
+export const completedSessionMinutes = (items: StudyPlanItem[]) =>
+  items.reduce(
     (sum, item) =>
       sum +
       item.studySessions
@@ -182,7 +207,17 @@ export const completedSessionHours = (items: StudyPlanItem[]) => {
         .reduce((total, session) => total + session.durationInMinutes, 0),
     0,
   );
-  return Math.round(minutes / 6) / 10;
+
+export const completedSessionHours = (items: StudyPlanItem[]) =>
+  Math.round(completedSessionMinutes(items) / 6) / 10;
+
+// "1س 5د", "2س", "45د" — the compact form the week board's hours badge uses.
+export const formatShortDuration = (minutes: number) => {
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest}د`;
+  return rest === 0 ? `${hours}س` : `${hours}س ${rest}د`;
 };
 
 // How a day's studied hours compare with the user's daily limits (planner
@@ -213,6 +248,7 @@ export const applyStudyPlansToDay = (day: PlannerDay, items: StudyPlanItem[]): P
     // Hours actually studied: the day's completed focus sessions, to one
     // decimal — not the tasks' planned estimates.
     workingHours: completedSessionHours(items),
+    workingMinutes: completedSessionMinutes(items),
     // Sessions actually finished — not every session planned in the tasks.
     focusSessions: items.reduce(
       (sum, item) =>

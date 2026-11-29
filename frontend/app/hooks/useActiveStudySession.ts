@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { weekPositionOf } from "@/app/lib/study-plan";
 import { ActiveStudySessionDto, studySessionsService } from "@/app/services/motqin";
 import { parseServerDate } from "@/app/lib/session-clock";
 import { RunningSession } from "@/app/lib/session-timer.store";
@@ -40,23 +41,19 @@ export const useAdditionalTime = () =>
 export const secondsNow = (seconds: number | null | undefined, fetchedAt: number) =>
   Math.max(0, (seconds ?? 0) + Math.floor((Date.now() - fetchedAt) / 1000));
 
-const sundayOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - date.getDay());
-
 // The app-wide clock's view of a session the server is running, for one this
-// tab never started. The board day is the day it started on (Sunday-based
-// weeks, the same numbering the execution board's URL uses).
+// tab never started. The board day is the day it started on, placed in the
+// student's own weeks (the same numbering the execution board's URL uses).
 export const runningSessionFromActive = (active: ActiveStudySessionDto): RunningSession => {
   const { session } = active;
   const started = new Date(parseServerDate(session.startTime) ?? Date.now());
-  const weekOffset = Math.round(
-    (sundayOf(started).getTime() - sundayOf(new Date()).getTime()) / (7 * 24 * 60 * 60 * 1000),
-  );
+  const { dayIndex, weekOffset } = weekPositionOf(started);
   return {
     sessionId: String(session.id),
     taskId: String(session.studyPlanId),
     title: session.description || "جلسة مذاكرة",
     durationSeconds: session.durationInMinutes * 60,
-    dayIndex: started.getDay() + 1,
+    dayIndex,
     weekOffset,
   };
 };

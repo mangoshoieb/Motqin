@@ -1,4 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+
 <title>Auth Front Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -158,7 +159,7 @@ td code { white-space: pre-wrap; }
 <main id="guide" class="wrap">
 
 <header class="hero">
-  <span class="eyebrow">Motqin backend · sign-up and sign-in · for the front · updated 23 Nov 2026</span>
+  <span class="eyebrow">Motqin backend · sign-up and sign-in · for the front · updated 29 Nov 2026</span>
   <h1>Auth Front Guide</h1>
   <p class="lead">Sign-up and sign-in APIs for the front: tick each task when done, then press <b>Save progress</b>.</p>
   <nav class="nav" aria-label="Sections">
@@ -174,15 +175,15 @@ td code { white-space: pre-wrap; }
 <article class="ep" id="cards">
   <div class="ep-line"><span class="path">How each card is organized</span></div>
   <div class="table-wrap"><table>
-    <tr><td><b>Header</b></td><td>Method (<span class="m get">GET</span> <span class="m post">POST</span>), path, and <span class="who">who can call it</span>.</td></tr>
+    <tbody><tr><td><b>Header</b></td><td>Method (<span class="m get">GET</span> <span class="m post">POST</span>), path, and <span class="who">who can call it</span>.</td></tr>
     <tr><td><b>Brief</b></td><td>What it's for and which screen uses it.</td></tr>
     <tr><td><b>Fields</b></td><td>Every input with its limits and meaning.</td></tr>
     <tr><td><b style="color: var(--ok);">Valid</b></td><td>Real request and response: left is what you send, right is what you get.</td></tr>
     <tr><td><b style="color: var(--bad);">Bad cases</b></td><td><b>Send</b> · <b>Get</b> · <b>Show</b> (the Arabic message).</td></tr>
     <tr><td><b>Lookups</b></td><td>Endpoints it depends on.</td></tr>
     <tr><td><b>Notes · front tasks</b></td><td>How to build the screen around it: one checkbox per thing the front must do (the counter shows how many are done). <b>Save progress</b> at the bottom saves the ticks for everyone.</td></tr>
-  </table></div>
-  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 22–23 Nov 2026. Responses are from a real run on a local server against the dev database.</p>
+  </tbody></table></div>
+  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 22–29 Nov 2026. Responses are from a real run on a local server against the dev database.</p>
 </article>
 
 <article class="ep" id="general">
@@ -196,52 +197,79 @@ td code { white-space: pre-wrap; }
       <li><label><input type="checkbox" id="t-g-type" data-task="g-type"><span>A click on a line keeps <code>accountType</code> = <code>Teacher</code> or <code>Mentor</code> in <code>sessionStorage</code> and shows it on the page (a chip such as <span class="ar">حساب معلم</span> with ✕ back to a student account). Send it with <code>phone-complete-signup</code>, <code>auth/google</code> and <code>google/phone-verify</code>; clear it after sign-up like the invite code.</span></label></li>
       <li><label><input type="checkbox" id="t-g-after" data-task="g-after"><span>Check that we show a teacher the teacher plans (<code>?audience=Teacher</code>), and a parent the mentor plans.</span></label></li>
       <li class="important"><label><input type="checkbox" id="t-g-picker" data-task="g-picker"><span><span class="tag imp">important</span> <b>Every phone field</b> (sign-in, sign-up, Google phone step, change phone) gets a country-code picker from <code>GET /api/lookups/countries</code> (<code>dialCode</code>, Egypt first). Send <code>"+" + dialCode + number</code> without the number's leading 0. Drop the Egyptian-only regex in <code>signInSchema</code>; show the API's <code>details.PhoneNumber</code>.</span></label></li>
+      <li><label><input type="checkbox" id="t-g-phone-typed" data-task="g-phone-typed"><span><span class="tag chg">changed</span> <b>Phone fields:</b> send <code>"+" + dialCode + the text as typed</code>; no need to drop the leading 0 or clean it. The backend reads a leading 0, the code typed again (<code>20…</code>), a typed <code>+…</code> or <code>00…</code>, spaces and Arabic digits. Send the same string to the request and verify calls. Placeholder: the picked country's <code>phoneExample</code> (Lookups card).</span></label></li>
+      <li class="important"><label><input type="checkbox" id="t-g-phone-stored" data-task="g-phone-stored"><span><span class="tag imp">important</span> <span class="tag chg">changed</span> Every phone now comes back in international form, Egypt too: <code>+201094341573</code>, not <code>01094341573</code> (<code>users/me</code>, mentor and assistant lists, admin pages). Anywhere the front shows, compares or checks a phone, don't assume <code>01…</code>.</span></label></li>
       <li><label><input type="checkbox" id="t-g-details" data-task="g-details"><span>On <code>validation_error</code> or <code>invalid_inviter_code</code>, show each <code>error.details</code> message under its field (keys are PascalCase: <code>PhoneNumber</code>, <code>Name</code>, <code>FullName</code>, <code>Country</code>, <code>Region</code>, <code>EducationalStage</code>, <code>GradeLevel</code>, <code>InviterCode</code>). The messages are already Arabic.</span></label></li>
-      <li><label><input type="checkbox" id="t-g-wa" data-task="g-wa"><span><b>Test only, while WhatsApp is on hold:</b> when a code answer has <code>whatsApp.sent: false</code>, show <code>whatsApp.text</code> in a small box under the code field (verify page, Google phone step, change phone, and after a resend). Remove it when sending goes live.</span></label></li>
+      <li class="important"><label><input type="checkbox" id="t-g-sms" data-task="g-sms"><span><span class="tag imp">important</span> <span class="tag chg">changed</span> <b>Codes now go by SMS</b>, not WhatsApp: the code answers carry <code>sms</code> instead of <code>whatsApp</code> (<code>sent</code>, <code>to</code>, <code>language</code>, <code>otp</code>, <code>text</code>, <code>messageId</code>, <code>error</code>). <b>Test only, until the SMS provider is connected:</b> when <code>sms.sent</code> is <code>false</code>, show <code>sms.text</code> in the small box under the code field (verify page, Google phone step, change phone, and after a resend). <code>Debug Code</code> stays in <code>message</code>.</span></label></li>
+      <li><label><input type="checkbox" id="t-g-sms-words" data-task="g-sms-words"><span><span class="tag chg">changed</span> Replace every «واتساب» wording around the code with SMS wording: the button <span class="ar">إرسال الرمز عبر واتساب</span> becomes <span class="ar">إرسال الرمز</span>, and the verify page says <span class="ar">أرسلنا رمز التحقق في رسالة نصية إلى</span> + the number.</span></label></li>
     </ul>
   </div>
 </article>
 
 <section class="part" id="phone">
-  <div class="ctl u"><span class="num">AuthController · /api/auth</span><h2>Phone sign-up and sign-in</h2><p>The same three calls serve sign-up and sign-in: a new number goes on to complete profile, an existing one is signed in after the code.</p></div>
+  <div class="ctl u"><span class="num">AuthController · /api/auth</span><h2>Phone sign-up and sign-in</h2></div>
 
   <article class="ep">
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-login-request</span><span class="who">anyone</span><span class="tag chg">changed</span></div>
-    <p class="brief">Sends the sign-in code (today: returns it, see <code>whatsApp</code>). Used by <span class="ar">تسجيل دخول</span>, <span class="ar">إنشاء الحساب</span> and <span class="ar">إعادة إرسال الرمز</span>.</p>
+    <p class="brief"><span class="tag chg">changed</span> Sends the sign-in code by SMS, Arabic for Arab countries and English otherwise (today no provider is connected, so it also returns the code, see <code>sms</code>). Used by <span class="ar">تسجيل دخول</span>, <span class="ar">إنشاء الحساب</span> and <span class="ar">إعادة إرسال الرمز</span>.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
-      <tr><td>phoneNumber</td><td>required · <span class="tag chg">changed</span> any country</td><td>An Egyptian mobile (<code>01…</code>, <code>+20…</code>, Arabic digits) or another country's with its code (<code>+966…</code>). Stored as <code>01XXXXXXXXX</code> or <code>+966…</code>.</td></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>phoneNumber</td><td>required · <span class="tag chg">changed</span> any country</td><td><code>"+" + dialCode</code> from the picker + the number as typed. <span class="tag chg">changed</span> Stored as <code>+E.164</code> for every country, Egypt too (<code>+201094341573</code>). A bare <code>01…</code> with no <code>+</code> still works (read as Egyptian).</td></tr>
       <tr><td>inviterCode</td><td>optional · <span class="tag">new</span></td><td>From the sign-up page. Checked only for a new number, before a code is sent.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid · new number</span>
       <div class="io">
-        <div><pre class="code">{ "phoneNumber": "+966 50 000 0123",
-  "inviterCode": "7595148b" }</pre></div>
+        <div><pre class="code">{ "phoneNumber": "01000000171" }
+
+{ "phoneNumber": "+447400123171" }</pre></div>
         <div><pre class="code">200
-{ "message": "OTP sent successfully. Debug Code: 994616",
-  "whatsApp": { "sent": false, "to": "966500000123",
-    "template": "hello_world", "language": "ar",
-    "otp": "994616",
-    "text": "994616 هو رمز التحقق الخاص بك. …",
-    "payload": { … } },
+{ "message": "OTP sent successfully. Debug Code: 352284",
+  "sms": { "sent": false, "to": "+201000000171",
+    "language": "ar", "otp": "352284",
+    "text": "رمز التحقق في متقن: 352284. لا تشاركه مع أحد.",
+    "messageId": null,
+    "error": "SMS sending is off (Sms:Enabled is false)" },
   "isNewUser": true,
   "resendCooldownSeconds": 60,
-  "resendsRemaining": 4 }</pre></div>
+  "resendsRemaining": 4 }
+
+200 · a UK number → English
+{ …, "sms": { "sent": false, "to": "+447400123171",
+    "language": "en", "otp": "672600",
+    "text": "Your Motqin code is 672600. Do not share it.", … } }</pre></div>
       </div>
-      <p class="expect">An existing number: the same shape with <code>"isNewUser": false</code>; a wrong <code>inviterCode</code> is ignored.</p></div>
+      <p class="expect">An existing number: the same shape with <code>"isNewUser": false</code>; a wrong <code>inviterCode</code> is ignored. Once the provider is connected: <code>"sent": true</code> with the provider's <code>messageId</code> and <code>"error": null</code>.</p></div>
+    <div class="case"><span class="lbl">Valid · every typed form <span class="tag">new</span></span>
+      <div class="table-wrap"><table>
+        <tbody><tr><th>Picked</th><th>Student typed</th><th>Send</th><th>Get <code>sms.to</code></th></tr>
+        <tr><td>Egypt +20</td><td><code>1000000241</code></td><td><code>"+201000000241"</code></td><td><span class="s ok">200</span> <code>+201000000241</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>01000000232</code></td><td><code>"+2001000000232"</code></td><td><span class="s ok">200</span> <code>+201000000232</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>201000000233</code></td><td><code>"+20201000000233"</code></td><td><span class="s ok">200</span> <code>+201000000233</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>+201000000234</code></td><td><code>"+20+201000000234"</code></td><td><span class="s ok">200</span> <code>+201000000234</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>00201000000235</code></td><td><code>"+2000201000000235"</code></td><td><span class="s ok">200</span> <code>+201000000235</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>٠١٠٠٠٠٠٠٢٣٦</code></td><td><code>"+20٠١٠٠٠٠٠٠٢٣٦"</code></td><td><span class="s ok">200</span> <code>+201000000236</code></td></tr>
+        <tr><td>United States +1</td><td><code>(201) 555-0231</code></td><td><code>"+1(201) 555-0231"</code></td><td><span class="s ok">200</span> <code>+12015550231</code></td></tr>
+        <tr><td>Kuwait +965</td><td><code>96550002310</code></td><td><code>"+96596550002310"</code></td><td><span class="s ok">200</span> <code>+96550002310</code></td></tr>
+        <tr><td>Egypt +20</td><td><code>+966500000231</code> (a Saudi number)</td><td><code>"+20+966500000231"</code></td><td><span class="s ok">200</span> <code>+966500000231</code></td></tr>
+        <tr><td>none (old page)</td><td><code>01000000237</code></td><td><code>"01000000237"</code></td><td><span class="s ok">200</span> <code>+201000000237</code></td></tr>
+      </tbody></table></div>
+      <p class="expect">An extra 0 where the country has none (Kuwait <code>050012345</code>, US <code>02015550123</code>) is dropped too.</p></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
-        <tr><td><code>"12345"</code>, a number without a country code, a landline</td><td><span class="s b4">400</span> <code>validation_error</code>, <code>PhoneNumber</code></td><td class="ar">أدخل رقم موبايل صحيح: رقم مصري يبدأ بـ 01، أو رقم من دولة أخرى يبدأ بـ + ورمز الدولة.</td></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td><code>"+200123"</code> (too short)</td><td><span class="s b4">400</span> <code>validation_error</code>, <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ مصر. مثال: 01001234567</td></tr>
+        <tr><td><code>"+20966500000231"</code> (Egypt picked, a Saudi number typed without <code>+</code>)</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ مصر. مثال: 01001234567</td></tr>
+        <tr><td><code>"+96522123456"</code> (a Kuwaiti landline: no SMS reaches it)</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ الكويت. مثال: 50012345</td></tr>
         <tr><td>a new number with <code>"inviterCode": "ZZZZ9999"</code></td><td><span class="s b4">400</span> <code>invalid_inviter_code</code>, <code>InviterCode</code></td><td class="ar">كود الدعوة غير صحيح</td></tr>
         <tr><td>again within 60 s</td><td><span class="s b3">429</span> <code>{ "retryAfterSeconds": 40, "blocked": false }</code></td><td class="ar">انتظر 40 ثانية قبل طلب رمز جديد.</td></tr>
         <tr><td>the 5th code in 15 minutes</td><td><span class="s b3">429</span> <code>"blocked": true</code></td><td class="ar">طلبت رموزًا كثيرة. حاول مرة أخرى بعد 15 دقيقة.</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="p-req"></span></div>
       <ul class="todo" data-group="p-req">
         <li><label><input type="checkbox" id="t-p-req-invite" data-task="p-req-invite"><span>On the sign-up page, send <code>inviterCode</code> with this call; on <code>invalid_inviter_code</code> stay on the page with the message under the invite field.</span></label></li>
         <li><label><input type="checkbox" id="t-p-req-store" data-task="p-req-store"><span>Keep <code>resendCooldownSeconds</code> and <code>resendsRemaining</code> for the verify page's countdown (already done), and the phone number for the next calls.</span></label></li>
+        <li><label><input type="checkbox" id="t-p-req-msg" data-task="p-req-msg"><span><span class="tag chg">changed</span> The phone error now names the country and gives an example (<span class="ar">رقم الموبايل غير صحيح لـ الكويت. مثال: 50012345</span>): show <code>details.PhoneNumber</code> as it comes, under the phone field.</span></label></li>
         <li><label><input type="checkbox" id="t-p-req-new" data-task="p-req-new"><span>Use <code>isNewUser</code>: a registered number on the sign-up page gets a short line such as <span class="ar">لديك حساب بهذا الرقم، سجّلنا دخولك</span>.</span></label></li>
       </ul>
     </div>
@@ -251,13 +279,15 @@ td code { white-space: pre-wrap; }
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-verify</span><span class="who">anyone</span></div>
     <p class="brief">Checks the code on <code>/verify-phone</code>. An existing account is signed in; a new number goes on to complete profile.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
-      <tr><td>phoneNumber</td><td>required · any country</td><td>The number the code was sent to.</td></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>phoneNumber</td><td>required · any country</td><td>The number the code was sent to, in any typed form: <code>"+201000000241"</code> asks and <code>"+2001000000241"</code> verifies the same number.</td></tr>
       <tr><td>code</td><td>required</td><td>The 6-digit code.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
-        <div><pre class="code">{ "phoneNumber": "01000000211", "code": "686007" }</pre></div>
+        <div><pre class="code">{ "phoneNumber": "01000000211", "code": "686007" }
+
+{ "phoneNumber": "+2001000000241", "code": "443759" }</pre></div>
         <div><pre class="code">200 · existing account
 { "message": "Login successful.",
   "token": { "token": "…", "refreshToken": "…", "expiresAt": "…" },
@@ -269,13 +299,13 @@ td code { white-space: pre-wrap; }
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>a wrong code</td><td><span class="s b4">400</span> <code>"Invalid verification code."</code> (new) / <code>"Invalid or expired code."</code> (existing)</td><td class="ar">رمز التحقق غير صحيح.</td></tr>
         <tr><td>an old code (10 min)</td><td><span class="s b4">400</span> <code>"The code has expired. Please request a new one."</code></td><td class="ar">انتهت صلاحية الرمز. اطلب رمزًا جديدًا.</td></tr>
         <tr><td>a number that never asked</td><td><span class="s b4">400</span> <code>"No pending authentication found for this number."</code></td><td class="ar">لم يُطلب رمز لهذا الرقم بعد. اطلب رمزًا جديدًا.</td></tr>
         <tr><td>the 5th wrong code</td><td><span class="s b4">400</span> <code>otp_too_many_attempts</code></td><td class="ar">أدخلت رمزًا خاطئًا 5 مرات. اطلب رمزًا جديدًا.</td></tr>
         <tr><td>no code</td><td><span class="s b4">400</span> <code>validation_error</code>, <code>Code</code></td><td class="ar">أدخل رمز التحقق</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="p-ver"></span></div>
       <ul class="todo" data-group="p-ver">
@@ -288,7 +318,7 @@ td code { white-space: pre-wrap; }
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-complete-signup</span><span class="who">a verified new number · a guest token upgrades that guest</span><span class="tag chg">changed</span></div>
     <p class="brief">Creates the account from complete profile («أكمل بياناتك»). <span class="tag chg">changed</span> Country, stage and grade are now <b>required</b>; the old Egypt · Secondary · 3rd default is gone. Sent with a guest's token, the guest's own row becomes the account and keeps its data.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>phoneNumber</td><td>required</td><td>The verified number.</td></tr>
       <tr><td>name</td><td>required · 3–100 · trimmed</td><td><span class="ar">الاسم</span></td></tr>
       <tr><td>country</td><td>required · <span class="tag">new</span></td><td><span class="ar">الدولة</span>: a <code>value</code> from <code>lookups/countries</code>.</td></tr>
@@ -297,7 +327,7 @@ td code { white-space: pre-wrap; }
       <tr><td>gradeLevel</td><td>required for students, not for 5 · <span class="tag">new</span></td><td>Primary 1–6, Preparatory 1–3, Secondary 1–3, University 1–6.</td></tr>
       <tr><td>inviterCode</td><td>optional</td><td>A wrong code is refused.</td></tr>
       <tr><td>accountType</td><td>optional · <span class="tag">new</span></td><td><code>"Student"</code> (default), <code>"Teacher"</code>, <code>"Mentor"</code>. Teachers and parents are saved as <span class="ar">خريج</span> with <code>gradeLevel</code> 0.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
         <div><pre class="code">{ "phoneNumber": "+966500000123",
@@ -315,7 +345,7 @@ td code { white-space: pre-wrap; }
       <p class="expect">With a guest's token: the same, plus <code>"guestDataDiscarded": false</code>. A number that already has an account while a guest is signed in: <code>"Signed in to your existing account."</code> with <code>"guestDataDiscarded": true</code>.</p></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>only <code>phoneNumber</code> (today's page)</td><td><span class="s b4">400</span> <code>validation_error</code>, <code>Name</code>, <code>Country</code>, <code>EducationalStage</code></td><td class="ar">الاسم مطلوب · اختر الدولة · اختر المرحلة الدراسية</td></tr>
         <tr><td>Egypt without <code>region</code>; Secondary without <code>gradeLevel</code></td><td><span class="s b4">400</span> <code>Region</code>, <code>GradeLevel</code></td><td class="ar">اختر المحافظة · اختر الصف الدراسي</td></tr>
         <tr><td>stage 5 with a grade</td><td><span class="s b4">400</span> <code>GradeLevel</code></td><td class="ar">الخريج ليس له صف دراسي</td></tr>
@@ -323,7 +353,7 @@ td code { white-space: pre-wrap; }
         <tr><td>a 2-letter name</td><td><span class="s b4">400</span> <code>Name</code></td><td class="ar">الاسم يجب أن يحتوي على 3 أحرف على الأقل</td></tr>
         <tr><td><code>"inviterCode": "ZZZZ9999"</code></td><td><span class="s b4">400</span> <code>invalid_inviter_code</code>, <code>InviterCode</code>; nothing is saved, the verified code still works</td><td class="ar">كود الدعوة غير صحيح</td></tr>
         <tr><td>a number that didn't verify</td><td><span class="s b4">401</span> <code>"You must verify your phone number before completing registration."</code></td><td class="ar">أكّد رقم هاتفك أولًا</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <span class="lbl">Lookups and dependencies</span>
     <div class="dep"><span class="chip">GET /api/lookups/countries</span><span class="chip">GET /api/lookups/egyptian-governorates</span></div>
     <div class="todo-box">
@@ -339,18 +369,18 @@ td code { white-space: pre-wrap; }
 </section>
 
 <section class="part" id="google">
-  <div class="ctl a"><span class="num">AuthController · /api/auth/google</span><h2>Google</h2><p><span class="tag chg">changed</span> A new Google user fills in the «بياناتك» form first. A phone is then needed only for a <b>Secondary student</b> (<span class="ar">ثانوي</span>, any country), a <b>teacher</b> or a <b>parent</b>; any other student gets the account at once, with no phone.</p></div>
+  <div class="ctl a"><span class="num">AuthController · /api/auth/google</span><h2>Google</h2></div>
 
   <article class="ep">
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/google</span><span class="who">anyone with a Google ID token</span><span class="tag chg">changed</span></div>
-    <p class="brief">Called twice for a new user: first by the Google button with only the token, then by «التالي» on the form with the form fields.</p>
+    <p class="brief">Called twice for a new user: first by the Google button with only the token, then by «التالي» on the «بياناتك» form with the form fields. A phone is then needed only for a <b>Secondary student</b> (<span class="ar">ثانوي</span>, any country), a <b>teacher</b> or a <b>parent</b>; any other student gets the account at once, with no phone.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>idToken</td><td>required</td><td>From the Google button; valid about an hour.</td></tr>
       <tr><td>inviterCode</td><td>optional</td><td>Checked for a new user.</td></tr>
       <tr><td>fullName · country · region · educationalStage · gradeLevel</td><td><span class="tag">new</span> second call only</td><td>The same rules as complete profile (<code>fullName</code> instead of <code>name</code>).</td></tr>
       <tr><td>accountType</td><td>optional · <span class="tag">new</span></td><td><code>"Teacher"</code> / <code>"Mentor"</code> from the sign-up page lines.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid · the four answers</span>
       <div class="io">
         <div><pre class="code">1 · Google button
@@ -377,11 +407,11 @@ second call, Secondary / teacher / parent → phone step
       <p class="expect">An existing Google account with no phone gets <code>needsPhone</code> on the first call only if its role or stage needs one; otherwise a token. A guest signed in on the device: <code>"guestDataDiscarded": true</code> next to the token, as today.</p></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>a bad or expired token</td><td><span class="s b4">400</span> <code>{ "message": "Invalid Google token", "code": "google_token_invalid" }</code></td><td class="ar">انتهت جلسة تسجيل الدخول بجوجل. ابدأ من جديد.</td></tr>
         <tr><td>a new user with a wrong invite code</td><td><span class="s b4">400</span> <code>invalid_inviter_code</code>, <code>InviterCode</code></td><td class="ar">كود الدعوة غير صحيح</td></tr>
         <tr><td>second call with a field missing or wrong</td><td><span class="s b4">400</span> <code>validation_error</code>, <code>FullName</code> / <code>Country</code> / <code>Region</code> / <code>EducationalStage</code> / <code>GradeLevel</code></td><td>each under its field</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="g-login"></span></div>
       <ul class="todo" data-group="g-login">
@@ -394,28 +424,28 @@ second call, Secondary / teacher / parent → phone step
   </article>
 
   <article class="ep">
-    <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/google/phone-request</span><span class="who">anyone with a Google ID token</span></div>
-    <p class="brief">The phone step of <code>/google-phone</code>: <span class="ar">إرسال الرمز عبر واتساب</span> and its resend. Same limits as phone sign-in.</p>
+    <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/google/phone-request</span><span class="who">anyone with a Google ID token</span><span class="tag chg">changed</span></div>
+    <p class="brief">The phone step of <code>/google-phone</code>: <span class="ar">إرسال الرمز</span> and its resend. <span class="tag chg">changed</span> The code goes by SMS. Same limits as phone sign-in.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>idToken</td><td>required</td><td>The same token.</td></tr>
       <tr><td>phoneNumber</td><td>required · any country</td><td>From the country-code picker.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
         <div><pre class="code">{ "idToken": "…", "phoneNumber": "+20 100 000 0204" }</pre></div>
         <div><pre class="code">200
 { "message": "OTP sent successfully. Debug Code: …",
-  "whatsApp": { "sent": false, "to": "201000000204", … },
+  "sms": { "sent": false, "to": "+201000000204", "language": "ar", … },
   "resendCooldownSeconds": 60, "resendsRemaining": 4 }</pre></div>
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
-        <tr><td>a bad number</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">أدخل رقم موبايل صحيح…</td></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td>a bad number</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ (الدولة). مثال: …</td></tr>
         <tr><td>too soon / too many</td><td><span class="s b3">429</span> as phone sign-in</td><td class="ar">انتظر N ثانية… / طلبت رموزًا كثيرة…</td></tr>
         <tr><td>an expired Google token</td><td><span class="s b4">400</span> <code>google_token_invalid</code></td><td class="ar">انتهت جلسة تسجيل الدخول بجوجل…</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="g-req"></span></div>
       <ul class="todo" data-group="g-req">
@@ -428,11 +458,11 @@ second call, Secondary / teacher / parent → phone step
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/google/phone-verify</span><span class="who">anyone with a Google ID token</span><span class="tag chg">changed</span></div>
     <p class="brief">The code step. Links the phone to an existing account, or creates the account with the form. <span class="tag chg">changed</span> Send the form again: it's checked before the code is used up.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>idToken · phoneNumber · code</td><td>required</td><td>As before.</td></tr>
       <tr><td>inviterCode · accountType</td><td>optional</td><td>As in the first card.</td></tr>
       <tr><td>fullName · country · region · educationalStage · gradeLevel</td><td>required when it creates the account · <span class="tag">new</span></td><td>The form values from <code>auth/google</code>.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
         <div><pre class="code">{ "idToken": "…", "phoneNumber": "01000000204",
@@ -443,11 +473,11 @@ second call, Secondary / teacher / parent → phone step
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>a wrong / old code</td><td><span class="s b4">400</span> <code>"Invalid verification code."</code> / <code>"The code has expired…"</code></td><td class="ar">رمز التحقق غير صحيح. / انتهت صلاحية الرمز…</td></tr>
         <tr><td>a form field missing, or a wrong invite code</td><td><span class="s b4">400</span> <code>validation_error</code> / <code>invalid_inviter_code</code>; the code is <b>not</b> used up</td><td>under the field; the student fixes it and presses <span class="ar">تأكيد</span> again</td></tr>
         <tr><td>a phone owned by a different account than the Google one</td><td><span class="s b4">409</span> <code>"This phone number is already used by another account."</code></td><td class="ar">هذا الرقم مستخدم في حساب آخر.</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="g-ver"></span></div>
       <ul class="todo" data-group="g-ver">
@@ -459,39 +489,42 @@ second call, Secondary / teacher / parent → phone step
 </section>
 
 <section class="part" id="change">
-  <div class="ctl u"><span class="num">AuthController · /api/auth</span><h2>Change phone</h2><p>From the profile page. <span class="tag">new</span> It's also how a Google student with no phone adds one.</p></div>
+  <div class="ctl u"><span class="num">AuthController · /api/auth</span><h2>Change phone</h2></div>
 
   <article class="ep">
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/change-phone-request</span><span class="who">registered user</span><span class="tag chg">changed</span></div>
-    <p class="brief">Sends a code to the <b>new</b> number. Works for an account with no number.</p>
+    <p class="brief">From the profile page: sends a code to the <b>new</b> number (<span class="tag chg">changed</span> by SMS). Works for an account with no number, so it's also how a Google student with no phone adds one.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>newPhoneNumber</td><td>required · any country</td><td>The new number.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
-        <div><pre class="code">{ "newPhoneNumber": "+971 50 000 0225" }</pre></div>
+        <div><pre class="code">{ "newPhoneNumber": "01000000172" }</pre></div>
         <div><pre class="code">200
-{ "message": "OTP sent to new number. Debug Code: 209117",
-  "whatsApp": { "sent": false, "to": "971500000225", … },
+{ "message": "OTP sent to new number. Debug Code: 149584",
+  "sms": { "sent": false, "to": "+201000000172",
+    "language": "ar", "otp": "149584",
+    "text": "رمز التحقق في متقن: 149584. لا تشاركه مع أحد.",
+    "messageId": null, "error": "SMS sending is off (Sms:Enabled is false)" },
   "resendCooldownSeconds": 60, "resendsRemaining": 4 }</pre></div>
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>the current number</td><td><span class="s b4">400</span> <code>"This is already your phone number."</code></td><td class="ar">هذا رقمك الحالي</td></tr>
         <tr><td>a number another account confirmed</td><td><span class="s b4">409</span> <code>"This phone number is already in use by another account."</code></td><td class="ar">هذا الرقم مستخدم في حساب آخر.</td></tr>
-        <tr><td>a bad number</td><td><span class="s b4">400</span> <code>NewPhoneNumber</code></td><td class="ar">أدخل رقم موبايل صحيح…</td></tr>
-      </table></div></div>
+        <tr><td>a bad number</td><td><span class="s b4">400</span> <code>NewPhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ (الدولة). مثال: …</td></tr>
+      </tbody></table></div></div>
   </article>
 
   <article class="ep">
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/change-phone-confirm</span><span class="who">registered user</span></div>
     <p class="brief">Saves the new number and returns a new token.</p>
     <div class="table-wrap"><table class="params">
-      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>newPhoneNumber · code</td><td>required</td><td>The same number and its code.</td></tr>
-    </table></div>
+    </tbody></table></div>
     <div class="case"><span class="lbl">Valid</span>
       <div class="io">
         <div><pre class="code">{ "newPhoneNumber": "+971500000225", "code": "209117" }</pre></div>
@@ -501,10 +534,10 @@ second call, Secondary / teacher / parent → phone step
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
-        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tbody><tr><th>Send</th><th>Get</th><th>Show</th></tr>
         <tr><td>a wrong / old code</td><td><span class="s b4">400</span> <code>"Invalid verification code."</code> / <code>"The code has expired…"</code></td><td class="ar">رمز التحقق غير صحيح.</td></tr>
         <tr><td>no request first</td><td><span class="s b4">400</span> <code>"No pending phone-change request found for this number."</code></td><td class="ar">اطلب رمزًا جديدًا</td></tr>
-      </table></div></div>
+      </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="change"></span></div>
       <ul class="todo" data-group="change">
@@ -517,20 +550,26 @@ second call, Secondary / teacher / parent → phone step
 </section>
 
 <section class="part" id="lookups">
-  <div class="ctl u"><span class="num">LookupsController · /api/lookups</span><h2>Lookups</h2><p>Lists for the form and the phone picker. Anonymous.</p></div>
+  <div class="ctl u"><span class="num">LookupsController · /api/lookups</span><h2>Lookups</h2></div>
 
   <article class="ep">
     <div class="ep-line"><span class="m get">GET</span><span class="path">/api/lookups/countries</span><span class="who">anyone</span><span class="tag chg">changed</span></div>
-    <p class="brief"><span class="tag chg">changed</span> 66 countries (the Arab countries, the United States, Turkey, Iran, Cyprus and Europe), in display order: Egypt, the United States, then the rest by Arabic name. <span class="tag">new</span> <code>dialCode</code> for the phone picker.</p>
+    <p class="brief"><span class="tag chg">changed</span> 66 countries (the Arab countries, the United States, Turkey, Iran, Cyprus and Europe), in display order: Egypt, the United States, then <span class="tag chg">changed</span> the rest by <code>code</code> in A–Z order (<code>AD</code>, <code>AE</code>, <code>AL</code>, …). <span class="tag">new</span> <code>dialCode</code> for the phone picker, and <span class="tag">new</span> <code>phoneExample</code>: a mobile as it's typed in that country, for the number field's placeholder.</p>
     <div class="case"><span class="lbl">Valid</span>
       <pre class="code">200
-[ { "value": 1,  "key": "Egypt",        "code": "EG", "nameAr": "مصر",              "nameEn": "Egypt",         "dialCode": 20 },
-  { "value": 19, "key": "UnitedStates", "code": "US", "nameAr": "الولايات المتحدة", "nameEn": "United States", "dialCode": 1 },
+[ { "value": 1,  "key": "Egypt",        "code": "EG", "nameAr": "مصر",              "nameEn": "Egypt",         "dialCode": 20,  "phoneExample": "01001234567" },
+  { "value": 19, "key": "UnitedStates", "code": "US", "nameAr": "الولايات المتحدة", "nameEn": "United States", "dialCode": 1,   "phoneExample": "2015550123" },
+  { …, "code": "AD", "nameAr": "أندورا", … },
+  { …, "code": "AE", "nameAr": "الإمارات", … },
+  { …, "code": "AL", "nameAr": "ألبانيا", … },
+  …
+  { "value": 4,  "key": "Kuwait",       "code": "KW", "nameAr": "الكويت",           "nameEn": "Kuwait",        "dialCode": 965, "phoneExample": "50012345" },
   … ]</pre></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="countries"></span></div>
       <ul class="todo" data-group="countries">
-        <li><label><input type="checkbox" id="t-countries-order" data-task="countries-order"><span>Show the list in the order it arrives (don't sort it); send <code>value</code> as <code>country</code>.</span></label></li>
+        <li><label><input type="checkbox" id="t-countries-order" data-task="countries-order"><span><span class="tag chg">changed</span> Show the list in the order it arrives (Egypt, the US, then A–Z by <code>code</code>); don't sort it again. Send <code>value</code> as <code>country</code>.</span></label></li>
+        <li><label><input type="checkbox" id="t-countries-example" data-task="countries-example"><span><span class="tag">new</span> When the picker changes, set the number field's placeholder to that country's <code>phoneExample</code> (it replaces the fixed <code>01XXXXXXXXX</code>).</span></label></li>
         <li><label><input type="checkbox" id="t-countries-cache" data-task="countries-cache"><span>Load it once for both the «بياناتك» form and the phone picker (it's cached for a day).</span></label></li>
       </ul>
     </div>
@@ -538,13 +577,13 @@ second call, Secondary / teacher / parent → phone step
 </section>
 
 <section class="part" id="test">
-  <div class="ctl t"><span class="num">Manual test</span><h2>Testing the sign-up and sign-in endpoints</h2><p>In Swagger on the dev server, with made-up numbers. The code is in each answer's <code>whatsApp.otp</code>. All of these passed on 22–23 Nov 2026 on a local server; Google needs a real Google sign-in on the site.</p></div>
+  <div class="ctl t"><span class="num">Manual test</span><h2>Testing the sign-up and sign-in endpoints</h2></div>
 
   <div class="flow"><ol>
     <li class="stage">Phone sign-up</li>
     <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-login-request</span> <code>{ "phoneNumber": "+966 50 000 0123", "inviterCode": "ZZZZ9999" }</code></div>
-      <p class="expect"><b>400</b> <code>invalid_inviter_code</code>; no code sent. Again without the invite: <b>200</b>, <code>whatsApp.to</code> <code>966500000123</code>.</p></li>
-    <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-verify</span> with <code>whatsApp.otp</code></div>
+      <p class="expect"><b>400</b> <code>invalid_inviter_code</code>; no code sent. Again without the invite: <b>200</b>, <code>sms.to</code> <code>+966500000123</code>, <code>sms.language</code> <code>ar</code>.</p></li>
+    <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-verify</span> with <code>sms.otp</code></div>
       <p class="expect"><b>200</b> <code>"needsSignup": true</code>.</p></li>
     <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-complete-signup</span> with only the phone, then Egypt without a region, then stage 5 with a grade</div>
       <p class="expect"><b>400</b> each time, naming the fields.</p></li>
@@ -555,14 +594,20 @@ second call, Secondary / teacher / parent → phone step
       <p class="expect"><b>200</b>; <code>users/me</code> → <code>roles: ["Teacher"]</code>, stage 5, grade 0.</p></li>
     <li class="stage">Numbers</li>
     <li><div class="ep-line"><code>+20 100 000 0221</code> and <code>01000000221</code></div>
-      <p class="expect">The same number (<code>whatsApp.to</code> <code>201000000221</code>). <code>12345</code> and <code>+20 2 2345 6789</code> → <b>400</b> <code>PhoneNumber</code>.</p></li>
+      <p class="expect">The same number (<code>sms.to</code> <code>+201000000221</code>). <code>12345</code> and <code>+20 2 2345 6789</code> → <b>400</b> <code>PhoneNumber</code>, <span class="ar">رقم الموبايل غير صحيح لـ مصر. مثال: 01001234567</span>.</p></li>
+    <li><div class="ep-line"><span class="tag">new</span> Pick Egypt and type <code>01000000251</code>; then pick Kuwait and type <code>96550002351</code>; then pick Egypt and type <code>+966500000251</code></div>
+      <p class="expect"><b>200</b> each; <code>sms.to</code> <code>+201000000251</code>, <code>+96550002351</code>, <code>+966500000251</code>. After sign-up, <code>users/me</code> shows <code>"phoneNumber": "+201000000251"</code>.</p></li>
+    <li><div class="ep-line"><span class="tag">new</span> Pick Kuwait and type <code>22123456</code></div>
+      <p class="expect"><b>400</b> <span class="ar">رقم الموبايل غير صحيح لـ الكويت. مثال: 50012345</span>.</p></li>
+    <li><div class="ep-line"><span class="tag">new</span> A UK number <code>+44 7400 123171</code></div>
+      <p class="expect"><b>200</b>; <code>sms.language</code> <code>en</code>, <code>sms.text</code> <code>Your Motqin code is …. Do not share it.</code></p></li>
     <li class="stage">Google (on the site)</li>
     <li><div class="ep-line">A new Google account as a Primary student</div>
       <p class="expect"><code>needsProfile</code>, then a token with no phone page.</p></li>
     <li><div class="ep-line">A new Google account as Secondary, or through <span class="ar">للمدرسين</span></div>
       <p class="expect"><code>needsPhone</code>, then the phone and code steps.</p></li>
   </ol></div>
-  <p class="foot">Bodies and responses captured on 22–23 November 2026 from a local server on the shared dev database. The test accounts are removed by <code>Docs/auth-test-cleanup.sql</code>.</p>
+  <p class="foot">In Swagger on the dev server, with made-up numbers; the code is in each answer's <code>sms.otp</code> (and <code>Debug Code</code>). Google needs a real Google sign-in on the site. Bodies and responses captured on 22–29 November 2026 from a local server on the shared dev database; the test rows are removed by <code>Docs/auth-test-cleanup.sql</code> <code>Docs/phone-format-test-cleanup.sql</code> and <code>Docs/sms-otp-test-cleanup.sql</code>.</p>
 </section>
 
 </main>
@@ -574,11 +619,10 @@ second call, Secondary / teacher / parent → phone step
       <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
     </div>
     <span class="save-msg" id="save-msg">Loading…</span>
-    <button class="btn" id="save-btn" type="button" disabled>Save progress</button>
+    <button class="btn" id="save-btn" type="button" disabled="">Save progress</button>
   </div>
 </div>
-
-<script type="application/json" id="page-state">{"done":{},"notes":{},"savedAt":null}</script>
+<script type="application/json" id="page-state">{"done":{"g-invite":true,"g-type":true,"g-after":true,"g-picker":true,"g-details":true,"p-req-invite":true,"p-req-store":true,"p-req-new":true,"p-ver-ar":true,"p-comp-form":true,"p-comp-pickers":true,"p-comp-teacher":true,"p-comp-errors":true,"g-login-form":true,"g-login-answers":true,"g-login-phone":true,"g-login-type":true,"g-req-picker":true,"g-ver-form":true,"g-ver-back":true,"change-add":true,"change-hint":true,"change-token":true,"countries-order":true,"countries-cache":true},"notes":{},"savedAt":"2026-11-24T18:38:27.155Z"}</script>
 <script id="page-script">
 (function () {
   // Capture the authored parts before anything changes the page; the saved version is rebuilt from these + state.
@@ -719,5 +763,4 @@ second call, Secondary / teacher / parent → phone step
   }, function () { ready = true; readOnly = true; renderStatus(); });
 })();
 </script>
-
 </body></html>

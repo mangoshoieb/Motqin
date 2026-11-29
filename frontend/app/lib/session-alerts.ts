@@ -92,3 +92,65 @@ export const notifySessionFinished = (sessionTitle: string) => {
     // the on-screen state still tell the student.
   }
 };
+
+// --- Break over --------------------------------------------------------------
+// Its own sound, so the student can tell "back to work" from "session done"
+// without looking: a soft, falling three-note bell on a triangle wave (the
+// session chime rises, on a sine).
+
+export const playBreakChime = () => {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === "suspended") void ctx.resume().catch(() => undefined);
+
+  const notes = [1174.66, 880, 698.46]; // D6, A5, F5 — falling
+  const noteLength = 0.42;
+  const start = ctx.currentTime + 0.02;
+
+  notes.forEach((frequency, index) => {
+    const at = start + index * noteLength;
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = "triangle";
+    oscillator.frequency.setValueAtTime(frequency, at);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.4, at + 0.015);
+    // Longer tail than the session chime — more bell, less beep.
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + noteLength * 1.6);
+    oscillator.connect(gain).connect(ctx.destination);
+    oscillator.start(at);
+    oscillator.stop(at + noteLength * 1.6 + 0.05);
+  });
+};
+
+const BREAK_CHIME_SECONDS = 2.6;
+export const BREAK_RING_SECONDS = 12;
+
+/** Rings the break chime for BREAK_RING_SECONDS, or until stopped. */
+export const startBreakRing = (): (() => void) => {
+  playBreakChime();
+  const interval = window.setInterval(playBreakChime, BREAK_CHIME_SECONDS * 1000);
+  const timeout = window.setTimeout(() => window.clearInterval(interval), BREAK_RING_SECONDS * 1000);
+  return () => {
+    window.clearInterval(interval);
+    window.clearTimeout(timeout);
+  };
+};
+
+export const notifyBreakFinished = () => {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const notification = new Notification("انتهت الاستراحة", {
+      body: "حان وقت العودة إلى المذاكرة — أكّد انتهاء الاستراحة من لوحة اليوم",
+      dir: "rtl",
+      lang: "ar",
+      tag: "motqin-break-finished",
+    });
+    notification.onclick = () => {
+      window.focus();
+      notification.close();
+    };
+  } catch {
+    // The chime and the on-screen button still tell the student.
+  }
+};

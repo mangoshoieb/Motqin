@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { authStorage } from "@/app/lib/auth-storage";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import Nav from "@/components/Navbar/Nav";
-import { GlobalSessionTimer } from "@/components/ExecutionBoard/GlobalSessionTimer";
 
 export default function ProtectedLayout({
   children,
@@ -36,9 +35,8 @@ export default function ProtectedLayout({
     <>
       <Nav />
       {children}
-      {/* The running study session's clock and floating countdown follow
-          the student across pages. */}
-      <GlobalSessionTimer />
+      {/* The floating session clock is mounted in the root layout
+          (SessionTimerHost), so it shows on public pages as well. */}
     </>
   );
 }

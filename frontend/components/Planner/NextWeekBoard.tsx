@@ -6,11 +6,13 @@ import { BookOpen, Clock, Pencil, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { weekData } from "@/app/data/days";
+import { useWeekStart } from "@/app/hooks/useUserPreferences";
 import { useGetLessons } from "@/app/hooks/useGetLessons";
 import { useGetSubjects } from "@/app/hooks/useGetSubjects";
 import { cn } from "@/app/lib/utils";
 import {
   currentWeekDates,
+  weekdayIndexOf,
   formatPlannerDate,
 } from "@/app/lib/study-plan";
 import {
@@ -224,6 +226,7 @@ function NextWeekTaskForm({
 // ---------------------------------------------------------------------------
 function NextWeekDayCard({
   index,
+  last = false,
   dayName,
   date,
   items,
@@ -238,6 +241,8 @@ function NextWeekDayCard({
   registerDropResolver,
 }: {
   index: number;
+  // The week's last column has no divider after it.
+  last?: boolean;
   dayName: string;
   date: string;
   items: StudyPlanItem[];
@@ -292,7 +297,7 @@ function NextWeekDayCard({
         expanded
           ? "flex-[3] shadow-inner"
           : "flex-1 cursor-pointer hover:bg-blue-50/40 dark:hover:bg-zinc-800/60",
-        index !== 7 && "border-l border-zinc-200 dark:border-zinc-800",
+        !last && "border-l border-zinc-200 dark:border-zinc-800",
         dragOver &&
           "bg-blue-50 ring-2 ring-inset ring-blue-400 dark:bg-blue-950/30",
       )}
@@ -462,7 +467,10 @@ function NextWeekDayCard({
 // numbers, since none of these days have happened yet.
 // ---------------------------------------------------------------------------
 export default function NextWeekBoard() {
-  const dates = currentWeekDates(1);
+  // Next week, starting on the student's chosen first day.
+  const weekStart = useWeekStart();
+  const dates = currentWeekDates(1, weekStart);
+  const dateOfDay = (dayIndex: number) => dates.find((date) => weekdayIndexOf(date) === dayIndex);
   const queryClient = useQueryClient();
   const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
   const [editing, setEditing] = useState<StudyPlanItem | null>(null);
@@ -503,7 +511,7 @@ export default function NextWeekBoard() {
     shouldSuppressClick,
   } = useBoardDrag({
     tasks: (data?.items ?? []).map((item) => ({ id: String(item.id), title: item.title })),
-    onDrop: (taskId, dayIndex) => void moveTask(taskId, dates[dayIndex - 1]),
+    onDrop: (taskId, dayIndex) => void moveTask(taskId, dateOfDay(dayIndex) ?? dates[0]),
   });
 
   // Dragging a task onto another day: PUT the new date, shown right away
@@ -548,12 +556,13 @@ export default function NextWeekBoard() {
       </div>
 
       <div className="flex h-[52vh] overflow-hidden rounded-xl border border-zinc-200 shadow-sm dark:border-zinc-800">
-        {weekData.map((day, i) => {
-          const date = dates[i];
+        {dates.map((date, position) => {
+          const day = weekData.find((weekday) => weekday.index === weekdayIndexOf(date)) ?? weekData[position];
           return (
             <NextWeekDayCard
               key={day.index}
               index={day.index}
+              last={position === dates.length - 1}
               dayName={day.dayName}
               date={date}
               items={data?.items.filter((item) => item.date === date) ?? []}

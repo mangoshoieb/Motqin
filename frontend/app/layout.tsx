@@ -4,6 +4,7 @@ import { Geist, Geist_Mono, Cairo, Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers/providers";
 import AppToaster from "./providers/AppToaster";
+import { SessionTimerHost } from "@/components/ExecutionBoard/SessionTimerHost";
 import { appearanceBootScript } from "./lib/appearance";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,8 @@ export default function RootLayout({
         <main>
           <Providers>
             {children}
+            {/* The running study session's floating clock, on every page. */}
+            <SessionTimerHost />
             <AppToaster />
           </Providers>
         </main>

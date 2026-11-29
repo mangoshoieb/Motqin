@@ -52,6 +52,8 @@ export interface PlannerDay {
   completedTasks: number;
   totalTasks: number;
   workingHours: number;
+  // The same in whole minutes — what the day card displays ("1س 5د").
+  workingMinutes?: number;
   focusSessions: number;
   mood: Mood;
   tasks: Task[];

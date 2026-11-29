@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { usePlannerPerformance } from "@/app/hooks/usePlannerPerformance";
 import { useExecutionBoard, ExecutionBoardData } from "@/app/hooks/useExecutionBoard";
 import { useBreakMinutes } from "@/app/hooks/useBreakMinutes";
+import { useWeekStart } from "@/app/hooks/useUserPreferences";
 import { weekData } from "@/app/data/days";
 import { addPostponedTask } from "@/app/data/postponedTasksStore";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
@@ -19,7 +20,9 @@ import { AddCompletedSessionDialog } from "@/components/ExecutionBoard/AddComple
 import { SpacedRepetitionColumn } from "@/components/ExecutionBoard/SpacedRepetitionColumn";
 import { StudyPlanDuration, studyPlansService, studySessionsService } from "@/app/services/motqin";
 import {
-  currentWeekDates,
+  dateForDay,
+  dateOnly,
+  weekPositionOf,
   lastCompletedSessionId,
   nextFreePriority as nextFreePrioritySlot,
   priorityForPosition,
@@ -28,10 +31,14 @@ import {
   studySessionToExecutionSession,
 } from "@/app/lib/study-plan";
 import { clearSessionClock, elapsedSinceStart, saveSessionClock } from "@/app/lib/session-clock";
-import { primeSessionAlerts } from "@/app/lib/session-alerts";
+import { notifyBreakFinished, primeSessionAlerts, startBreakRing } from "@/app/lib/session-alerts";
+import {
+  onSessionStoppedOnServer,
+  trackSessionStart,
+  waitForSessionStart,
+} from "@/app/lib/session-requests";
 import { toastApiError } from "@/app/lib/api-error";
 import { elapsedSecondsOf, useSessionTimerStore } from "@/app/lib/session-timer.store";
-import { API_ROUTES } from "@/app/constants/planner.constants";
 import { formatMinutes } from "@/app/lib/duration";
 import {
   ACTIVE_STUDY_SESSION_KEY,
@@ -40,6 +47,28 @@ import {
   useActiveStudySession,
   useAdditionalTime,
 } from "@/app/hooks/useActiveStudySession";
+
+// A break taken from the extra-minutes timer starts where that timer was
+// (1:00 of extra time → the break at 1:00). The server counts the break from
+// its own break-start, i.e. from zero, so that head start is remembered per
+// session and added to every figure the server gives — otherwise the first
+// sync would send the break clock back to 0:00.
+const BREAK_HEAD_START_KEY = (sessionId: string) => `motqin:break-head-start:${sessionId}`;
+const breakHeadStart = (sessionId: string) => {
+  try {
+    return Number(window.localStorage.getItem(BREAK_HEAD_START_KEY(sessionId))) || 0;
+  } catch {
+    return 0;
+  }
+};
+const setBreakHeadStart = (sessionId: string, seconds: number) => {
+  try {
+    if (seconds > 0) window.localStorage.setItem(BREAK_HEAD_START_KEY(sessionId), String(Math.floor(seconds)));
+    else window.localStorage.removeItem(BREAK_HEAD_START_KEY(sessionId));
+  } catch {
+    // Storage off — the break just counts from the server's start.
+  }
+};
 
 const ExecutionBoardPage = () => {
   const params = useParams();
@@ -51,18 +80,26 @@ const ExecutionBoardPage = () => {
   // Any week, earlier or later — the arrows page day by day through them.
   const weekOffset = Number.isFinite(parsedWeek) ? Math.trunc(parsedWeek) : 0;
 
-  const { data, isLoading } = useExecutionBoard(dayIndex, weekOffset);
+  // Weeks start on the student's chosen day; dayIndex is the weekday
+  // (1 = Sunday … 7 = Saturday) and weekOffset counts weeks from this one.
+  const weekStart = useWeekStart();
+  const boardDate = dateForDay(dayIndex, weekOffset, weekStart);
+  const { data, isLoading } = useExecutionBoard(dayIndex, weekOffset, weekStart);
   // The server's completed sessions and studied minutes for this day (today
   // on every plan; other days when the plan has performance tracking).
   const dayPerformance = usePlannerPerformance(data?.day.date, data?.day.date).get(data?.day.date ?? "");
 
   // The arrows beside the title: the day before / after, crossing into the
   // previous or next week at the ends (days run 1 = Sunday … 7 = Saturday).
+  // The arrows beside the title: the day before / after, crossing into the
+  // previous or next week at its first / last day (whichever weekdays those
+  // are for this student).
   const goToDay = (offset: -1 | 1) => {
-    const next = dayIndex + offset;
-    const target =
-      next < 1 ? { day: 7, week: weekOffset - 1 } : next > 7 ? { day: 1, week: weekOffset + 1 } : { day: next, week: weekOffset };
-    router.push(`/planner/execution/${target.day}?week=${target.week}`);
+    if (!boardDate) return;
+    const target = new Date(`${boardDate}T00:00:00`);
+    target.setDate(target.getDate() + offset);
+    const position = weekPositionOf(target, weekStart);
+    router.push(`/planner/execution/${position.dayIndex}?week=${position.weekOffset}`);
   };
   // Session and break lengths, from the user's saved planner preferences.
   const { sessionMinutes, breakMinutes } = useBreakMinutes();
@@ -118,7 +155,7 @@ const ExecutionBoardPage = () => {
           return current;
         }
         return runningBreak
-          ? { afterSessionId: runningBreak.id, elapsedSeconds: elapsedSinceStart(runningBreak.breakStartTime) ?? 0 }
+          ? { afterSessionId: runningBreak.id, elapsedSeconds: (elapsedSinceStart(runningBreak.breakStartTime) ?? 0) + breakHeadStart(runningBreak.id) }
           : null;
       });
     }
@@ -136,7 +173,7 @@ const ExecutionBoardPage = () => {
       active?.isOnBreak && breakRequests === 0 && sessions.some((s) => s.id === String(active.session.id));
     if (onBreakHere) {
       const afterSessionId = String(active.session.id);
-      const elapsedSeconds = secondsNow(active.breakElapsedSeconds, activeFetchedAt);
+      const elapsedSeconds = secondsNow(active.breakElapsedSeconds, activeFetchedAt) + breakHeadStart(afterSessionId);
       setBreakTimer((current) =>
         current?.afterSessionId === afterSessionId && Math.abs(current.elapsedSeconds - elapsedSeconds) <= 3
           ? current
@@ -150,7 +187,7 @@ const ExecutionBoardPage = () => {
   // then marks the task complete once every one of its sessions is — unless
   // the server already did.
   const refetchBoard = async (taskId?: string) => {
-    const boardKey = ["execution-board", dayIndex, weekOffset];
+    const boardKey = ["execution-board", dayIndex, weekOffset, weekStart];
     await queryClient.refetchQueries({ queryKey: boardKey });
     const fresh = queryClient.getQueryData<ExecutionBoardData | null>(boardKey);
     if (!fresh || !taskId) return;
@@ -271,7 +308,9 @@ const ExecutionBoardPage = () => {
         // The server says it's running but nothing here is timing it (a
         // reload on another device, a cleared store): adopt it, from
         // wherever its clock was, so it keeps going.
-        if (!clock.session) {
+        // Not one the server was found to have stopped, though — that row
+        // is being brought in line with the server instead.
+        if (!clock.session && !stoppedOnServer.current.has(active.id)) {
           // Reads only refs and the route's day, so the interval's closure
           // holding an older copy of this helper is harmless.
           clock.start(runningSessionFor(active), active.elapsedSeconds ?? active.actualMinutes * 60);
@@ -382,9 +421,44 @@ const ExecutionBoardPage = () => {
   // Only one session runs app-wide, so starting one pauses whatever else was
   // running — on the server too, not just in local state. This is what makes
   // resuming a session match how a person actually studies.
+  // The server's own record of one session, put on its row — used whenever a
+  // start or pause is refused, since the board's cached day can be stale
+  // (and identical to what's cached, so a refetch alone wouldn't re-seed
+  // it). Returns the fresh row, or null when the server couldn't be asked.
+  const followServerSession = async (sessionId: string): Promise<ExecutionSession | null> => {
+    const dto = await studySessionsService.getById(Number(sessionId)).catch(() => null);
+    const row = sessionsRef.current.find((s) => s.id === sessionId);
+    if (!dto || !row) return null;
+    const fresh = studySessionToExecutionSession(dto, row.taskId, row.title);
+    setSessions((prev) => prev.map((s) => (s.id === sessionId ? { ...s, ...fresh } : s)));
+    if (fresh.status !== "active") {
+      clearSessionClock(sessionId);
+      const clock = useSessionTimerStore.getState();
+      if (clock.session?.sessionId === sessionId) clock.clear();
+    }
+    queryClient.invalidateQueries({ queryKey: ["execution-board"] });
+    queryClient.invalidateQueries({ queryKey: ACTIVE_STUDY_SESSION_KEY });
+    return fresh;
+  };
+
+  // Sessions the floating timer found stopped on the server: their rows
+  // follow the server, and the ticker below won't put them back on the clock.
+  const stoppedOnServer = useRef(new Set<string>());
+  useEffect(
+    () =>
+      onSessionStoppedOnServer((sessionId) => {
+        stoppedOnServer.current.add(sessionId);
+        void followServerSession(sessionId);
+      }),
+    // followServerSession reads refs and stable setters only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
   const startSession = async (sessionId: string) => {
     const running = sessionsRef.current.find((s) => s.status === "active" && s.id !== sessionId);
     const previous = sessionsRef.current.find((s) => s.id === sessionId)?.status ?? "idle";
+    stoppedOnServer.current.delete(sessionId);
 
     setSessionStatus(sessionId, "active");
     if (running) setSessionStatus(running.id, "paused");
@@ -400,28 +474,30 @@ const ExecutionBoardPage = () => {
     }
 
     sessionRequests.current += 1;
-    try {
+    // The whole round-trip is tracked, so a stop pressed meanwhile (here or
+    // on the floating timer) waits for it instead of racing it.
+    const request = (async () => {
       if (running) {
-        console.log("[SESSION PAUSE] (auto, before start) request →", {
-          method: "PUT",
-          url: API_ROUTES.STUDY_SESSIONS.PAUSE(Number(running.id)),
-          body: null,
-        });
-        const paused = await studySessionsService.pause(Number(running.id));
-        console.log("[SESSION PAUSE] (auto, before start) response ←", paused);
-        await refetchBoard(running.taskId);
+        // Only one session runs at a time. If the server refuses this pause
+        // the session most likely isn't running there any more — follow its
+        // record and carry on starting the new one rather than giving up.
+        try {
+          await waitForSessionStart(running.id);
+          await studySessionsService.pause(Number(running.id));
+          await refetchBoard(running.taskId);
+        } catch {
+          await followServerSession(running.id);
+        }
         // The refetch re-seeded the list; put the one we're starting back to
         // active so the ticker picks it up.
         setSessionStatus(sessionId, "active");
       }
-      console.log("[SESSION START] request →", {
-        method: "PUT",
-        url: API_ROUTES.STUDY_SESSIONS.START(Number(sessionId)),
-        body: null,
-        previousStatus: previous,
-      });
-      const started = await studySessionsService.start(Number(sessionId));
-      console.log("[SESSION START] response ←", started);
+      return studySessionsService.start(Number(sessionId));
+    })();
+    trackSessionStart(sessionId, request);
+
+    try {
+      await request;
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       // Now running on the server — /active says so, and the break line and
       // any extra-minutes timer hide.
@@ -429,9 +505,10 @@ const ExecutionBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ACTIVE_STUDY_SESSION_KEY });
     } catch (error) {
       setSessionStatus(sessionId, previous);
-      if (running) setSessionStatus(running.id, "active");
       useSessionTimerStore.getState().clear();
       toastApiError("تعذر بدء الجلسة", error);
+      // Whatever the server holds now is what the rows should show.
+      void followServerSession(sessionId);
     } finally {
       sessionRequests.current -= 1;
     }
@@ -450,13 +527,10 @@ const ExecutionBoardPage = () => {
 
     sessionRequests.current += 1;
     try {
-      console.log("[SESSION PAUSE] request →", {
-        method: "PUT",
-        url: API_ROUTES.STUDY_SESSIONS.PAUSE(Number(sessionId)),
-        body: null,
-      });
-      const paused = await studySessionsService.pause(Number(sessionId));
-      console.log("[SESSION PAUSE] response ←", paused);
+      // Stopped right after starting: let the start land first, or the
+      // server refuses a pause for a session it hasn't started yet.
+      if ((await waitForSessionStart(sessionId)) === "failed") return;
+      await studySessionsService.pause(Number(sessionId));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ACTIVE_STUDY_SESSION_KEY });
       // The server closed the worked part and opened a new session for the
@@ -466,33 +540,18 @@ const ExecutionBoardPage = () => {
       // The request failed, but that doesn't mean the session is still
       // running — it may already have been paused or ended server-side, in
       // which case reverting to "active" is what makes it look unstoppable.
-      // Ask the server and follow whatever it says.
-      const fresh = await queryClient
-        .refetchQueries({ queryKey: ["execution-board", dayIndex, weekOffset] })
-        .then(() =>
-          queryClient.getQueryData<ExecutionBoardData | null>([
-            "execution-board",
-            dayIndex,
-            weekOffset,
-          ]),
-        )
-        .catch(() => null);
-      const serverSession = fresh?.detail.sessions.find((s) => s.id === sessionId);
-      if (serverSession && serverSession.status !== "active") {
-        // Already stopped there — the refetch shows it as it is now, which
-        // is more use than the server's "can't pause" error.
-        toast.info(
-          serverSession.status === "missed"
-            ? "توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها"
-            : "هذه الجلسة لم تعد جارية على الخادم",
-        );
+      // Ask the server about this very session and follow what it says.
+      const fresh = await followServerSession(sessionId);
+      if (fresh && fresh.status !== "active") {
+        if (fresh.status === "missed") {
+          toast.info("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها");
+        }
         return;
       }
       toastApiError("تعذر إيقاف الجلسة مؤقتًا", error);
 
       // Still running there, so put the whole UI back that way — row, stored
-      // clock and floating box together. Leaving the clock cleared here is
-      // what made the box vanish while the row kept ticking.
+      // clock and floating box together.
       setSessionStatus(sessionId, "active");
       saveSessionClock(sessionId, elapsed, true);
       if (onGlobalClock && pausing) {
@@ -513,7 +572,7 @@ const ExecutionBoardPage = () => {
     try {
       const created = await studySessionsService.create({
         studyPlanId: Number(task.id),
-        date: data?.day.date ?? currentWeekDates(weekOffset)[dayIndex - 1],
+        date: data?.day.date ?? boardDate ?? "",
         description,
         durationInMinutes: sessionMinutes,
         goalCategoryId: task.goalCategoryId,
@@ -554,30 +613,40 @@ const ExecutionBoardPage = () => {
   // what really passed.
   const saveOvertime = async (sessionId: string) => {
     if (sessionId !== extraSessionId) return;
-    const minutesToAdd = Math.floor(extraSeconds / 60);
-    if (minutesToAdd < 1) {
-      toast.info("لم تمر دقيقة كاملة بعد");
-      return;
-    }
+    // Saving is allowed at any point: the server settles the seconds itself
+    // (under 20 s doesn't make a minute, from 20 s up it does), so this only
+    // proposes the rounded figure — at least 1, the API's minimum.
+    const minutesToAdd = Math.max(1, Math.floor(extraSeconds / 60) + (extraSeconds % 60 >= 20 ? 1 : 0));
+    const before = sessionsRef.current.find((s) => s.id === sessionId);
 
     const restore = hideExtra();
     try {
-      await studySessionsService.addTime(Number(sessionId), minutesToAdd);
+      const updated = await studySessionsService.addTime(Number(sessionId), minutesToAdd);
+      // What the server actually added (its new duration), not what was asked.
+      const added =
+        before && typeof updated?.durationInMinutes === "number"
+          ? Math.max(0, updated.durationInMinutes - before.sessionDurationMinutes)
+          : minutesToAdd;
       setSessions((prev) =>
         prev.map((s) =>
           s.id === sessionId
             ? {
                 ...s,
-                sessionDurationMinutes: s.sessionDurationMinutes + minutesToAdd,
-                actualMinutes: s.actualMinutes + minutesToAdd,
-                elapsedSeconds: (s.elapsedSeconds ?? s.actualMinutes * 60) + minutesToAdd * 60,
+                sessionDurationMinutes: s.sessionDurationMinutes + added,
+                actualMinutes: s.actualMinutes + added,
+                elapsedSeconds: (s.elapsedSeconds ?? s.actualMinutes * 60) + added * 60,
               }
             : s,
         ),
       );
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
+      queryClient.invalidateQueries({ queryKey: ["execution-board"] });
       queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
-      toast.success(`تمت إضافة ${formatMinutes(minutesToAdd)} إلى الجلسة`);
+      toast.success(
+        added > 0
+          ? `تمت إضافة ${formatMinutes(added)} إلى الجلسة`
+          : "تم الحفظ — أقل من 20 ثانية لا تُحتسب دقيقة",
+      );
     } catch (error) {
       // Bring the timer back so nothing the student worked is lost.
       restore();
@@ -602,7 +671,27 @@ const ExecutionBoardPage = () => {
   // clock. Only the day's most recently finished session can be followed by
   // a break, only once, and only one break runs at a time. A running session
   // is paused first — you can't do both.
+  // The break's length is up: its own chime and a notification, once per
+  // break — and only when it runs out while being watched, not for a break
+  // restored after a reload that was already long over.
+  const breakRungFor = useRef<string | null>(null);
+  const stopBreakRingRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!breakTimer || !breakMinutes || breakMinutes <= 0) return;
+    const over = breakTimer.elapsedSeconds - breakMinutes * 60;
+    if (over < 0 || over > 5 || breakRungFor.current === breakTimer.afterSessionId) return;
+    breakRungFor.current = breakTimer.afterSessionId;
+    stopBreakRingRef.current?.();
+    stopBreakRingRef.current = startBreakRing();
+    notifyBreakFinished();
+  }, [breakTimer, breakMinutes]);
+  // Leaving the page stops it.
+  useEffect(() => () => stopBreakRingRef.current?.(), []);
+
   const startBreak = async (sessionId: string, initialSeconds = 0) => {
+    // Starting a break is a click — the moment the browser lets the page
+    // unlock sound and ask for notifications.
+    primeSessionAlerts();
     const session = sessionsRef.current.find((s) => s.id === sessionId);
     if (
       !session ||
@@ -630,6 +719,7 @@ const ExecutionBoardPage = () => {
       );
     } catch (error) {
       setBreakTimer((current) => (current?.afterSessionId === sessionId ? null : current));
+      setBreakHeadStart(sessionId, 0);
       toastApiError("تعذر بدء الاستراحة", error);
     } finally {
       setBreakRequests((n) => n - 1);
@@ -639,6 +729,8 @@ const ExecutionBoardPage = () => {
   // Ending the break (break-end) records it on the session it followed —
   // isBreakCompleted turns true, and that session offers no break again.
   const stopBreak = async () => {
+    stopBreakRingRef.current?.();
+    stopBreakRingRef.current = null;
     const finishing = breakTimer;
     setBreakTimer(null);
     if (!finishing) return;
@@ -653,6 +745,7 @@ const ExecutionBoardPage = () => {
     setBreakRequests((n) => n + 1);
     try {
       const ended = await studySessionsService.breakEnd(Number(session.id));
+      setBreakHeadStart(session.id, 0);
       // So a GET /active answer from before the end can't bring the break back.
       queryClient.invalidateQueries({ queryKey: ACTIVE_STUDY_SESSION_KEY });
       setSessions((prev) =>
@@ -679,6 +772,7 @@ const ExecutionBoardPage = () => {
   const spendOvertimeAsBreak = async (sessionId: string) => {
     if (sessionId !== extraSessionId) return;
     hideExtra();
+    setBreakHeadStart(sessionId, extraSeconds);
     await startBreak(sessionId, extraSeconds);
     // Started or refused, the server's next answer decides whether the
     // timer is still there.
@@ -840,15 +934,14 @@ const ExecutionBoardPage = () => {
     router.push(`/subjects/${subjectIdSlug}/${lessonId}/quiz?category=${encodeURIComponent(category)}`);
   };
 
-  const isLastDay = dayIndex >= weekData.length;
-
   const postponeTask = (task: ExecutionTask) => {
-    if (isLastDay) {
-      toast.error("لا يوجد يوم تالٍ في هذا الأسبوع لإرسال المهمة إليه");
-      return;
-    }
-    const targetDayIndex = dayIndex + 1;
-    const targetDate = currentWeekDates(weekOffset)[targetDayIndex - 1];
+    // The calendar's next day — next week's first day when this is the
+    // week's last.
+    if (!boardDate) return;
+    const tomorrowDate = new Date(`${boardDate}T00:00:00`);
+    tomorrowDate.setDate(tomorrowDate.getDate() + 1);
+    const targetDate = dateOnly(tomorrowDate);
+    const targetDayIndex = tomorrowDate.getDay() + 1;
 
     // Tomorrow may already have tasks in the focus slots — the moved task
     // takes the first free one there (or none), the way adding a task
@@ -974,7 +1067,7 @@ const ExecutionBoardPage = () => {
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <ExecutionBoardHeader
             dayName={loadingDay?.dayName ?? ""}
-            date={currentWeekDates(weekOffset)[dayIndex - 1] ?? ""}
+            date={boardDate ?? ""}
             onPreviousDay={() => goToDay(-1)}
             onNextDay={() => goToDay(1)}
           />

@@ -2,7 +2,7 @@
 import { CheckSquare, Plus, Square, Star } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/app/lib/utils";
-import { HoursStatus, hoursStatusFor } from "@/app/lib/study-plan";
+import { HoursStatus, formatShortDuration, hoursStatusFor } from "@/app/lib/study-plan";
 import { useEffect, useRef, useState } from "react";
 
 export interface Task {
@@ -89,8 +89,10 @@ interface DayCardProps {
   completedTasks: number;
   totalTasks: number;
 
-  // Hours of completed focus sessions this day.
+  // Hours of completed focus sessions this day (colours the badge), and the
+  // same in minutes (what it shows, as "1س 5د").
   workingHours: number;
+  workingMinutes?: number;
   focusSessions: number;
   // The user's daily study window (planner preferences); null until known.
   hourLimits?: { min: number; max: number } | null;
@@ -98,6 +100,8 @@ interface DayCardProps {
   mood:"مذهل" | "ممتاز" | "جيد" | "متوسط";
   tasks: Task[];
   isFuture?: boolean;
+  // The week's last column (whichever weekday that is) has no divider after it.
+  isLast?: boolean;
   // Past days can't receive tasks (the backend rejects it), so they're not
   // drop targets.
   isPast?: boolean;
@@ -125,10 +129,12 @@ export default function DayCard({
   completedTasks,
   totalTasks,
   workingHours,
+  workingMinutes,
   focusSessions,
   hourLimits,
   tasks,
   isFuture = false,
+  isLast = false,
   isPast = false,
   onTaskComplete,
   droppable = false,
@@ -245,7 +251,7 @@ export default function DayCard({
       dir="rtl"
       className={cn(
         "flex flex-col overflow-hidden h-full cursor-pointer bg-white transition-all duration-200 hover:shadow-lg dark:bg-zinc-900",
-        index !== 7 && "border-l border-zinc-200 dark:border-zinc-800",
+        !isLast && "border-l border-zinc-200 dark:border-zinc-800",
         dragOver && "bg-blue-50 ring-2 ring-inset ring-blue-400 dark:bg-blue-950/30",
       )}
     >
@@ -289,11 +295,11 @@ export default function DayCard({
               <span
                 title={hoursBadge[hoursStatus].title}
                 className={cn(
-                  "flex size-6 items-center justify-center rounded-full font-bold tabular-nums transition-colors",
+                  "flex h-6 min-w-6 items-center justify-center whitespace-nowrap rounded-full px-1.5 text-xs font-bold tabular-nums transition-colors",
                   hoursBadge[hoursStatus].className,
                 )}
               >
-                {isFuture ? "—" : workingHours}
+                {isFuture ? "—" : formatShortDuration(workingMinutes ?? workingHours * 60)}
               </span>
             </div>
 

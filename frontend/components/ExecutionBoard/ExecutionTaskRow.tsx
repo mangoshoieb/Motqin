@@ -71,8 +71,9 @@ const completedAtLabel = (endTime?: string) => {
     : new Date(ms).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit" });
 };
 
-// Break clock: counts toward the preference's break length, then the
-// overrun is shown negative so the wasted minutes are obvious.
+// Break clock: counts toward the preference's break length. Once that's
+// up (the page rings a chime then) there's no overrun counter — just a
+// button for the student to confirm the break is over.
 function BreakBar({
   elapsedSeconds,
   breakMinutes,
@@ -83,51 +84,47 @@ function BreakBar({
   onStop?: () => void;
 }) {
   const total = breakMinutes * 60;
-  const over = Math.max(0, elapsedSeconds - total);
-  const overrun = over > 0;
+  const done = elapsedSeconds >= total;
 
   return (
     <div
       onClick={(event) => event.stopPropagation()}
       className={cn(
         "flex items-center gap-2 rounded-xl border px-3 py-1.5",
-        overrun
-          ? "border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30"
+        done
+          ? "border-amber-200 bg-amber-50 dark:border-amber-900/50 dark:bg-amber-950/30"
           : "border-emerald-200 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/30",
       )}
     >
       <Coffee
         size={14}
-        className={cn("shrink-0", overrun ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400")}
+        className={cn("shrink-0", done ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400")}
       />
       <span
         className={cn(
           "min-w-0 flex-1 truncate text-xs",
-          overrun ? "text-red-800 dark:text-red-200" : "text-emerald-800 dark:text-emerald-200",
+          done ? "font-semibold text-amber-800 dark:text-amber-200" : "text-emerald-800 dark:text-emerald-200",
         )}
       >
-        {overrun ? "انتهت الاستراحة — وقت ضائع:" : "استراحة"}
+        {done ? "انتهت الاستراحة — حان وقت العودة" : "استراحة"}
       </span>
-      <span
-        className={cn(
-          "shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold tabular-nums",
-          overrun
-            ? "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300"
-            : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
-        )}
-      >
-        {overrun ? `-${formatClock(over)}` : `${formatClock(elapsedSeconds)} / ${formatClock(total)}`}
-      </span>
+      {!done && (
+        <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+          {formatClock(elapsedSeconds)} / {formatClock(total)}
+        </span>
+      )}
       <button
         type="button"
         onClick={onStop}
         className={cn(
           "flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-white",
-          overrun ? "bg-red-600 dark:bg-red-700 hover:bg-red-700 dark:hover:bg-red-800" : "bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-700 dark:hover:bg-emerald-800",
+          done
+            ? "animate-pulse bg-amber-600 hover:bg-amber-700 dark:bg-amber-700 dark:hover:bg-amber-800"
+            : "bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-700 dark:hover:bg-emerald-800",
         )}
       >
         <Check size={12} />
-        إنهاء الاستراحة
+        {done ? "تأكيد انتهاء الاستراحة" : "إنهاء الاستراحة"}
       </button>
     </div>
   );
@@ -166,6 +163,19 @@ export const ExecutionTaskRow = ({
   // options menu bumps to open a new-note editor there.
   const [notesOpen, setNotesOpen] = useState(false);
   const [composeRequest, setComposeRequest] = useState(0);
+  // Height of the task part of the card (the white panel, not the notes):
+  // the side borders start at 65% of it, so a long notes list can't push
+  // where they begin down into the footer.
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [panelHeight, setPanelHeight] = useState<number | null>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    const observer = new ResizeObserver(([entry]) => setPanelHeight(entry.borderBoxSize?.[0]?.blockSize ?? entry.target.getBoundingClientRect().height));
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, []);
+  const borderStart = panelHeight === null ? "40%" : `${Math.round(panelHeight * 0.65)}px`;
   const [menuOpen, setMenuOpen] = useState(false);
   // The options menu folds away 1.5s after the cursor leaves it (coming
   // back in time cancels that), and right after any of its actions.
@@ -246,8 +256,8 @@ export const ExecutionTaskRow = ({
 
   return (
     // Two layers so the notes colour can frame the card's lower part. The
-    // outer one paints only an 8px strip down each side — white for the top
-    // 40%, then fading into the notes colour; the white panel inside sits
+    // outer one paints only an 8px strip down each side — white down to 65%
+    // of the task part's height, then fading into the notes colour; the white panel inside sits
     // between them, so the strips read as borders, and its rounded bottom
     // corners curve smoothly into the notes box below.
     // Closed, the notes box is a half-width tab hanging under the card's
@@ -263,7 +273,7 @@ export const ExecutionTaskRow = ({
       )}
       style={{
         backgroundImage: [0, 1]
-          .map(() => "linear-gradient(to bottom, var(--card-bg) 40%, var(--notes-bg) calc(40% + 32px))")
+          .map(() => `linear-gradient(to bottom, var(--card-bg) ${borderStart}, var(--notes-bg) calc(${borderStart} + 32px))`)
           .join(", "),
         backgroundRepeat: "no-repeat",
         backgroundPosition: "right top, left top",
@@ -271,6 +281,7 @@ export const ExecutionTaskRow = ({
       }}
     >
       <div
+        ref={panelRef}
         className={cn(
           "flex min-w-0 flex-col gap-3 bg-white py-5 pr-3 transition-[margin,padding,border-radius] duration-300 dark:bg-zinc-900",
           notesOpen ? "rounded-b-2xl pl-3" : "-ml-2 rounded-tl-lg rounded-bl-lg rounded-br-2xl pl-5",

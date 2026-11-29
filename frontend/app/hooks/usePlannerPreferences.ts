@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useWeekStartStore } from "@/app/lib/week-start.store";
 import {
   DEFAULT_PLANNER_PREFERENCES,
   PlannerPreferences,
@@ -74,9 +75,8 @@ function normalizePreferences(
       preferences?.pomodoroBreakMinutes ??
       DEFAULT_PLANNER_PREFERENCES.pomodoroBreakMinutes,
 
-    planFailureDecision:
-      preferences?.planFailureDecision ??
-      DEFAULT_PLANNER_PREFERENCES.planFailureDecision,
+    startOfWeek:
+      preferences?.startOfWeek ?? DEFAULT_PLANNER_PREFERENCES.startOfWeek,
 
     // IMPORTANT:
     // The backend currently doesn't return busyTimes,
@@ -109,7 +109,7 @@ function toApiPayload(
     pomodoroWorkingMinutes: preferences.pomodoroWorkingMinutes,
     pomodoroBreakMinutes: preferences.pomodoroBreakMinutes,
 
-    planFailureDecision: preferences.planFailureDecision,
+    startOfWeek: preferences.startOfWeek,
   };
 }
 
@@ -185,6 +185,8 @@ export function usePlannerPreferences() {
         }
 
         setHasPreferences(true);
+        // The week board follows the new first day straight away.
+        useWeekStartStore.getState().setStartOfWeek(payload.startOfWeek);
 
         return created;
       } catch (error) {
@@ -231,6 +233,8 @@ export function usePlannerPreferences() {
         }
 
         setHasPreferences(true);
+        // The week board follows the new first day straight away.
+        useWeekStartStore.getState().setStartOfWeek(payload.startOfWeek);
 
         return updated;
       } catch (error) {

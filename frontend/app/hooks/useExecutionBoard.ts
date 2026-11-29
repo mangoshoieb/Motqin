@@ -5,21 +5,28 @@ import { weekData } from "@/app/data/days";
 import { getPostponedTasks } from "@/app/data/postponedTasksStore";
 import { StudyPlanDuration, studyPlansService } from "@/app/services/motqin";
 import {
-  currentWeekDates,
+  dateForDay,
   studyPlanSessions,
   studyPlanToExecutionTask,
 } from "@/app/lib/study-plan";
 import { ExecutionDayDetail } from "@/app/types/execution-board.types";
 import { PlannerDay } from "@/app/types/planner.types";
+import { getWeekStart } from "@/app/lib/week-start.store";
 
 export interface ExecutionBoardData {
   day: PlannerDay;
   detail: ExecutionDayDetail;
 }
 
-async function fetchExecutionBoard(dayIndex: number, weekOffset: number): Promise<ExecutionBoardData | null> {
+async function fetchExecutionBoard(
+  dayIndex: number,
+  weekOffset: number,
+  startOfWeek: number,
+): Promise<ExecutionBoardData | null> {
   const baseDay = weekData.find((d) => d.index === dayIndex);
-  const date = currentWeekDates(weekOffset)[dayIndex - 1];
+  // dayIndex is the weekday (1 = Sunday); which date it falls on depends on
+  // where the student's week starts.
+  const date = dateForDay(dayIndex, weekOffset, startOfWeek);
   if (!baseDay || !date) return null;
 
   // CustomRange rather than Day: the board can show any day of this week
@@ -56,10 +63,12 @@ async function fetchExecutionBoard(dayIndex: number, weekOffset: number): Promis
   return { day: { ...baseDay, date }, detail: mergedDetail };
 }
 
-export const useExecutionBoard = (dayIndex: number, weekOffset = 0) => {
+export const useExecutionBoard = (dayIndex: number, weekOffset = 0, startOfWeek = getWeekStart()) => {
   return useQuery({
-    queryKey: ["execution-board", dayIndex, weekOffset],
-    queryFn: () => fetchExecutionBoard(dayIndex, weekOffset),
+    // ["execution-board", dayIndex, weekOffset] stays a prefix, so existing
+    // invalidations and lookups by that key still match.
+    queryKey: ["execution-board", dayIndex, weekOffset, startOfWeek],
+    queryFn: () => fetchExecutionBoard(dayIndex, weekOffset, startOfWeek),
     enabled: Number.isFinite(dayIndex),
   });
 };

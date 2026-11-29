@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValue } from "framer-motion";
-import { CheckCircle2, ExternalLink, GripVertical, Pause, Timer, X } from "lucide-react";
+import { CheckCircle2, ExternalLink, GripVertical, Minimize2, Pause, Timer, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { RING_SECONDS } from "@/app/lib/session-alerts";
 
@@ -20,6 +20,10 @@ const POSITION_KEY = "motqin:session-timer-position";
 // The gap it keeps from the edges of the screen, matching its resting inset.
 const MARGIN = 24;
 const EDGE = 8;
+// Whether the student shrank the box to just its circle — remembered too.
+const MINIMIZED_KEY = "motqin:session-timer-minimized";
+// One easing for every part of minimizing / restoring.
+const RESIZE_TRANSITION = { duration: 0.35, ease: [0.32, 0.72, 0, 1] as const };
 
 interface FloatingSessionTimerProps {
   title: string;
@@ -61,6 +65,27 @@ export const FloatingSessionTimer = ({
 
   const radius = 33;
   const circumference = 2 * Math.PI * radius;
+
+  // Minimized: only the circle shows. Pressing it then brings the box back
+  // rather than pausing — stopping takes a second, deliberate click. A
+  // finished session always shows in full.
+  const [minimized, setMinimized] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return window.localStorage.getItem(MINIMIZED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const compact = minimized && !finished;
+  const changeMinimized = (next: boolean) => {
+    setMinimized(next);
+    try {
+      window.localStorage.setItem(MINIMIZED_KEY, next ? "1" : "0");
+    } catch {
+      // Storage disabled — it just won't be remembered.
+    }
+  };
 
   // Dragging. The offset lives in motion values so it survives the
   // running → finished swap below (which replaces the element).
@@ -160,17 +185,26 @@ export const FloatingSessionTimer = ({
           draggedRef.current = true;
         }}
         onDragEnd={savePosition}
-        // Only opacity and scale animate: x/y belong to the drag.
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={ringing ? { opacity: 1, scale: [1, 1.05, 1] } : { opacity: 1, scale: 1 }}
+        // Minimizing and restoring change the box gradually: its padding and
+        // corners here, the circle's size and the details' width below — all
+        // on the same easing, so the box shrinks and grows as one piece.
+        // (x/y belong to the drag.)
+        initial={{ opacity: 0, scale: 0.95, borderRadius: 24, padding: compact ? 8 : 16 }}
+        animate={{
+          opacity: 1,
+          scale: ringing ? [1, 1.05, 1] : 1,
+          borderRadius: compact ? 40 : 24,
+          padding: compact ? 8 : 16,
+        }}
         exit={{ opacity: 0, scale: 0.95 }}
-        transition={
-          ringing
-            ? { scale: { duration: 1.1, repeat: Infinity, ease: "easeInOut" } }
-            : { type: "spring", stiffness: 380, damping: 32 }
-        }
+        transition={{
+          default: RESIZE_TRANSITION,
+          scale: ringing
+            ? { duration: 1.1, repeat: Infinity, ease: "easeInOut" }
+            : { type: "spring", stiffness: 380, damping: 32 },
+        }}
         className={cn(
-          "fixed bottom-6 left-6 z-[60] flex touch-none cursor-grab items-center gap-4 rounded-3xl border p-4 shadow-xl backdrop-blur transition-colors duration-500 active:cursor-grabbing",
+          "fixed bottom-6 left-6 z-[60] flex touch-none cursor-grab items-center border shadow-xl backdrop-blur transition-colors duration-500 active:cursor-grabbing",
           finished
             ? "border-emerald-300 bg-emerald-50/95 shadow-emerald-500/30 dark:border-emerald-800 dark:bg-emerald-950/90"
             : "border-blue-200 bg-white/95 shadow-blue-500/15 dark:border-blue-900 dark:bg-zinc-900/95",
@@ -181,16 +215,22 @@ export const FloatingSessionTimer = ({
             <CheckCircle2 size={42} />
           </span>
         ) : (
-          <button
+          <motion.button
             type="button"
+            // Shrinks to a smaller circle when minimized.
+            initial={false}
+            animate={{ width: compact ? 64 : 84, height: compact ? 64 : 84 }}
+            transition={RESIZE_TRANSITION}
             onClick={() => {
               // Swallow the click that ends a drag.
               if (draggedRef.current) return;
-              onPause();
+              // Minimized, the first click only restores the box.
+              if (compact) changeMinimized(false);
+              else onPause();
             }}
-            title="إيقاف مؤقت"
-            aria-label="إيقاف الجلسة مؤقتًا"
-            className="relative flex size-[84px] shrink-0 items-center justify-center"
+            title={compact ? "عرض المؤقت" : "إيقاف مؤقت"}
+            aria-label={compact ? "عرض مؤقت الجلسة" : "إيقاف الجلسة مؤقتًا"}
+            className="relative flex shrink-0 items-center justify-center"
           >
             <svg viewBox="0 0 84 84" className="absolute inset-0 -rotate-90">
               <circle cx="42" cy="42" r={radius} fill="none" strokeWidth="6" className="stroke-zinc-200 dark:stroke-zinc-800" />
@@ -206,12 +246,44 @@ export const FloatingSessionTimer = ({
                 className="stroke-blue-600 transition-[stroke-dashoffset] duration-1000 ease-linear"
               />
             </svg>
-            <span className="flex size-14 items-center justify-center rounded-full bg-blue-600 dark:bg-blue-700 text-white transition hover:bg-blue-700 dark:hover:bg-blue-800">
+            {/* Cross-fade: the pause button, or (minimized) the time left. */}
+            <motion.span
+              initial={false}
+              animate={{ opacity: compact ? 0 : 1, scale: compact ? 0.6 : 1 }}
+              transition={RESIZE_TRANSITION}
+              className="absolute flex size-14 items-center justify-center rounded-full bg-blue-600 text-white transition-colors hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
+            >
               <Pause size={24} />
-            </span>
-          </button>
+            </motion.span>
+            <motion.span
+              initial={false}
+              animate={{ opacity: compact ? 1 : 0, scale: compact ? 1 : 0.6 }}
+              transition={RESIZE_TRANSITION}
+              className="pointer-events-none absolute text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100"
+            >
+              {formatClock(remaining)}
+            </motion.span>
+          </motion.button>
         )}
 
+        {/* The details fold away to nothing (width and the gap before them)
+            and come back the same way, so the box narrows and widens
+            smoothly instead of jumping. Always mounted for that. */}
+        <motion.div
+          initial={false}
+          animate={{
+            width: compact ? 0 : "auto",
+            // Height too: the details are taller than the circle, and the
+            // minimized box has to come out round (as tall as it's wide).
+            height: compact ? 0 : "auto",
+            marginInlineStart: compact ? 0 : 16,
+            opacity: compact ? 0 : 1,
+          }}
+          transition={{ ...RESIZE_TRANSITION, opacity: { duration: compact ? 0.15 : 0.3, delay: compact ? 0 : 0.1 } }}
+          aria-hidden={compact}
+          className="overflow-hidden"
+        >
+        <div className="flex w-max items-center gap-4">
         <div className="min-w-0">
           <div
             className={cn(
@@ -270,6 +342,30 @@ export const FloatingSessionTimer = ({
           size={20}
           className="shrink-0 self-center text-zinc-300 dark:text-zinc-600"
         />
+        </div>
+        </motion.div>
+
+        {/* Shrink to just the circle. */}
+        <AnimatePresence>
+        {!finished && !compact && (
+          <motion.button
+            key="minimize"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { delay: 0.15 } }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            type="button"
+            onClick={() => {
+              if (draggedRef.current) return;
+              changeMinimized(true);
+            }}
+            title="تصغير المؤقت"
+            aria-label="تصغير المؤقت"
+            className="absolute left-2 top-2 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          >
+            <Minimize2 size={14} />
+          </motion.button>
+        )}
+        </AnimatePresence>
       </motion.div>
     </AnimatePresence>
   );

@@ -56,7 +56,8 @@ export interface PlannerPreferences {
   endSleepTime: string;
   pomodoroWorkingMinutes: number;
   pomodoroBreakMinutes: number;
-  planFailureDecision: number;
+  // First day of the week (DayOfWeek: 0 = Sunday … 6 = Saturday).
+  startOfWeek: number;
   // busyTimes: BusyTimesByDay;
 }
 
@@ -80,7 +81,7 @@ export const DEFAULT_PLANNER_PREFERENCES: PlannerPreferences = {
   pomodoroBreakMinutes: 5,
   minWorkHours: 0,
   maxWorkHours: 0,
-  planFailureDecision: 1,
+  startOfWeek: 0,
   // busyTimes: emptyBusyTimes,
 };
 export interface UpdatePlannerPreferencesRequest {
@@ -90,5 +91,6 @@ export interface UpdatePlannerPreferencesRequest {
   endSleepTime: string;
   pomodoroWorkingMinutes: number;
   pomodoroBreakMinutes: number;
-  planFailureDecision: number;
+  // planFailureDecision isn't sent any more — the setting was removed.
+  startOfWeek: number;
 }

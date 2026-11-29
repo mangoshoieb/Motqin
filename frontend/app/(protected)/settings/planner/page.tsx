@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { TimeSelect, sleepMinutes } from "@/components/ui/TimeSelect";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,7 +16,6 @@ import { useCoursesScheduleValidation } from "@/app/hooks/useCoursesSchedule";
 import { courseSchedulesService } from "@/app/services/motqin";
 import {
   PlannerPreferences,
-  UnfinishedTaskPolicy,
 } from "@/app/types/planner-preferences.types";
 
 import { SettingsField } from "@/components/Settings/SettingsField";
@@ -49,32 +49,19 @@ const TOUR_STEPS: TourStep[] = [
   },
 ];
 
-const timeInputClass =
-  "rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500";
 
 const numberInputClass =
   "w-24 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500";
 
-const UNFINISHED_POLICY_OPTIONS: {
-  value: UnfinishedTaskPolicy;
-  label: string;
-}[] = [
-  {
-    value: 1,
-    label: "إعادة جدولة المهمة تلقائيًا",
-  },
-  {
-    value: 2,
-    label: "السماح لي بإعادة جدولة المهمة",
-  },
-  {
-    value: 3,
-    label: "ترحيل المهمة إلى اليوم التالي حتى مع تجاوز الحد",
-  },
-  {
-    value: 4,
-    label: "السماح بترك المهمة دون إعادة جدولة",
-  },
+// DayOfWeek, as the backend numbers it (0 = Sunday … 6 = Saturday).
+const WEEK_START_OPTIONS: { value: number; label: string }[] = [
+  { value: 6, label: "السبت" },
+  { value: 0, label: "الأحد" },
+  { value: 1, label: "الاثنين" },
+  { value: 2, label: "الثلاثاء" },
+  { value: 3, label: "الأربعاء" },
+  { value: 4, label: "الخميس" },
+  { value: 5, label: "الجمعة" },
 ];
 
 type BusyTab = "courses" | "other";
@@ -189,11 +176,28 @@ const PlannerSettingsPage = () => {
 
   // Validates and saves. Returns whether it succeeded so callers (the
   // unsaved-changes dialog) can decide whether to navigate afterwards.
+  // Bedtime and wake-up must make sense together: not the same time, and at
+  // least two hours apart (counting across midnight).
+  const sleptMinutes = sleepMinutes(draft.startSleepTime, draft.endSleepTime);
+  const sleepError =
+    sleptMinutes === null
+      ? null
+      : sleptMinutes === 0
+        ? "وقت النوم ووقت الاستيقاظ لا يمكن أن يكونا في نفس الوقت."
+        : sleptMinutes < 120
+          ? "يجب أن يكون بين وقت النوم ووقت الاستيقاظ ساعتان على الأقل."
+          : null;
+
   const handleSave = async (): Promise<boolean> => {
     // Basic client-side validation — the sleep and hours fields start
     // empty for a new user, so these are what stop a blank save.
     if (!draft.startSleepTime || !draft.endSleepTime) {
       toast.error("يرجى تحديد وقت النوم والاستيقاظ.");
+      return false;
+    }
+
+    if (sleepError) {
+      toast.error(sleepError);
       return false;
     }
 
@@ -224,6 +228,9 @@ const PlannerSettingsPage = () => {
       } else {
         await createPreferences(draft);
       }
+      // Everything reading the cached preferences (the hours badge, the
+      // week's first day) picks up what was just saved.
+      void queryClient.invalidateQueries({ queryKey: ["user-preferences"] });
 
       toast.success("تم حفظ التفضيلات");
       return true;
@@ -337,34 +344,31 @@ const PlannerSettingsPage = () => {
             description="يُستخدم لاستبعاد ساعات نومك عند جدولة المهام"
           >
             <div className="flex items-center gap-3">
-              <input
-                type="time"
+              {/* Bedtime is usually at night (م), waking in the morning (ص)
+                  — each starts on that half of the day. */}
+              <TimeSelect
+                ariaLabel="وقت النوم"
                 value={draft.startSleepTime}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    startSleepTime: e.target.value,
-                  })
-                }
-                className={timeInputClass}
+                defaultPeriod="PM"
+                invalid={!!sleepError}
+                onChange={(value) => setDraft({ ...draft, startSleepTime: value })}
               />
   
               <span className="text-sm text-zinc-500 dark:text-zinc-400">
                 إلى
               </span>
   
-              <input
-                type="time"
+              <TimeSelect
+                ariaLabel="وقت الاستيقاظ"
                 value={draft.endSleepTime}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    endSleepTime: e.target.value,
-                  })
-                }
-                className={timeInputClass}
+                defaultPeriod="AM"
+                invalid={!!sleepError}
+                onChange={(value) => setDraft({ ...draft, endSleepTime: value })}
               />
             </div>
+            {sleepError && (
+              <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{sleepError}</p>
+            )}
           </SettingsField>
         </div>
 
@@ -462,24 +466,22 @@ const PlannerSettingsPage = () => {
           </div>
         </SettingsField>
 
-        {/* Plan Failure */}
+        {/* Week start (startOfWeek) */}
         <SettingsField
-          label="عند عدم إنهاء مهمة"
-          description="كيف يتم التعامل مع المهام غير المكتملة نهاية اليوم"
+          label="بداية الأسبوع"
+          description="اليوم الذي يبدأ به أسبوعك في المخطط"
         >
           <select
-            value={draft.planFailureDecision}
+            value={draft.startOfWeek}
             onChange={(e) =>
               setDraft({
                 ...draft,
-                planFailureDecision: Number(
-                  e.target.value,
-                ) as UnfinishedTaskPolicy,
+                startOfWeek: Number(e.target.value),
               })
             }
             className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500"
           >
-            {UNFINISHED_POLICY_OPTIONS.map((option) => (
+            {WEEK_START_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>

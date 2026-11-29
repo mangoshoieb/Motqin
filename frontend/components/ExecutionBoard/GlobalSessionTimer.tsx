@@ -15,6 +15,7 @@ import {
   secondsNow,
   useActiveStudySession,
 } from "@/app/hooks/useActiveStudySession";
+import { reportSessionStoppedOnServer, waitForSessionStart } from "@/app/lib/session-requests";
 import { FloatingSessionTimer } from "./FloatingSessionTimer";
 
 /**
@@ -61,13 +62,15 @@ export const GlobalSessionTimer = () => {
       });
       clearSessionClock(sessionId);
       clear();
+      // So the board stops showing it as running (and re-timing it).
+      reportSessionStoppedOnServer(sessionId);
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ["execution-board"] });
-      toast.info(
-        dto.status === StudySessionStatus.Missed
-          ? "توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها من لوحة التنفيذ"
-          : "هذه الجلسة لم تعد جارية على الخادم",
-      );
+      // Missed needs the student (confirm or delete it); otherwise it's
+      // simply stopped, which is what the board now shows — nothing to say.
+      if (dto.status === StudySessionStatus.Missed) {
+        toast.info("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها من لوحة التنفيذ");
+      }
       return true;
     },
     [clear, queryClient],
@@ -213,6 +216,9 @@ export const GlobalSessionTimer = () => {
     saveSessionClock(running.sessionId, current, false);
     clear();
     try {
+      // Stopped right after starting: let the start land first, or the
+      // server refuses a pause for a session it hasn't started yet.
+      if ((await waitForSessionStart(running.sessionId)) === "failed") return;
       await studySessionsService.pause(Number(running.sessionId));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ["execution-board"] });

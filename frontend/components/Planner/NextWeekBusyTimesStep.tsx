@@ -6,7 +6,8 @@ import { ArrowLeft, CalendarClock, Clock, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { weekData } from "@/app/data/days";
-import { currentWeekDates, formatPlannerDate } from "@/app/lib/study-plan";
+import { currentWeekDates, formatPlannerDate, weekdayIndexOf } from "@/app/lib/study-plan";
+import { useWeekStart } from "@/app/hooks/useUserPreferences";
 import { cn } from "@/app/lib/utils";
 import { wallClock } from "@/app/lib/date";
 import { BusyTime, BusyTimeMode, BusyTimePayload, busyTimesService } from "@/app/services/motqin";
@@ -45,11 +46,17 @@ interface NextWeekBusyTimesStepProps {
  * in this session is kept locally for display and removal.
  */
 export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesStepProps) {
-  const dates = currentWeekDates(1);
+  // Next week from the student's chosen first day.
+  const weekStart = useWeekStart();
+  const dates = currentWeekDates(1, weekStart);
+  // The days in that week's order.
+  const orderedDays = dates
+    .map((date) => weekData.find((day) => day.index === weekdayIndexOf(date)))
+    .filter((day): day is (typeof weekData)[number] => !!day);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [added, setAdded] = useState<(BusyTime & { dayIndex: number })[]>([]);
 
-  const dateFor = (dayIndex: number) => dates[dayIndex - 1];
+  const dateFor = (dayIndex: number) => dates.find((date) => weekdayIndexOf(date) === dayIndex);
 
   const addMutation = useMutation({
     mutationFn: async () => {
@@ -120,7 +127,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
 
       {/* Day picker */}
       <div className="mb-4 flex flex-wrap gap-1.5">
-        {weekData.map((day) => (
+        {orderedDays.map((day) => (
           <button
             key={day.index}
             type="button"
@@ -134,7 +141,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
           >
             {day.dayName}
             <span className="ms-1 text-[10px] font-normal text-zinc-400">
-              {formatPlannerDate(dateFor(day.index))}
+              {formatPlannerDate(dateFor(day.index) ?? "")}
             </span>
           </button>
         ))}
