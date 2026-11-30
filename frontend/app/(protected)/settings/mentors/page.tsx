@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import { useInviteMentor, useMyMentors } from "@/app/hooks/useMentorship";
 import { mentorshipErrorMessage } from "@/app/lib/mentorship";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
 import PhoneField from "@/components/auth/PhoneField";
 import { formatClock, parseUtc } from "@/app/lib/distraction-blocker";
 import { isAuthGateError } from "@/app/lib/api-error";
@@ -58,10 +58,10 @@ const MentorsSettingsPage = () => {
   const unlockedUntil = parseUtc(blockerLock.unlockedUntil);
 
   const invite = async () => {
-    // Any country, from the code picker.
-    const normalized = toInternationalPhone(phone.dialCode, phone.number);
+    // Any country: "+" + the picked code + the number as typed.
+    const normalized = phoneForApi(phone);
     if (!normalized) {
-      setError(PHONE_INVALID_MESSAGE);
+      setError(PHONE_REQUIRED_MESSAGE);
       return;
     }
     setError(null);

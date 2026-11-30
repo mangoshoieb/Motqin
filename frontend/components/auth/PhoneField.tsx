@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useCountries } from "@/app/hooks/useLookups";
-import { EGYPT_DIAL_CODE, PhoneValue } from "@/app/lib/phone";
+import { cleanPhoneInput, EGYPT_DIAL_CODE, PhoneValue } from "@/app/lib/phone";
 import { cn } from "@/app/lib/utils";
 
 // 🇪🇬 from "EG". Windows shows the two letters instead, which reads fine.
@@ -24,8 +24,8 @@ interface PhoneFieldProps {
 /**
  * A mobile number with its country code. The codes come from
  * GET /lookups/countries (dialCode), in the order the server sends them —
- * Egypt first. Turn the value into what the API takes with
- * toInternationalPhone (app/lib/phone.ts).
+ * Egypt first. Turn the value into what the API takes with phoneForApi
+ * (app/lib/phone.ts).
  */
 export default function PhoneField({
   label = "رقم الهاتف",
@@ -43,7 +43,9 @@ export default function PhoneField({
     withCodes.find((c) => c.dialCode === value.dialCode && c.value === value.countryValue) ??
     withCodes.find((c) => c.dialCode === value.dialCode);
 
-  const isEgypt = value.dialCode === EGYPT_DIAL_CODE;
+  // The picked country's own example (phoneExample from the lookup).
+  const placeholder =
+    selected?.phoneExample || (value.dialCode === EGYPT_DIAL_CODE ? "01001234567" : "رقم الموبايل");
   const inputId = useId();
 
   return (
@@ -98,7 +100,8 @@ export default function PhoneField({
                 <SelectItem
                   key={country.value}
                   value={String(country.value)}
-                  className="cursor-pointer rounded-lg py-2.5 px-3 focus:bg-blue-50 dark:focus:bg-blue-500/10"
+                  hideIndicator
+                  className="cursor-pointer rounded-lg py-2.5 px-3 focus:bg-blue-50 dark:focus:bg-blue-500/10 data-[selected]:bg-blue-100 data-[selected]:font-semibold data-[selected]:text-blue-700 dark:data-[selected]:bg-blue-500/20 dark:data-[selected]:text-blue-300"
                 >
                   <span className="flex w-full items-center gap-2">
                     <span>{flagOf(country.code)}</span>
@@ -121,9 +124,10 @@ export default function PhoneField({
             autoComplete="tel-national"
             autoFocus={autoFocus}
             disabled={disabled}
-            placeholder={isEgypt ? "01XXXXXXXXX" : "رقم الموبايل"}
+            placeholder={placeholder}
             value={value.number}
-            onChange={(event) => onChange({ ...value, number: event.target.value })}
+            // Only digits and a leading "+" (a number typed with its own code).
+            onChange={(event) => onChange({ ...value, number: cleanPhoneInput(event.target.value) })}
             aria-invalid={!!error}
             className="h-full min-w-0 flex-1 rounded-r-2xl bg-transparent px-3 text-base text-gray-900 outline-none placeholder:text-gray-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />

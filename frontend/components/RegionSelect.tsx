@@ -18,6 +18,9 @@ interface RegionSelectProps {
   onChange: (value: number) => void;
   error?: string;
   disabled?: boolean;
+  // Optional control of the list, e.g. to open it as soon as Egypt is picked.
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -30,8 +33,11 @@ export default function RegionSelect({
   onChange,
   error,
   disabled,
+  open,
+  onOpenChange,
 }: RegionSelectProps) {
   const { data: governorates, isPending, isError } = useEgyptianGovernorates();
+  const unavailable = disabled || isPending || isError;
 
   const selected = findLookupItem(governorates, value);
 
@@ -42,7 +48,12 @@ export default function RegionSelect({
       <Select
         value={selected ? String(selected.value) : ""}
         onValueChange={(next) => onChange(Number(next))}
-        disabled={disabled || isPending || isError}
+        disabled={unavailable}
+        // While the list is still loading it stays shut and opens once ready.
+        {...(open !== undefined && {
+          open: open && !unavailable,
+          onOpenChange: (next: boolean) => onOpenChange?.(next),
+        })}
       >
         <SelectTrigger className=" h-12 w-full rounded-xl border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 text-right text-base shadow-none transition-all  hover:border-blue-400  focus:border-blue-500  focus:ring-2  focus:ring-blue-100 dark:focus:ring-blue-500/30  data-[placeholder]:text-gray-400 disabled:cursor-not-allowed disabled:opacity-50">
           {/* The label is passed in rather than left to the trigger: the
@@ -68,7 +79,8 @@ export default function RegionSelect({
             <SelectItem
               key={governorate.value}
               value={String(governorate.value)}
-              className=" cursor-pointer rounded-lg text-right py-3 px-3 transition-colors  focus:bg-blue-50 dark:focus:bg-blue-500/10  focus:text-blue-700 dark:focus:text-blue-300 data-[state=checked]:bg-blue-100 dark:data-[state=checked]:bg-blue-500/15 data-[state=checked]:font-semibold"
+              hideIndicator
+              className="cursor-pointer rounded-lg text-right py-3 px-3 transition-colors focus:bg-blue-50 dark:focus:bg-blue-500/10 focus:text-blue-700 dark:focus:text-blue-300 data-[selected]:bg-blue-100 data-[selected]:font-semibold data-[selected]:text-blue-700 dark:data-[selected]:bg-blue-500/20 dark:data-[selected]:text-blue-300"
             >
               {governorate.nameAr || governorate.nameEn}
             </SelectItem>

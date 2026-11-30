@@ -12,7 +12,9 @@ import { useGoogleLogin } from "@/app/hooks/useAuth";
 import { useLogInPhone } from "@/app/hooks/useLoginPhone";
 import { useGuestLogin } from "@/app/hooks/useGuestLogin";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
+import { useCountries } from "@/app/hooks/useLookups";
+import { useAuthStore } from "@/app/lib/auth.store";
 import { AuthFieldErrors, authFieldErrors } from "@/app/lib/auth-field-errors";
 import { getInviterCode } from "@/app/lib/invite-code";
 import { AccountType, setAccountType } from "@/app/lib/account-type";
@@ -50,6 +52,7 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
   const { mutate: googleLogin } = useGoogleLogin();
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
   const [errors, setErrors] = useState<AuthFieldErrors>({});
+  const { data: countries } = useCountries();
 
   useEffect(() => {
     setAccountType(accountType);
@@ -63,11 +66,17 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
   // for a new number before sending the code.
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const phoneNumber = toInternationalPhone(phone.dialCode, phone.number);
+    const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setErrors({ PhoneNumber: phone.number.trim() ? PHONE_INVALID_MESSAGE : "أدخل رقم الهاتف" });
+      setErrors({ PhoneNumber: PHONE_REQUIRED_MESSAGE });
       return;
     }
+    // «بياناتك» then shows this country locked and doesn't ask for the
+    // invite code again.
+    useAuthStore.getState().setPhoneSignup({
+      country: phoneCountry(phone, countries)?.value ?? null,
+      inviterCodeAsked: true,
+    });
     // Before the call, in case the page was opened in two tabs.
     setAccountType(accountType);
     const inviterCode = getInviterCode();
@@ -108,6 +117,18 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
               </Link>
             </div>
 
+            {/* The no-account trial is for students only. */}
+            {isStudent && !isGuest && (
+              <button
+                type="button"
+                onClick={() => startGuest("Student")}
+                disabled={isGuestPending}
+                className="-mt-3 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
+              >
+                جرّب التطبيق بدون حساب
+              </button>
+            )}
+
             <PhoneField
               value={phone}
               onChange={(next) => {
@@ -129,22 +150,8 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
               disabled={isPhonePending}
             />
 
-            {/* The no-account trial is for students only. */}
-            {isStudent && !isGuest && (
-              <button
-                type="button"
-                onClick={() => startGuest("Student")}
-                disabled={isGuestPending}
-                className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
-              >
-                جرّب التطبيق بدون حساب
-              </button>
-            )}
 
             <div className="flex flex-col items-center gap-2 border-t border-gray-100 pt-5 dark:border-zinc-800">
-              <span className="text-xs text-gray-500 dark:text-zinc-400">
-                {isStudent ? "لست طالبًا؟ أنشئ حسابك من هنا" : "حساب من نوع آخر؟"}
-              </span>
               <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
                 {otherPages.map((type) => (
                   <Link

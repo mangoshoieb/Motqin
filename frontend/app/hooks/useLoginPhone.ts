@@ -8,23 +8,22 @@ import { authService } from "../services/auth.services";
 import { useAuthStore } from "../lib/auth.store";
 import { otpErrorMessage } from "../lib/otp-errors";
 import { authFieldErrors } from "../lib/auth-field-errors";
+import { codeResultOf } from "../types/auth.types";
 
 // POST /auth/phone-logIn-request, for تسجيل دخول and إنشاء الحساب. The
 // page passes its own onError to put details.PhoneNumber / InviterCode under
 // the fields; anything else gets a toast here.
 export function useLogInPhone({ signUp = false }: { signUp?: boolean } = {}) {
   const router = useRouter();
-  const setPhone = useAuthStore((state) => state.setPhone);
+  const setCodeSent = useAuthStore((state) => state.setCodeSent);
   const setResendInfo = useAuthStore((state) => state.setResendInfo);
-  const setWhatsAppDebug = useAuthStore((state) => state.setWhatsAppDebug);
 
   return useMutation({
     mutationFn: authService.logInPhone,
 
     onSuccess: (data, variables) => {
-      setPhone(variables.phoneNumber);
+      setCodeSent(variables.phoneNumber, codeResultOf(data));
       setResendInfo(data.resendCooldownSeconds, data.resendsRemaining);
-      setWhatsAppDebug(data.whatsApp);
 
       // A registered number typed on the sign-up page: it's a sign-in.
       if (signUp && data.isNewUser === false) {
@@ -33,8 +32,8 @@ export function useLogInPhone({ signUp = false }: { signUp?: boolean } = {}) {
 
       router.push("/verify-phone");
     },
-    // 429 (a code within 60 seconds, or 5 in 15 minutes) and 503 (WhatsApp
-    // refused the message) both land here.
+    // 429 (a code within 60 seconds, or 5 in 15 minutes) and 503 (the
+    // message couldn't be sent) both land here.
     onError: (error) => {
       if (authFieldErrors(error)) return;
       toast.error("تعذر إرسال رمز التحقق", {

@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { authService } from "../services/auth.services";
 import { useAuthStore } from "../lib/auth.store";
 import { useAuthSuccess } from "./useAuthSuccess";
+import { codeResultOf } from "../types/auth.types";
 
 // Google sign-up, form step: the second POST /auth/google with «بياناتك».
 // Answers a token (signed in), needsPhone (the page moves on to the phone
@@ -22,18 +23,16 @@ export function useGoogleProfileSubmit() {
   });
 }
 
-// Phone step: send a WhatsApp code to the phone being confirmed.
+// Phone step: send a code by SMS to the phone being confirmed.
 export function useGooglePhoneRequest() {
-  const setPhone = useAuthStore((state) => state.setPhone);
+  const setCodeSent = useAuthStore((state) => state.setCodeSent);
   const setResendInfo = useAuthStore((state) => state.setResendInfo);
-  const setWhatsAppDebug = useAuthStore((state) => state.setWhatsAppDebug);
 
   return useMutation({
     mutationFn: authService.googlePhoneRequest,
     onSuccess: (data, variables) => {
-      setPhone(variables.phoneNumber);
+      setCodeSent(variables.phoneNumber, codeResultOf(data));
       setResendInfo(data.resendCooldownSeconds, data.resendsRemaining);
-      setWhatsAppDebug(data.whatsApp);
     },
   });
 }

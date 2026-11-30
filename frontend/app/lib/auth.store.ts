@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { SignupProfileFields, WhatsAppDebug } from "../types/auth.types";
+import type { SignupProfileFields, SmsResult } from "../types/auth.types";
 
 // The «بياناتك» form as a Google sign-up sends it: kept between the form
 // step and the phone step, since google/phone-verify needs it again.
@@ -8,7 +8,16 @@ export interface GoogleProfile extends SignupProfileFields {
 }
 
 interface AuthStore {
+  // The number as it was sent ("+" + code + typed); the verify call must
+  // send the same string.
   phoneNumber: string;
+  // The same number in +E.164 form, to show (sms.to from the server).
+  phoneDisplay: string;
+  // Phone sign-up: the country the number belongs to, which «بياناتك» shows
+  // locked, and whether the page already asked for the invite code (the
+  // sign-up page does, sign-in doesn't).
+  phoneCountry: number | null;
+  inviterCodeAsked: boolean;
   username: string;
   resendCooldownSeconds: number;
   resendsRemaining: number;
@@ -21,22 +30,31 @@ interface AuthStore {
   // The name Google gave, to prefill the form.
   googleFullName: string;
   googleProfile: GoogleProfile | null;
-  // Test only, while WhatsApp is on hold: the last code message.
-  whatsAppDebug: WhatsAppDebug | null;
+  // Test only, until the SMS provider is connected: the unsent message.
+  codeDebug: SmsResult | null;
 
   setPhoneData: (phoneNumber: string, username?: string) => void;
   setPhone: (phoneNumber: string) => void;
+  setPhoneSignup: (signup: { country: number | null; inviterCodeAsked: boolean }) => void;
   setResendInfo: (resendCooldownSeconds: number, resendsRemaining: number) => void;
   setGoogleIdToken: (googleIdToken: string) => void;
   startGoogleSignup: (googleIdToken: string, needsProfile: boolean, fullName?: string) => void;
   setGoogleProfile: (profile: GoogleProfile | null) => void;
-  setWhatsAppDebug: (debug: WhatsAppDebug | null | undefined) => void;
+  // Keeps a code answer's sms: the number to show and the test-only box.
+  setCodeSent: (phoneNumber: string, sms: SmsResult | null | undefined) => void;
+  setCodeDebug: (sms: SmsResult | null | undefined) => void;
 
   clearPhoneData: () => void;
 }
 
+// Only kept while the server says it didn't send the message.
+const unsent = (sms: SmsResult | null | undefined) => (sms && !sms.sent ? sms : null);
+
 export const useAuthStore = create<AuthStore>((set) => ({
   phoneNumber: "",
+  phoneDisplay: "",
+  phoneCountry: null,
+  inviterCodeAsked: false,
   username: "",
   resendCooldownSeconds: 0,
   resendsRemaining: 0,
@@ -44,7 +62,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   googleNeedsProfile: false,
   googleFullName: "",
   googleProfile: null,
-  whatsAppDebug: null,
+  codeDebug: null,
 
   setPhoneData: (phoneNumber, username) =>
     set({
@@ -55,6 +73,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({
       phoneNumber,
     }),
+  setPhoneSignup: ({ country, inviterCodeAsked }) => set({ phoneCountry: country, inviterCodeAsked }),
   setResendInfo: (resendCooldownSeconds, resendsRemaining) =>
     set({
       resendCooldownSeconds,
@@ -71,15 +90,20 @@ export const useAuthStore = create<AuthStore>((set) => ({
       googleFullName: fullName,
       googleProfile: null,
       phoneNumber: "",
-      whatsAppDebug: null,
+      phoneDisplay: "",
+      codeDebug: null,
     }),
   setGoogleProfile: (googleProfile) => set({ googleProfile }),
-  // Only kept while the server says it didn't send the message.
-  setWhatsAppDebug: (debug) => set({ whatsAppDebug: debug && !debug.sent ? debug : null }),
+  setCodeSent: (phoneNumber, sms) =>
+    set({ phoneNumber, phoneDisplay: sms?.to || phoneNumber, codeDebug: unsent(sms) }),
+  setCodeDebug: (sms) => set({ codeDebug: unsent(sms) }),
 
   clearPhoneData: () =>
     set({
       phoneNumber: "",
+      phoneDisplay: "",
+      phoneCountry: null,
+      inviterCodeAsked: false,
       username: "",
       resendCooldownSeconds: 0,
       resendsRemaining: 0,
@@ -87,6 +111,6 @@ export const useAuthStore = create<AuthStore>((set) => ({
       googleNeedsProfile: false,
       googleFullName: "",
       googleProfile: null,
-      whatsAppDebug: null,
+      codeDebug: null,
     }),
 }));

@@ -5,7 +5,7 @@ import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
 import { getApiErrorMessage, getCodedApiError, isAuthGateError } from "@/app/lib/api-error";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { canonicalPhone, EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
 import PhoneField from "@/components/auth/PhoneField";
 import { useAssistantPermissions } from "@/app/hooks/useLookups";
 import { useAddAssistant, useTrackingTables, useUpdateAssistant } from "@/app/hooks/useTrackingTables";
@@ -68,10 +68,10 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
       return;
     }
 
-    // Any country, from the code picker.
-    const phoneNumber = toInternationalPhone(phone.dialCode, phone.number);
+    // Any country: "+" + the picked code + the number as typed.
+    const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setPhoneError(PHONE_INVALID_MESSAGE);
+      setPhoneError(PHONE_REQUIRED_MESSAGE);
       return;
     }
     try {
@@ -83,7 +83,8 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
       const code = getCodedApiError(err)?.code;
       if (code === "assistant_exists") {
         toast.info("هذا الرقم من مساعديك بالفعل، فعرضنا الصلاحيات الحالية للتعديل");
-        onExisting(phoneNumber);
+        // Compared with the list's +E.164 numbers.
+        onExisting(canonicalPhone(phone));
         return;
       }
       const message =

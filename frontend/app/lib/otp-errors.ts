@@ -42,7 +42,7 @@ export function otpErrorMessage(error: unknown): string {
 
   switch (body?.code) {
     case "otp_send_failed":
-      return "تعذر إرسال الرمز عبر واتساب. حاول مرة أخرى بعد قليل.";
+      return "تعذر إرسال الرمز. حاول مرة أخرى بعد قليل.";
     case "otp_too_many_attempts":
       return "أدخلت رمزًا خاطئًا 5 مرات. اطلب رمزًا جديدًا.";
     case "google_token_invalid":

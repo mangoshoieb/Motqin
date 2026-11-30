@@ -24,6 +24,9 @@ export interface CountryLookupItem extends LookupItem {
   code?: string | null;
   // Phone country code without the "+" (20 for Egypt), for the phone picker.
   dialCode?: number | null;
+  // A mobile as it's typed in that country ("01001234567", "50012345"), for
+  // the number field's placeholder.
+  phoneExample?: string | null;
 }
 
 /**

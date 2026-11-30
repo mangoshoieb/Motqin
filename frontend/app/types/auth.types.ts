@@ -23,13 +23,23 @@ export interface GuestLoginRequest {
   accountType?: AccountType;
 }
 
-// The code-sending endpoints, while WhatsApp is on hold: sent: false and
-// the message text to show on the page for testing.
-export interface WhatsAppDebug {
+// The code-sending endpoints' sms (codes go by SMS). Until the SMS provider
+// is connected sent is false and text is shown on the page for testing.
+// to is the number in +E.164 form.
+export const codeResultOf = (answer: { sms?: SmsResult; whatsApp?: SmsResult }): SmsResult | undefined => {
+  const result = answer.sms ?? answer.whatsApp;
+  // The older answer wrote "to" without the "+".
+  return result?.to && !result.to.startsWith("+") ? { ...result, to: `+${result.to}` } : result;
+};
+
+export interface SmsResult {
   sent: boolean;
   to?: string;
+  language?: string;
   otp?: string;
   text?: string;
+  messageId?: string | null;
+  error?: string | null;
 }
 
 // POST /auth/google/phone-request — step 2 of a Google sign-up.
@@ -64,7 +74,10 @@ export interface OtpSentResponse {
   message: string;
   resendCooldownSeconds: number;
   resendsRemaining: number;
-  whatsApp?: WhatsAppDebug;
+  sms?: SmsResult;
+  // The same, from a backend older than 29 Nov 2026 (the demo server on
+  // 30 Nov still answered this); read through codeResultOf.
+  whatsApp?: SmsResult;
 }
 
 export interface AuthTokens {
@@ -161,7 +174,8 @@ declare global {
     isNewUser: boolean;
     resendCooldownSeconds: number;
     resendsRemaining: number;
-    whatsApp?: WhatsAppDebug;
+    sms?: SmsResult;
+    whatsApp?: SmsResult;
   }
 
   interface VerifyPhoneRequest {

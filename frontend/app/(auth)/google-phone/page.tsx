@@ -10,7 +10,7 @@ import CustomButton from "@/components/CustomButton";
 import CustomInput from "@/components/CustomInput";
 import PhoneField from "@/components/auth/PhoneField";
 import InviterCodeField from "@/components/auth/InviterCodeField";
-import WhatsAppDebugBox from "@/components/auth/WhatsAppDebugBox";
+import CodeDebugBox from "@/components/auth/CodeDebugBox";
 import SignupDetailsForm, { SignupDetailsResult } from "@/components/auth/SignupDetailsForm";
 import { GoogleProfile, useAuthStore } from "@/app/lib/auth.store";
 import {
@@ -20,7 +20,7 @@ import {
 } from "@/app/hooks/useGooglePhone";
 import { isGoogleTokenInvalid, otpErrorMessage, otpRetryAfterSeconds } from "@/app/lib/otp-errors";
 import { AuthFieldErrors, authFieldErrors } from "@/app/lib/auth-field-errors";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
 
 type Step = "profile" | "phone" | "code";
 
@@ -34,7 +34,7 @@ const toFormValues = (profile: GoogleProfile | null): SignupDetailsResult | null
 // · needsProfile (a new user): «بياناتك» first; the second call answers a
 //   token (done, no phone) or needsPhone (a Secondary student, a teacher or
 //   a parent).
-// · needsPhone: confirm a phone by WhatsApp (the number, then the code).
+// · needsPhone: confirm a phone by an SMS code (the number, then the code).
 // The Google ID token rides along on every call, and the form values go
 // again with google/phone-verify, which makes the account.
 const GooglePhone = () => {
@@ -43,6 +43,7 @@ const GooglePhone = () => {
   const googleFullName = useAuthStore((state) => state.googleFullName);
   const googleProfile = useAuthStore((state) => state.googleProfile);
   const storedPhone = useAuthStore((state) => state.phoneNumber);
+  const phoneDisplay = useAuthStore((state) => state.phoneDisplay);
   const resendCooldownSeconds = useAuthStore((state) => state.resendCooldownSeconds);
   const resendsRemaining = useAuthStore((state) => state.resendsRemaining);
   const setResendInfo = useAuthStore((state) => state.setResendInfo);
@@ -117,16 +118,17 @@ const GooglePhone = () => {
     try {
       await requestCode.mutateAsync({ idToken, phoneNumber });
       setStep("code");
-      toast.success("أرسلنا رمز التحقق عبر واتساب");
+      toast.success("أرسلنا رمز التحقق في رسالة نصية");
     } catch (err) {
       fail(err);
     }
   };
 
   const submitPhone = () => {
-    const normalized = toInternationalPhone(phone.dialCode, phone.number);
+    // "+" + code + the number as typed; the server checks it.
+    const normalized = phoneForApi(phone);
     if (!normalized) {
-      setError(phone.number.trim() ? PHONE_INVALID_MESSAGE : "أدخل رقم الهاتف");
+      setError(PHONE_REQUIRED_MESSAGE);
       return;
     }
     void sendCode(normalized);
@@ -201,7 +203,6 @@ const GooglePhone = () => {
                 submitLabel={submitProfile.isPending ? "جارٍ الحفظ..." : "التالي"}
                 submitting={submitProfile.isPending}
                 serverErrors={profileErrors}
-                inviterCodeField="noPhoneStep"
                 phoneStepHint
                 onSubmit={(result) => void onProfile(result)}
               />
@@ -216,7 +217,7 @@ const GooglePhone = () => {
               className="flex flex-col gap-5"
             >
               <p className="text-gray-500 text-sm sm:text-base leading-7">
-                آخر خطوة لإنشاء حسابك: أدخل رقم هاتفك، وسنرسل رمز تحقق إلى واتساب. يحتاجه المعلم أو ولي الأمر
+                آخر خطوة لإنشاء حسابك: أدخل رقم هاتفك، وسنرسل إليه رمز تحقق في رسالة نصية. يحتاجه المعلم أو ولي الأمر
                 ليجدك ويتابعك.
               </p>
               <PhoneField
@@ -228,11 +229,8 @@ const GooglePhone = () => {
                 }}
                 error={error ?? undefined}
               />
-              {needsProfile && (
-                <InviterCodeField error={inviterError} onChange={() => setInviterError(undefined)} />
-              )}
               <CustomButton
-                title={requestCode.isPending ? "جارٍ الإرسال..." : "إرسال الرمز عبر واتساب"}
+                title={requestCode.isPending ? "جارٍ الإرسال..." : "إرسال الرمز"}
                 type="submit"
                 className="w-full font-semibold"
                 disabled={requestCode.isPending || cooldown > 0}
@@ -260,11 +258,11 @@ const GooglePhone = () => {
               className="flex flex-col gap-5"
             >
               <p className="text-gray-500 text-sm sm:text-base leading-7">
-                أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه عبر واتساب إلى{" "}
+                أرسلنا رمز التحقق في رسالة نصية إلى{" "}
                 <span dir="ltr" className="font-semibold text-gray-700 dark:text-zinc-300">
-                  {storedPhone}
+                  {phoneDisplay || storedPhone}
                 </span>
-                .
+                . أدخل الرمز المكوّن من 6 أرقام.
               </p>
               <CustomInput
                 label="رمز التحقق"
@@ -280,7 +278,7 @@ const GooglePhone = () => {
                 }}
                 error={error ?? undefined}
               />
-              <WhatsAppDebugBox />
+              <CodeDebugBox />
               {inviterError && (
                 <InviterCodeField error={inviterError} onChange={() => setInviterError(undefined)} />
               )}

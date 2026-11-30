@@ -56,7 +56,7 @@ export const API_ROUTES = {
     REFRESH: "/auth/refresh-token",
     GOOGLE: "/auth/google",
     // A Google account without a confirmed phone gets needsPhone: true from
-    // GOOGLE; these two confirm one by WhatsApp code, with the same idToken.
+    // GOOGLE; these two confirm one by SMS code, with the same idToken.
     GOOGLE_PHONE_REQUEST: "/auth/google/phone-request",
     GOOGLE_PHONE_VERIFY: "/auth/google/phone-verify",
     REGISTER_PHONE: "/auth/register-phone",

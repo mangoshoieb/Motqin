@@ -48,9 +48,11 @@ interface SignupDetailsFormProps {
   submitting?: boolean;
   // Field messages from the server, keyed as it sends them (Name, Country…).
   serverErrors?: AuthFieldErrors | null;
-  // "always" on phone sign-up. "noPhoneStep" on Google: when a phone step
-  // follows, the invite field is shown there instead.
-  inviterCodeField?: "always" | "noPhoneStep";
+  // "never" when the sign-up page already asked for it (phone sign-up from
+  // /sign-up). Shown anyway when the server refuses the code.
+  inviterCodeField?: "always" | "never";
+  // Phone sign-up: the country of the number's code, shown and not editable.
+  lockedCountry?: number | null;
   // Under the button, when a phone step follows (Google).
   phoneStepHint?: boolean;
   onSubmit: (result: SignupDetailsResult) => void;
@@ -100,13 +102,18 @@ export default function SignupDetailsForm({
   submitting,
   serverErrors,
   inviterCodeField = "always",
+  lockedCountry,
   phoneStepHint,
   onSubmit,
 }: SignupDetailsFormProps) {
   const [accountType, setType] = useState<AccountType>(initial?.fields.accountType ?? "Student");
   const [name, setName] = useState(initial?.name ?? initialName);
-  const [country, setCountry] = useState<number | null>(initial?.fields.country ?? EGYPT);
+  // No default: the user picks (unless the phone's code locks it).
+  const [pickedCountry, setCountry] = useState<number | null>(initial?.fields.country ?? null);
+  const country = lockedCountry ?? pickedCountry;
   const [region, setRegion] = useState<number | null>(initial?.fields.region ?? null);
+  // Picking Egypt opens the governorate list straight away.
+  const [regionOpen, setRegionOpen] = useState(false);
   const [stage, setStage] = useState<number | null>(initial?.fields.educationalStage ?? null);
   const [grade, setGrade] = useState<number | null>(initial?.fields.gradeLevel ?? null);
   const [errors, setErrors] = useState<AuthFieldErrors>({});
@@ -137,8 +144,7 @@ export default function SignupDetailsForm({
   const gradeCount = stage ? GRADES_IN_STAGE[stage] ?? 0 : 0;
   const nameError = errors.Name ?? errors.FullName;
   const phoneFollows = needsPhoneAfterProfile(accountType, stage);
-  const showInviter =
-    inviterCodeField === "always" || !phoneFollows || !!errors.InviterCode;
+  const showInviter = inviterCodeField === "always" || !!errors.InviterCode;
 
   // Messages for keys this form has no field for.
   const known = ["Name", "FullName", "Country", "Region", "EducationalStage", "GradeLevel", "InviterCode", "AccountType"];
@@ -203,9 +209,12 @@ export default function SignupDetailsForm({
       <div className={cn("grid gap-4", inEgypt && "sm:grid-cols-2")}>
         <CountrySelect
           value={country}
+          disabled={!!lockedCountry}
+          hint={lockedCountry ? "حسب رمز الدولة في رقم هاتفك" : undefined}
           onChange={(next) => {
             setCountry(next);
             if (next !== EGYPT) setRegion(null);
+            setRegionOpen(next === EGYPT && region === null);
             clear("Country", "Region");
           }}
           error={errors.Country}
@@ -213,6 +222,8 @@ export default function SignupDetailsForm({
         {inEgypt && (
           <RegionSelect
             value={region}
+            open={regionOpen}
+            onOpenChange={setRegionOpen}
             onChange={(next) => {
               setRegion(next);
               clear("Region");
@@ -281,7 +292,7 @@ export default function SignupDetailsForm({
         <CustomButton title={submitLabel} type="submit" disabled={submitting} className="w-full font-semibold" />
         {phoneStepHint && phoneFollows && (
           <p className="text-center text-xs text-gray-500 dark:text-zinc-400">
-            بعدها نطلب رقم هاتفك ونرسل إليه رمز تحقق عبر واتساب.
+            بعدها نطلب رقم هاتفك ونرسل إليه رمز تحقق في رسالة نصية.
           </p>
         )}
       </div>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { authService } from "../services/auth.services";
 import { useAuthStore } from "../lib/auth.store";
 import { otpErrorMessage, otpRetryAfterSeconds } from "../lib/otp-errors";
+import { codeResultOf } from "../types/auth.types";
 
 // Reuses the phone login-request endpoint to resend an OTP — no dedicated
 // resend endpoint needed, the backend treats it the same way and returns
@@ -16,7 +17,7 @@ export function useResendOtp() {
     mutationFn: authService.logInPhone,
 
     onSuccess: (data) => {
-      useAuthStore.getState().setWhatsAppDebug(data.whatsApp);
+      useAuthStore.getState().setCodeDebug(codeResultOf(data));
       toast.success("تم إرسال رمز تحقق جديد");
     },
 

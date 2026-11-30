@@ -17,6 +17,10 @@ import { AccountType, getAccountType } from "@/app/lib/account-type";
 // account is made from «بياناتك» (POST /auth/phone-complete-signup).
 export default function CompleteProfile() {
   const phoneNumber = useAuthStore((state) => state.phoneNumber);
+  // The number's country (locked on the form) and whether /sign-up already
+  // asked for the invite code.
+  const phoneCountry = useAuthStore((state) => state.phoneCountry);
+  const inviterCodeAsked = useAuthStore((state) => state.inviterCodeAsked);
   const { mutate: completeProfile, isPending } = useCompleteProfile();
   const [serverErrors, setServerErrors] = useState<AuthFieldErrors | null>(null);
 
@@ -63,6 +67,8 @@ export default function CompleteProfile() {
                 submitLabel={isPending ? "جارٍ إنشاء الحساب..." : "إنشاء الحساب"}
                 submitting={isPending}
                 serverErrors={serverErrors}
+                lockedCountry={phoneCountry}
+                inviterCodeField={inviterCodeAsked ? "never" : "always"}
                 onSubmit={({ name, fields }) => {
                   if (!phoneNumber) return;
                   setServerErrors(null);

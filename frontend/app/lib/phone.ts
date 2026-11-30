@@ -3,47 +3,22 @@ const toLatinDigits = (input: string) =>
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 
-// The server takes 01xxxxxxxxx, +20 1xx…, spaces and Arabic digits; this
-// gets typed input to the plain form so it can be checked before sending.
+// An Egyptian mobile in its local form (01XXXXXXXXX), from 01…, +20…, 0020…,
+// spaces and Arabic digits; null for anything else.
 export function normalizeEgyptianPhone(input: string): string | null {
   let phone = toLatinDigits(input).replace(/[\s\-()]/g, "");
 
   if (phone.startsWith("+20")) phone = `0${phone.slice(3)}`;
   else if (phone.startsWith("0020")) phone = `0${phone.slice(4)}`;
   else if (phone.startsWith("20") && phone.length === 12) phone = `0${phone.slice(2)}`;
+  phone = phone.replace(/^00(?=1)/, "0");
 
   return /^01[0125]\d{8}$/.test(phone) ? phone : null;
 }
 
 export const EGYPT_DIAL_CODE = 20;
 
-export const PHONE_INVALID_MESSAGE = "أدخل رقم موبايل صحيح";
-
-// A number from the country-code picker: "+" + dialCode + the number
-// without its leading 0 (01001234567 with +20 → +201001234567). A number
-// typed with its own "+" or "00" code is kept as typed. Returns null when
-// it can't be a mobile number; the server does the real check and its
-// details.PhoneNumber message is shown under the field.
-export function toInternationalPhone(dialCode: number, input: string): string | null {
-  let digits = toLatinDigits(input).replace(/[\s\-().]/g, "");
-  if (!digits) return null;
-
-  if (digits.startsWith("+")) {
-    digits = digits.slice(1);
-    return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
-  }
-  if (digits.startsWith("00")) {
-    digits = digits.slice(2);
-    return /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
-  }
-
-  const national = digits.replace(/^0+/, "");
-  if (!/^\d+$/.test(national)) return null;
-
-  if (dialCode === EGYPT_DIAL_CODE && !/^1[0125]\d{8}$/.test(national)) return null;
-  const full = `${dialCode}${national}`;
-  return full.length >= 8 && full.length <= 15 ? `+${full}` : null;
-}
+export const PHONE_REQUIRED_MESSAGE = "أدخل رقم الهاتف";
 
 // The phone fields' value: the picked country's dial code and the number.
 export interface PhoneValue {
@@ -55,23 +30,62 @@ export interface PhoneValue {
 
 export const EMPTY_PHONE: PhoneValue = { dialCode: EGYPT_DIAL_CODE, number: "" };
 
-// Back from "+966500000123" / "01000000211" to picker + number, for a
-// number kept from an earlier step.
-export function splitPhone(phone: string, dialCodes: number[]): PhoneValue {
-  if (!phone) return EMPTY_PHONE;
-  if (!phone.startsWith("+")) return { dialCode: EGYPT_DIAL_CODE, number: phone };
-  const digits = phone.slice(1);
-  // Longest matching code first: +1 vs +1268, +20 vs +2…
-  const match = [...dialCodes]
-    .sort((a, b) => String(b).length - String(a).length)
-    .find((code) => digits.startsWith(String(code)));
-  if (!match) return { dialCode: EGYPT_DIAL_CODE, number: phone };
-  const rest = digits.slice(String(match).length);
-  return { dialCode: match, number: match === EGYPT_DIAL_CODE ? `0${rest}` : rest };
+// What the number box accepts: digits (Arabic ones become Latin) and one
+// "+" at the start — a number typed with its own country code.
+export function cleanPhoneInput(input: string): string {
+  const kept = toLatinDigits(input).replace(/[^\d+]/g, "");
+  return kept.startsWith("+") ? `+${kept.slice(1).replace(/\+/g, "")}` : kept.replace(/\+/g, "");
 }
 
-// The server stores an Egyptian mobile as 01XXXXXXXXX and others as +966…;
-// this puts any spelling in that form so two numbers can be compared.
+// What the API gets: "+" + the picked code + the number exactly as typed.
+// The server reads a leading 0, the code typed again (20…), a typed +… or
+// 00…, and answers a bad number with its own message (details.PhoneNumber,
+// naming the country). Send the same string to the request and verify calls.
+// Null when nothing was typed.
+export function phoneForApi(value: PhoneValue): string | null {
+  const typed = cleanPhoneInput(value.number);
+  return /\d/.test(typed) ? `+${value.dialCode}${typed}` : null;
+}
+
+// A best-effort +E.164 form of a picked code and typed number, only for
+// showing or comparing numbers (the API gets phoneForApi).
+export function canonicalPhone(value: PhoneValue): string {
+  const typed = cleanPhoneInput(value.number);
+  if (typed.startsWith("+")) return typed;
+  if (typed.startsWith("00")) return `+${typed.slice(2)}`;
+  let national = typed.replace(/^0+/, "");
+  // The code typed again: +20 then 201001234567.
+  const code = String(value.dialCode);
+  if (national.startsWith(code) && national.length > 10) national = national.slice(code.length).replace(/^0+/, "");
+  return `+${code}${national}`;
+}
+
+interface DialCountry {
+  value: number;
+  dialCode?: number | null;
+}
+
+// The country a number belongs to: the code typed with it (+966… / 00966…)
+// when there is one, otherwise the picked country.
+export function phoneCountry<T extends DialCountry>(value: PhoneValue, countries: T[] | undefined): T | undefined {
+  const list = (countries ?? []).filter((c) => typeof c.dialCode === "number" && c.dialCode > 0);
+  const typed = cleanPhoneInput(value.number);
+  const ownCode = typed.startsWith("+") ? typed.slice(1) : typed.startsWith("00") ? typed.slice(2) : null;
+  if (ownCode) {
+    // Longest code first: +1 vs +1268, +20 vs +2…
+    const match = [...list]
+      .sort((a, b) => String(b.dialCode).length - String(a.dialCode).length)
+      .find((c) => ownCode.startsWith(String(c.dialCode)));
+    if (match) return match;
+  }
+  return (
+    list.find((c) => c.value === value.countryValue && c.dialCode === value.dialCode) ??
+    list.find((c) => c.dialCode === value.dialCode)
+  );
+}
+
+// Phones come back as +E.164 (+201094341573), but older rows and typed input
+// may be 01…; this puts both in one form so two numbers can be compared.
 export const storedPhoneForm = (phone: string) => {
   const digits = toLatinDigits(phone).replace(/[\s\-().]/g, "");
   return normalizeEgyptianPhone(digits) ?? digits;

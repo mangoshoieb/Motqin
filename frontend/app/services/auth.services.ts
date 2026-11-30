@@ -46,7 +46,7 @@ export const authService = {
     return data;
   },
 
-  // Google sign-up, step 2: a code goes to this phone's WhatsApp.
+  // Google sign-up, phone step: a code goes to this phone by SMS.
   async googlePhoneRequest(body: GooglePhoneRequest): Promise<OtpSentResponse> {
     const { data } = await axiosInstance.post<OtpSentResponse>(
       API_ROUTES.AUTH.GOOGLE_PHONE_REQUEST,
@@ -103,7 +103,7 @@ export const authService = {
 
     return data;
   },
-  // Profile page: a WhatsApp code to the new number (also for an account
+  // Profile page: a code by SMS to the new number (also for an account
   // with no number yet).
   async changePhoneRequest(newPhoneNumber: string): Promise<OtpSentResponse> {
     const { data } = await axiosInstance.post<OtpSentResponse>(API_ROUTES.AUTH.CHANGE_PHONE_REQUEST, {

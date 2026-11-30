@@ -7,13 +7,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import CustomButton from "@/components/CustomButton";
 import CustomInput from "@/components/CustomInput";
 import PhoneField from "@/components/auth/PhoneField";
-import WhatsAppDebugBox from "@/components/auth/WhatsAppDebugBox";
+import CodeDebugBox from "@/components/auth/CodeDebugBox";
 import { authService } from "@/app/services/auth.services";
 import { authStorage } from "@/app/lib/auth-storage";
 import { useAuthStore } from "@/app/lib/auth.store";
 import { authFieldErrors } from "@/app/lib/auth-field-errors";
+import { codeResultOf } from "@/app/types/auth.types";
 import { otpErrorMessage, otpRetryAfterSeconds } from "@/app/lib/otp-errors";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
 
 interface ChangePhoneDialogProps {
   // true: the account has no number yet («أضف رقم هاتفك»).
@@ -22,17 +23,20 @@ interface ChangePhoneDialogProps {
 }
 
 /**
- * Adds or changes the account's phone: a WhatsApp code to the new number
+ * Adds or changes the account's phone: an SMS code to the new number
  * (POST /auth/change-phone-request), then the code
  * (POST /auth/change-phone-confirm), which answers a new token pair.
  */
 export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialogProps) {
   const queryClient = useQueryClient();
-  const setWhatsAppDebug = useAuthStore((state) => state.setWhatsAppDebug);
+  const setCodeDebug = useAuthStore((state) => state.setCodeDebug);
 
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
+  // As sent ("+" + code + typed; the confirm call sends the same string)
+  // and as the server writes it back (sms.to), to show.
   const [newPhoneNumber, setNewPhoneNumber] = useState("");
+  const [newPhoneDisplay, setNewPhoneDisplay] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
@@ -49,7 +53,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
   }, [cooldown]);
 
   // The test-only code box belongs to this dialog while it's open.
-  useEffect(() => () => setWhatsAppDebug(null), [setWhatsAppDebug]);
+  useEffect(() => () => setCodeDebug(null), [setCodeDebug]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -64,11 +68,12 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
     try {
       const data = await request.mutateAsync(number);
       setNewPhoneNumber(number);
+      setNewPhoneDisplay(codeResultOf(data)?.to || number);
       setCooldown(data.resendCooldownSeconds);
       setResendsRemaining(data.resendsRemaining);
-      setWhatsAppDebug(data.whatsApp);
+      setCodeDebug(codeResultOf(data));
       setStep("code");
-      toast.success("أرسلنا رمز التحقق عبر واتساب");
+      toast.success("أرسلنا رمز التحقق في رسالة نصية");
     } catch (err) {
       const retryAfter = otpRetryAfterSeconds(err);
       if (retryAfter) setCooldown(retryAfter);
@@ -77,9 +82,9 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
   };
 
   const submitPhone = () => {
-    const number = toInternationalPhone(phone.dialCode, phone.number);
+    const number = phoneForApi(phone);
     if (!number) {
-      setError(phone.number.trim() ? PHONE_INVALID_MESSAGE : "أدخل رقم الهاتف");
+      setError(PHONE_REQUIRED_MESSAGE);
       return;
     }
     void sendCode(number);
@@ -140,7 +145,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
             className="flex flex-col gap-5 px-6 py-5"
           >
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              سنرسل رمز تحقق إلى واتساب على الرقم الجديد.
+              سنرسل رمز تحقق في رسالة نصية إلى الرقم الجديد.
             </p>
             <PhoneField
               label={adding ? "رقم الهاتف" : "الرقم الجديد"}
@@ -153,7 +158,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
               error={error ?? undefined}
             />
             <CustomButton
-              title={request.isPending ? "جارٍ الإرسال..." : "إرسال الرمز عبر واتساب"}
+              title={request.isPending ? "جارٍ الإرسال..." : "إرسال الرمز"}
               type="submit"
               className="w-full font-semibold"
               disabled={request.isPending || cooldown > 0}
@@ -172,11 +177,11 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
             className="flex flex-col gap-5 px-6 py-5"
           >
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه عبر واتساب إلى{" "}
+              أرسلنا رمز التحقق في رسالة نصية إلى{" "}
               <span dir="ltr" className="font-semibold text-zinc-700 dark:text-zinc-300">
-                {newPhoneNumber}
+                {newPhoneDisplay}
               </span>
-              .
+              . أدخل الرمز المكوّن من 6 أرقام.
             </p>
             <CustomInput
               label="رمز التحقق"
@@ -192,7 +197,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
               }}
               error={error ?? undefined}
             />
-            <WhatsAppDebugBox />
+            <CodeDebugBox />
             <CustomButton
               title={confirm.isPending ? "جارٍ التحقق..." : "تأكيد"}
               type="submit"

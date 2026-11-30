@@ -10,7 +10,9 @@ import { useLogInPhone } from "@/app/hooks/useLoginPhone";
 import { useGuestLogin } from "@/app/hooks/useGuestLogin";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import PhoneField from "@/components/auth/PhoneField";
-import { EMPTY_PHONE, PHONE_INVALID_MESSAGE, PhoneValue, toInternationalPhone } from "@/app/lib/phone";
+import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
+import { useCountries } from "@/app/hooks/useLookups";
+import { useAuthStore } from "@/app/lib/auth.store";
 import { authFieldErrors } from "@/app/lib/auth-field-errors";
 
 const SignIn = () => {
@@ -22,16 +24,23 @@ const SignIn = () => {
   const { mutate: googleLogin } = useGoogleLogin();
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
   const [phoneError, setPhoneError] = useState<string>();
+  const { data: countries } = useCountries();
 
-  // Any country: "+" + dialCode + the number without its leading 0. The
-  // server's own message (details.PhoneNumber) goes under the field.
+  // Any country: "+" + dialCode + the number as typed. The server's own
+  // message (details.PhoneNumber, naming the country) goes under the field.
   const onSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    const phoneNumber = toInternationalPhone(phone.dialCode, phone.number);
+    const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setPhoneError(phone.number.trim() ? PHONE_INVALID_MESSAGE : "أدخل رقم الهاتف");
+      setPhoneError(PHONE_REQUIRED_MESSAGE);
       return;
     }
+    // A new number goes on to «بياناتك», which hasn't asked for the invite
+    // code yet on this path.
+    useAuthStore.getState().setPhoneSignup({
+      country: phoneCountry(phone, countries)?.value ?? null,
+      inviterCodeAsked: false,
+    });
     logInPhone(
       { phoneNumber },
       { onError: (error) => setPhoneError(authFieldErrors(error)?.PhoneNumber) },

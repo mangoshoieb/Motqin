@@ -13,7 +13,7 @@ import { useResendOtp } from "@/app/hooks/useResendOtp";
 import z from "zod";
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/app/lib/auth.store";
-import WhatsAppDebugBox from "@/components/auth/WhatsAppDebugBox";
+import CodeDebugBox from "@/components/auth/CodeDebugBox";
 
 type VerifyPhoneForm = z.infer<typeof verifyPhoneSchema>;
 
@@ -34,6 +34,8 @@ const VerifyPhone = () => {
     const phoneNumber = useAuthStore(
       state => state.phoneNumber
   );
+  // The same number in +E.164 form (sms.to), to show.
+  const phoneDisplay = useAuthStore((state) => state.phoneDisplay);
   const resendCooldownSeconds = useAuthStore(
     state => state.resendCooldownSeconds
   );
@@ -99,15 +101,15 @@ const VerifyPhone = () => {
           </h1>
   
           <p className="text-gray-500 text-sm sm:text-base leading-7 mb-6">
-            أدخل رمز التحقق المكون من 6 أرقام الذي أرسلناه عبر واتساب إلى{" "}
+            أرسلنا رمز التحقق في رسالة نصية إلى{" "}
             {phoneNumber ? (
               <span dir="ltr" className="font-semibold text-gray-700 dark:text-zinc-300">
-                {phoneNumber}
+                {phoneDisplay || phoneNumber}
               </span>
             ) : (
               "رقم هاتفك"
             )}
-            .
+            . أدخل الرمز المكوّن من 6 أرقام.
           </p>
   
           <form
@@ -124,7 +126,7 @@ const VerifyPhone = () => {
               error={errors.code?.message}
               {...register("code")}
             />
-            <WhatsAppDebugBox />
+            <CodeDebugBox />
   
             <CustomButton
               title="تأكيد"
