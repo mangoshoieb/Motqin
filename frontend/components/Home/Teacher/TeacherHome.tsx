@@ -442,7 +442,8 @@ export default function TeacherHome() {
   return (
     <div dir="rtl" className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <Hero
-        name={shortName(user?.fullName)}
+        // Some teachers already put "أ." in their name; don't say it twice.
+        name={shortName(user?.fullName?.replace(/^\s*أ\s*\.\s*/, ""))}
         tables={tables}
         reports={reports}
         reportsFailed={reportsFailed}

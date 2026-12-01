@@ -56,7 +56,7 @@ export const AddQuestionDialog = ({
 
     addQuestion.mutate(questionDraftToInput(draft, lessonId, displayOrder), {
       onSuccess: () => {
-        toast.success("تمت إضافة السؤال");
+        toast.success("تمت إضافة المعلومة");
         onCreated(draft.category);
       },
       onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -79,7 +79,7 @@ export const AddQuestionDialog = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {initialDraft ? "راجع السؤال قبل الحفظ" : "إضافة سؤال"}
+            {initialDraft ? "راجع المعلومة قبل الحفظ" : "إضافة معلومة"}
           </h2>
           <button
             type="button"
@@ -116,7 +116,7 @@ export const AddQuestionDialog = ({
             disabled={addQuestion.isPending}
             className="flex-1 rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {addQuestion.isPending ? "جاري الإضافة..." : "إضافة السؤال"}
+            {addQuestion.isPending ? "جاري الإضافة..." : "إضافة المعلومة"}
           </button>
         </div>
       </form>

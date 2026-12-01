@@ -9,8 +9,8 @@ import {
   type QuestionDraftErrors,
 } from "@/app/lib/question-draft";
 import type { ReviewItem } from "@/app/lib/ai-questions-review.store";
-import { PresentationCard } from "@/components/PresentationCard";
-import { QuestionFields, useImagePreview } from "@/components/QuestionFields";
+import { QuestionFields } from "@/components/QuestionFields";
+import { EditableInfoCard } from "@/components/EditableInfoCard";
 
 const CATEGORY_CHIP: Record<string, string> = {
   "أساسيات": "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
@@ -44,10 +44,11 @@ interface ReviewQuestionViewProps {
   onRemove: () => void;
 }
 
-// One AI-generated question on the review page, shown as the info card the
-// student will meet in the quiz (title, explanation, full image, audio) and
-// updating live as it's edited. The tab under the card opens every field —
-// the MCQ and fill-in-the-blank questions included — to change it.
+// One AI-generated information on the review page, shown as the info card
+// the student will meet in the quiz — its title, explanation, image and
+// audio edited right on the card. The tab under the card opens the rest:
+// the category, the description, and the MCQ / fill-in-the-blank questions
+// that help memorise it.
 export const ReviewQuestionView = ({
   item,
   number,
@@ -61,9 +62,11 @@ export const ReviewQuestionView = ({
 }: ReviewQuestionViewProps) => {
   const { draft } = item;
   const invalid = hasDraftErrors(errors);
-  const imageUrl = useImagePreview(draft.image);
-  const audioUrl = useImagePreview(draft.audio);
-  const missing = (Object.keys(errors) as (keyof QuestionDraftErrors)[]).map((key) => FIELD_LABELS[key]);
+  const errorKeys = Object.keys(errors) as (keyof QuestionDraftErrors)[];
+  const missing = errorKeys.map((key) => FIELD_LABELS[key]);
+  // The explanation is fixed on the card itself; everything else is in the
+  // questions under it.
+  const needsEditor = errorKeys.some((key) => key !== "explanation");
 
   return (
     <section
@@ -74,7 +77,7 @@ export const ReviewQuestionView = ({
       {/* Where we are, and what this question is */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-          السؤال <span className="tabular-nums">{number}</span> من{" "}
+          المعلومة <span className="tabular-nums">{number}</span> من{" "}
           <span className="tabular-nums">{total}</span>
         </span>
         <span
@@ -111,22 +114,13 @@ export const ReviewQuestionView = ({
           className="ms-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
         >
           <Trash2 className="size-3.5" />
-          حذف السؤال
+          حذف المعلومة
         </button>
       </div>
 
       {/* The info card */}
       <div className="flex flex-col items-center">
-        <PresentationCard
-          item={{
-            title: draft.title.trim() || null,
-            description: draft.explanation.trim(),
-            imageUrl,
-            audioUrl,
-          }}
-          // The whole card, image included — no height limit here.
-          className="max-h-none max-w-none overflow-visible"
-        />
+        <EditableInfoCard draft={draft} onChange={onChange} errors={errors} disabled={disabled} />
 
         {/* The arrow: opens the questions behind this card for editing */}
         <button
@@ -135,7 +129,7 @@ export const ReviewQuestionView = ({
           aria-expanded={editorOpen}
           className={cn(
             "-mt-4 inline-flex items-center gap-2 rounded-full border bg-white px-5 py-2 text-sm font-semibold shadow-md transition dark:bg-zinc-900",
-            invalid && !editorOpen
+            needsEditor && !editorOpen
               ? "border-red-300 text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950/40"
               : "border-zinc-200 text-blue-700 hover:bg-blue-50 dark:border-zinc-700 dark:text-blue-300 dark:hover:bg-blue-950/40"
           )}
@@ -145,19 +139,19 @@ export const ReviewQuestionView = ({
         </button>
       </div>
 
-      {(item.saveError || (invalid && !editorOpen)) && (
-        <div className="mx-auto flex w-full max-w-2xl items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
+      {(item.saveError || (invalid && !(editorOpen && needsEditor))) && (
+        <div className="flex w-full items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <p>
             {item.saveError
-              ? `تعذّر حفظ هذا السؤال: ${item.saveError}`
-              : `ينقص هذا السؤال: ${missing.join("، ")}. افتح الأسئلة لإكماله.`}
+              ? `تعذّر حفظ هذه المعلومة: ${item.saveError}`
+              : `ينقص هذه المعلومة: ${missing.join("، ")}.${needsEditor ? " افتح الأسئلة لإكمالها." : ""}`}
           </p>
         </div>
       )}
 
       {editorOpen && (
-        <div className="mx-auto w-full max-w-2xl rounded-3xl border border-zinc-200 bg-white p-5 animate-in fade-in slide-in-from-top-2 duration-200 dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="w-full rounded-3xl border border-zinc-200 bg-white p-5 animate-in fade-in slide-in-from-top-2 duration-200 dark:border-zinc-800 dark:bg-zinc-900">
           <fieldset disabled={disabled} className="contents">
             <QuestionFields
               draft={draft}
@@ -166,6 +160,8 @@ export const ReviewQuestionView = ({
               // The AI filled these in; point out what's missing right away.
               showErrors
               idPrefix={`ai-${item.key}`}
+              // Title, explanation, image and audio are edited on the card.
+              infoInCard
             />
           </fieldset>
         </div>

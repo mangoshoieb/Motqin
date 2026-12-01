@@ -1,7 +1,7 @@
 // "اشتراكك على كيفك" prices, checked against the examples in the Payments
 // and Customisable Plans guides (S2 · 1 month, 179 EGP).
 import { describe, expect, it } from "vitest";
-import { customPrice, fromPrice, keptGroupsParam } from "./payments";
+import { customPrice, fromPrice, keptGroupsParam, perMonthPrice, pricedPlan } from "./payments";
 import { Bundle, BundleGroup } from "../types/payment.types";
 
 const group = (name: string, discountPercent: number | null): BundleGroup => ({
@@ -53,6 +53,44 @@ describe("fromPrice", () => {
 
   it("is null for a plan sold whole", () => {
     expect(fromPrice({ ...s2, customizable: false } as Bundle)).toBeNull();
+  });
+});
+
+describe("pricedPlan", () => {
+  const preview = (listPrice: number, discountPercent: number, discountAmount: number, couponError: string | null = null) => ({
+    operation: "Purchase" as const,
+    listPrice,
+    discountPercent,
+    discountAmount,
+    couponError,
+    blockedReason: null,
+  });
+
+  it("takes the coupon off the price after features, like checkout's summary", () => {
+    // S2 without the planner (179 − 44 = 135), then a 30% coupon: 94.5.
+    const priced = pricedPlan(s2, ["StudyPlanner"], preview(135, 30, 40.5), true);
+    expect(priced).toMatchObject({ listPrice: 135, featuresSaving: 44, couponSaving: 40.5, couponPercent: 30, price: 94.5 });
+  });
+
+  it("works the coupon out locally while a new preview loads", () => {
+    // The last preview was for the whole plan; the planner was just switched off.
+    const priced = pricedPlan(s2, ["StudyPlanner"], preview(179, 30, 53.7), false);
+    expect(priced.price).toBe(94.5);
+  });
+
+  it("ignores a coupon the preview refused", () => {
+    expect(pricedPlan(s2, ["DistractionBlocker"], preview(153, 0, 0, "coupon_invalid"), true).price).toBe(153);
+  });
+
+  it("is the plain feature price with no preview", () => {
+    expect(pricedPlan(s2, ["Mentor"], null, true).price).toBe(162);
+  });
+});
+
+describe("perMonthPrice", () => {
+  it("is exact for one month and whole pounds for longer terms", () => {
+    expect(perMonthPrice(94.5, 1)).toBe(94.5);
+    expect(perMonthPrice(899, 6)).toBe(150);
   });
 });
 

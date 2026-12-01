@@ -32,7 +32,7 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       >
         <EyeOff className="size-4 text-zinc-400" />
         <span className="flex-1 text-start">
-          الأسئلة المتجاهلة <span className="tabular-nums text-zinc-400">({ignored.length})</span>
+          المعلومات المتجاهلة <span className="tabular-nums text-zinc-400">({ignored.length})</span>
         </span>
         <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
           {open ? "إخفاء" : "عرض"}
@@ -43,12 +43,12 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       {open && (
         <div className="flex flex-col gap-3 border-t border-dashed border-zinc-300 px-5 pb-5 pt-4 dark:border-zinc-700">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            الأسئلة التي تستعيدها تعود إلى قائمة الدرس، وتُضاف إلى المراجعة الحالية.
+            المعلومات التي تستعيدها تعود إلى قائمة الدرس مع أسئلتها، وتُضاف إلى المراجعة الحالية.
           </p>
 
           {ignored.map((question) => {
             const title =
-              question.title || question.infoCard?.title || question.mcqCard?.text || "سؤال بدون عنوان";
+              question.title || question.infoCard?.title || question.mcqCard?.text || "معلومة بدون عنوان";
             const restoring = restore.isPending && restore.variables?.informationID === question.informationID;
 
             return (
@@ -71,7 +71,7 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
                   disabled={restoring}
                   onClick={() =>
                     restore.mutate(question, {
-                      onSuccess: () => toast.success("تمت استعادة السؤال"),
+                      onSuccess: () => toast.success("تمت استعادة المعلومة"),
                       onError: (error) => toast.error(getApiErrorMessage(error)),
                     })
                   }

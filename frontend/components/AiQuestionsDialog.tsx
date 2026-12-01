@@ -15,6 +15,7 @@ const isAccepted = (file: File) => file.type.startsWith("image/");
 export interface GeneratedQuestion {
   draft: QuestionDraft;
   pageNumber: number | null;
+  displayOrder: number | null;
 }
 
 interface AiQuestionsDialogProps {
@@ -51,7 +52,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
     generate.mutate(file, {
       onSuccess: (generated) => {
         if (generated.length === 0) {
-          toast.error("لم نتمكن من استخراج سؤال من هذه الصورة. جرّب صورة أوضح.");
+          toast.error("لم نتمكن من استخراج معلومة من هذه الصورة. جرّب صورة أوضح.");
           return;
         }
         onGenerated(generated);
@@ -86,10 +87,10 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                إضافة سؤال من صورة
+                إضافة معلومة من صورة
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                ارفع صورة وسيملأ الذكاء الاصطناعي السؤال لك، ثم تراجعه قبل الحفظ.
+                ارفع صورة وسيستخرج الذكاء الاصطناعي المعلومة وأسئلتها، ثم تراجعها قبل الحفظ.
               </p>
             </div>
           </div>
@@ -163,7 +164,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
               <span className="absolute inset-y-0 -left-1/2 w-1/2 animate-shimmer bg-gradient-to-r from-transparent via-white/40 to-transparent" />
             )}
             <Sparkles className={cn("size-5", generate.isPending && "animate-spin")} />
-            {generate.isPending ? "جاري قراءة الصورة..." : "توليد السؤال"}
+            {generate.isPending ? "جاري قراءة الصورة..." : "استخراج المعلومة"}
           </button>
         </div>
       </div>

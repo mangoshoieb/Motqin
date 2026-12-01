@@ -109,16 +109,17 @@ export const PdfQuestionsDialog = ({
       {
         onSuccess: (generated) => {
           if (generated.length === 0) {
-            toast.error("لم نتمكن من استخراج أسئلة من هذا الملف. جرّب ملفًا آخر.");
+            toast.error("لم نتمكن من استخراج معلومات من هذا الملف. جرّب ملفًا آخر.");
             return;
           }
           const stamp = Date.now();
           startReview(
             lessonId,
-            generated.map(({ draft, pageNumber }, i) => ({
+            generated.map(({ draft, pageNumber, displayOrder }, i) => ({
               key: `${stamp}-${i}`,
               draft,
               pageNumber,
+              displayOrder,
               edited: false,
               saveError: null,
             }))
@@ -140,7 +141,7 @@ export const PdfQuestionsDialog = ({
   };
 
   const step = isLeaving
-    ? "جاري فتح الأسئلة للمراجعة..."
+    ? "جاري فتح المعلومات للمراجعة..."
     : WAITING_STEPS[Math.min(Math.floor(elapsed / STEP_SECONDS), WAITING_STEPS.length - 1)];
 
   return (
@@ -162,12 +163,12 @@ export const PdfQuestionsDialog = ({
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                توليد أسئلة من PDF
+                استخراج المعلومات من PDF
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {lessonTitle
-                  ? `ارفع ملف الدرس وسيُنشئ الذكاء الاصطناعي أسئلة "${lessonTitle}".`
-                  : "ارفع ملف الدرس وسيُنشئ الذكاء الاصطناعي الأسئلة لك."}
+                  ? `ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلومات "${lessonTitle}" مع أسئلة لكل منها.`
+                  : "ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلوماته مع أسئلة لكل منها."}
               </p>
             </div>
           </div>
@@ -195,7 +196,7 @@ export const PdfQuestionsDialog = ({
             </div>
 
             <div>
-              <p className="font-bold text-zinc-900 dark:text-zinc-100">جاري توليد الأسئلة</p>
+              <p className="font-bold text-zinc-900 dark:text-zinc-100">جاري استخراج المعلومات</p>
               <p key={step} className="mt-1 text-sm text-indigo-700 animate-in fade-in dark:text-indigo-300">
                 {step}
               </p>
@@ -263,7 +264,7 @@ export const PdfQuestionsDialog = ({
 
               {/* Language */}
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                لغة الأسئلة
+                لغة المعلومات والأسئلة
                 <select
                   value={language}
                   onChange={(event) => setLanguage(Number(event.target.value))}
@@ -313,7 +314,7 @@ export const PdfQuestionsDialog = ({
                 className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-indigo-600 dark:from-indigo-800 to-blue-400 dark:to-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Sparkles className="size-5" />
-                توليد الأسئلة
+                استخراج المعلومات
               </button>
             </div>
           </>

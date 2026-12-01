@@ -46,7 +46,7 @@ export const PdfLessonDialog = ({ isPending = false, onSubmit, onCancel }: PdfLe
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">إنشاء درس من PDF</h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                الخطوة 1 من 2: عنوان الدرس، ثم ترفع الملف ويُنشئ الذكاء الاصطناعي الأسئلة.
+                الخطوة 1 من 2: عنوان الدرس، ثم ترفع الملف ويستخرج الذكاء الاصطناعي المعلومات وأسئلتها.
               </p>
             </div>
           </div>

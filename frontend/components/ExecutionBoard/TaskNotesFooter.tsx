@@ -211,9 +211,9 @@ export const TaskNotesFooter = ({
             }}
             aria-expanded
             title="إخفاء الملاحظات"
-            className="flex min-w-0 flex-1 items-center gap-2 text-right text-xs text-amber-900/80 transition hover:text-amber-950 dark:text-amber-200/80 dark:hover:text-amber-100"
+            className="flex min-w-0 flex-1 items-center gap-2 text-right text-xs text-blue-900/80 transition hover:text-blue-950 dark:text-blue-200/80 dark:hover:text-blue-100"
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
               <NotebookPen size={13} />
             </span>
             {total > 0 && <span className="shrink-0 font-semibold">{countLabel}</span>}
@@ -224,7 +224,7 @@ export const TaskNotesFooter = ({
             <button
               type="button"
               onClick={() => startEditing("new")}
-              className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-white/60 dark:text-amber-200 dark:hover:bg-amber-950/50"
+              className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-blue-800 transition hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-950/50"
             >
               <Plus size={12} />
               إضافة ملاحظة
@@ -239,9 +239,9 @@ export const TaskNotesFooter = ({
           aria-expanded={false}
           aria-label="إضافة ملاحظة"
           title={total > 0 ? "عرض الملاحظات وإضافة ملاحظة" : "إضافة ملاحظة"}
-          className="flex h-10 w-full min-w-0 cursor-text items-center gap-2 px-4 text-right text-xs text-amber-900/80 dark:text-amber-200/80"
+          className="flex h-10 w-full min-w-0 cursor-text items-center gap-2 px-4 text-right text-xs text-blue-900/80 dark:text-blue-200/80"
         >
-          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+          <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
             <NotebookPen size={13} />
           </span>
           {total > 0 ? (
@@ -253,7 +253,7 @@ export const TaskNotesFooter = ({
             </span>
           )}
           {latest && (
-            <span className="min-w-0 truncate text-amber-800/60 dark:text-amber-200/50">· {previewOf(latest)}</span>
+            <span className="min-w-0 truncate text-blue-800/60 dark:text-blue-200/50">· {previewOf(latest)}</span>
           )}
         </button>
       )}
@@ -261,7 +261,7 @@ export const TaskNotesFooter = ({
       {open && (total > 0 || editing !== null) && (
         <div
           ref={listRef}
-          className="flex flex-col gap-2 border-t border-amber-200/70 px-4 py-3 dark:border-amber-800/40"
+          className="flex flex-col gap-2 border-t border-blue-200/70 px-4 py-3 dark:border-blue-800/40"
         >
           {/* Newest first: a note being written goes on top, then the
               saved ones from the latest back (they're stored oldest first). */}
@@ -340,7 +340,7 @@ export const TaskNotesFooter = ({
                 if (editing !== null) commit(true);
                 onOpenChange(false);
               }}
-              className="mt-1 flex items-center justify-center gap-1 self-center rounded-full px-3 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-white/60 dark:text-amber-200 dark:hover:bg-amber-950/50"
+              className="mt-1 flex items-center justify-center gap-1 self-center rounded-full px-3 py-1 text-[11px] font-semibold text-blue-800 transition hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-950/50"
             >
               <ChevronDown size={13} className="rotate-180" />
               إخفاء الملاحظات

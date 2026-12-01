@@ -20,6 +20,7 @@ import {
 import { questionService } from "@/app/services/question.service";
 import { getApiErrorMessage } from "@/app/lib/api-error";
 import { cn } from "@/app/lib/utils";
+import { informationPhrase } from "@/app/lib/review-dates";
 import {
   QUESTION_CATEGORIES,
   type QuestionCategoryValue,
@@ -29,9 +30,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 type Filter = "all" | "invalid" | QuestionCategoryValue;
 
-// "سؤال واحد / سؤالان / 3 أسئلة / 24 سؤالًا"
-const questionsCount = (n: number) =>
-  n === 1 ? "سؤال واحد" : n === 2 ? "سؤالان" : n >= 3 && n <= 10 ? `${n} أسئلة` : `${n} سؤالًا`;
+// "معلومة واحدة / معلومتان / 3 معلومات / 24 معلومة"
+const questionsCount = informationPhrase;
 
 // Temporary page for AI-generated questions: the student checks and edits
 // them here, and only "save" writes them — one add-user-question call each.
@@ -61,7 +61,15 @@ const ReviewAiQuestionsPage = () => {
     [storeLessonId, storeItems, lessonId]
   );
 
-  const [filter, setFilter] = useState<Filter>("all");
+  // Until the student picks a filter, show the essential informations
+  // (أساسيات) — or all of them when the AI found none of those. Derived
+  // rather than set once, so it holds whenever the batch arrives.
+  const [chosenFilter, setFilter] = useState<Filter | null>(null);
+  const filter: Filter =
+    chosenFilter ??
+    (items.some((item) => item.draft.category === QUESTION_CATEGORIES[0].value)
+      ? QUESTION_CATEGORIES[0].value
+      : "all");
   // The card being read (followed while scrolling, or the last one jumped
   // to), and which cards have their editor open.
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -87,8 +95,29 @@ const ReviewAiQuestionsPage = () => {
   const isInvalid = (key: string) => hasDraftErrors(errorsByKey.get(key) ?? {});
   const invalidCount = items.filter((item) => isInvalid(item.key)).length;
 
-  const numberByKey = useMemo(() => new Map(items.map((item, i) => [item.key, i + 1])), [items]);
-  const visible = items.filter((item) =>
+  // Numbered with the AI's displayOrder when it gave one, else by position.
+  // Grouped by category (أساسي، إضافية، متقدم), each group in the AI's
+  // displayOrder (the store keeps that order), and numbered 1…n within its
+  // category — "المعلومة 5 من 17" counts the informations of that category.
+  const { ordered, numberByKey, categoryTotals } = useMemo(() => {
+    const rank = (category: string) => {
+      const index = QUESTION_CATEGORIES.findIndex((c) => c.value === category);
+      return index < 0 ? QUESTION_CATEGORIES.length : index;
+    };
+    const sorted = items
+      .map((item, index) => ({ item, index }))
+      .sort((a, b) => rank(a.item.draft.category) - rank(b.item.draft.category) || a.index - b.index)
+      .map(({ item }) => item);
+    const numbers = new Map<string, number>();
+    const totals = new Map<string, number>();
+    for (const item of sorted) {
+      const n = (totals.get(item.draft.category) ?? 0) + 1;
+      totals.set(item.draft.category, n);
+      numbers.set(item.key, n);
+    }
+    return { ordered: sorted, numberByKey: numbers, categoryTotals: totals };
+  }, [items]);
+  const visible = ordered.filter((item) =>
     filter === "all"
       ? true
       : filter === "invalid"
@@ -185,7 +214,7 @@ const ReviewAiQuestionsPage = () => {
     const removed = remove(key);
     if (!removed) return;
     if (key === activeKey) setActiveKey(neighbour?.key ?? null);
-    toast("تم حذف السؤال", {
+    toast("تم حذف المعلومة", {
       action: {
         label: "تراجع",
         onClick: () => {
@@ -216,7 +245,7 @@ const ReviewAiQuestionsPage = () => {
     if (isSaving) return;
 
     if (invalidCount > 0) {
-      const first = items.find((item) => isInvalid(item.key));
+      const first = ordered.find((item) => isInvalid(item.key));
       setFilter("all");
       if (first) scrollToCard(first.key, { openEditor: true });
       toast.error(`${questionsCount(invalidCount)} بحاجة إلى تعديل قبل الحفظ.`);
@@ -275,9 +304,9 @@ const ReviewAiQuestionsPage = () => {
         <span className="flex size-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
           <Sparkles className="size-6" />
         </span>
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">لا توجد أسئلة للمراجعة</h1>
+        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">لا توجد معلومات للمراجعة</h1>
         <p className="max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
-          الأسئلة المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.
+          المعلومات المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.
         </p>
         <Link
           href={lessonHref}
@@ -291,13 +320,13 @@ const ReviewAiQuestionsPage = () => {
 
   return (
     <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8">
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-blue-950 dark:text-blue-100">
               <Sparkles className="size-6 text-indigo-500 dark:text-indigo-400" />
-              مراجعة الأسئلة المولّدة
+              مراجعة المعلومات المولّدة
             </h1>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               {lessonTitle && <>درس: {lessonTitle} · </>}
@@ -309,18 +338,18 @@ const ReviewAiQuestionsPage = () => {
               )}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
-              هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي سؤال من القائمة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.
+              هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي معلومة من القائمة، وعدّل أي نص فيها مباشرة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.
             </p>
           </div>
 
         </div>
 
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start lg:gap-8">
           {/* Every question, as its info card */}
           <div className="flex flex-col gap-12 pb-8">
             {visible.length === 0 ? (
               <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                لا توجد أسئلة في هذا التصنيف.
+                لا توجد معلومات في هذا التصنيف.
               </p>
             ) : (
               visible.map((item) => (
@@ -328,7 +357,7 @@ const ReviewAiQuestionsPage = () => {
                   key={item.key}
                   item={item}
                   number={numberByKey.get(item.key) ?? 0}
-                  total={items.length}
+                  total={categoryTotals.get(item.draft.category) ?? items.length}
                   errors={errorsByKey.get(item.key) ?? {}}
                   editorOpen={openEditors.has(item.key)}
                   disabled={isSaving}
@@ -343,28 +372,31 @@ const ReviewAiQuestionsPage = () => {
           {/* Navigator — on the left beside the list (a strip on top on
               phones), sticking while the list scrolls */}
           <aside className="order-first sticky top-0 z-20 -mx-4 flex flex-col gap-3 border-b border-zinc-200 bg-zinc-100/95 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8 lg:order-none lg:top-6 lg:mx-0 lg:max-h-[calc(100vh-8rem)] lg:rounded-2xl lg:border lg:bg-white lg:p-4 lg:backdrop-blur-none dark:border-zinc-800 dark:bg-zinc-950/95 lg:dark:bg-zinc-900">
-            <div className="flex flex-wrap items-center gap-1.5">
+            {/* Category filters: one row of equal segments, never wrapping */}
+            <div className="grid grid-cols-4 gap-1 rounded-xl bg-zinc-200/60 p-1 dark:bg-zinc-800/80">
               {filters.map((f) => (
                 <button
                   key={f.value}
                   type="button"
                   onClick={() => setFilter(f.value)}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    "flex min-w-0 flex-col items-center rounded-lg px-1 py-1 text-xs font-medium leading-tight transition",
                     filter === f.value
-                      ? "border-blue-600 bg-blue-600 dark:bg-blue-700 text-white"
-                      : "border-zinc-200 bg-white text-zinc-600 hover:border-blue-300 dark:hover:border-blue-500/40 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300"
+                      ? "bg-blue-600 text-white shadow-sm dark:bg-blue-700"
+                      : "text-zinc-600 hover:bg-white hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-zinc-100"
                   )}
                 >
-                  {f.label} <span className="tabular-nums opacity-80">{f.count}</span>
+                  <span className="w-full truncate text-center">{f.label}</span>
+                  <span className="tabular-nums opacity-80">{f.count}</span>
                 </button>
               ))}
-              {(invalidCount > 0 || filter === "invalid") && (
+            </div>
+            {(invalidCount > 0 || filter === "invalid") && (
                 <button
                   type="button"
                   onClick={() => setFilter("invalid")}
                   className={cn(
-                    "rounded-full border px-3 py-1 text-xs font-medium transition",
+                    "w-full rounded-lg border px-3 py-1.5 text-xs font-medium transition",
                     filter === "invalid"
                       ? "border-red-600 bg-red-600 dark:bg-red-700 text-white"
                       : "border-red-200 bg-white text-red-600 hover:border-red-400 dark:border-red-900 dark:bg-zinc-900 dark:text-red-400"
@@ -375,19 +407,18 @@ const ReviewAiQuestionsPage = () => {
                     {items.filter((item) => isInvalid(item.key) || item.saveError).length}
                   </span>
                 </button>
-              )}
-            </div>
+            )}
 
             <div
               ref={navRef}
               role="tablist"
-              aria-label="الأسئلة"
+              aria-label="المعلومات"
               aria-orientation="vertical"
               className="flex gap-1.5 overflow-x-auto pb-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0"
             >
               {visible.map((item) => {
                 const isActive = item.key === active?.key;
-                const title = item.draft.title.trim() || item.draft.mcqText.trim() || "سؤال بدون عنوان";
+                const title = item.draft.title.trim() || item.draft.mcqText.trim() || "معلومة بدون عنوان";
                 return (
                   <button
                     key={item.key}
@@ -446,7 +477,7 @@ const ReviewAiQuestionsPage = () => {
 
       {/* Save / cancel */}
       <div className="sticky bottom-0 z-30 border-t border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
           <div className="min-w-0 flex-1 text-sm text-zinc-500 dark:text-zinc-400">
             {progress ? (
               <div>
@@ -461,7 +492,7 @@ const ReviewAiQuestionsPage = () => {
                 </div>
               </div>
             ) : (
-              <p>سيُضاف {questionsCount(items.length)} إلى الدرس.</p>
+              <p>ستُضاف {questionsCount(items.length)} إلى الدرس.</p>
             )}
           </div>
           <button
@@ -489,8 +520,8 @@ const ReviewAiQuestionsPage = () => {
 
       {confirmCancel && (
         <ConfirmDialog
-          title="تجاهل الأسئلة المولّدة؟"
-          message="لن تُحفظ هذه الأسئلة، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا."
+          title="تجاهل المعلومات المولّدة؟"
+          message="لن تُحفظ هذه المعلومات وأسئلتها، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا."
           confirmLabel="تجاهل"
           cancelLabel="متابعة المراجعة"
           onConfirm={() => discardAndLeave(lessonHref)}
@@ -501,7 +532,7 @@ const ReviewAiQuestionsPage = () => {
       {pendingHref && (
         <ConfirmDialog
           title="مغادرة دون حفظ؟"
-          message="الأسئلة المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة."
+          message="المعلومات المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة."
           confirmLabel="مغادرة"
           cancelLabel="البقاء"
           onConfirm={() => {

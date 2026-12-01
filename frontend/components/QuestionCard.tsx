@@ -18,7 +18,7 @@ interface QuestionCardProps {
 // session, not this list — a click opens the info card instead.
 export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: QuestionCardProps) => {
   const { infoCard, mcqCard } = information;
-  const title = information.title || infoCard?.title || mcqCard?.text || "سؤال بدون عنوان";
+  const title = information.title || infoCard?.title || mcqCard?.text || "معلومة بدون عنوان";
   const description = infoCard?.explanation;
   const finished = !!information.isFinished;
 

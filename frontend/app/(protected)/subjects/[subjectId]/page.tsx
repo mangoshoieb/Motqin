@@ -203,7 +203,7 @@ export const SubjectPage = () => {
       {deleting && (
         <ConfirmDialog
           title="حذف الدرس؟"
-          message={`سيُزال "${deleting.title}" من قائمتك، وتظل الخطط والجلسات والأسئلة المرتبطة به تعمل كما هي.`}
+          message={`سيُزال "${deleting.title}" من قائمتك، وتظل الخطط والجلسات والمعلومات المرتبطة به تعمل كما هي.`}
           confirmLabel="حذف"
           cancelLabel="إلغاء"
           onConfirm={handleDelete}

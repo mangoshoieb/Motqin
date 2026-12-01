@@ -16,7 +16,8 @@ import {
   type TermMonths,
 } from "@/app/constants/payment.constants";
 import {
-  customPrice,
+  pricedPlan,
+  perMonthPrice,
   featureLabel,
   featureValueText,
   findFeature,
@@ -87,11 +88,16 @@ export function PlanCard({
   // nothing): asked when a coupon is applied, and always while a paid plan
   // runs, since then only some cards (upgrades) can be bought.
   const previewing = registered && !buyDisabled && (!!coupon || planRunning);
-  const { data: preview } = usePurchasePreview(bundle.id, coupon, groupsParam, previewing);
+  const { data: preview, isPlaceholderData: previewStale } = usePurchasePreview(bundle.id, coupon, groupsParam, previewing);
   // A whole-plan coupon with features taken off: put every main feature back
   // (the checkboxes lock) and price the whole plan with the coupon instead.
   const wholeForCoupon = !!coupon && !!groupsParam && preview?.couponError === "coupon_not_for_customized";
-  const { data: wholePreview } = usePurchasePreview(bundle.id, coupon, null, previewing && wholeForCoupon);
+  const { data: wholePreview, isPlaceholderData: wholeStale } = usePurchasePreview(
+    bundle.id,
+    coupon,
+    null,
+    previewing && wholeForCoupon,
+  );
   const active = wholeForCoupon ? wholePreview : preview;
   const effectiveOff = wholeForCoupon ? [] : off;
   const sendGroups = wholeForCoupon ? null : groupsParam;
@@ -103,12 +109,15 @@ export function PlanCard({
   // Why the coupon gives nothing here; the card keeps its normal price.
   const couponNote = coupon && active?.couponError ? errorCodeMessage(active.couponError) ?? "الكوبون لا ينطبق على هذه الباقة" : null;
 
-  const listPrice = customPrice(bundle, effectiveOff);
-  const featuresSaving = bundle.price - listPrice;
-  const couponSaving = couponApplies ? preview!.discountAmount : 0;
-  const price = Math.max(0, listPrice - couponSaving);
-  const perMonth = Math.round(price / term);
-  const fullPerMonth = Math.round(bundle.price / term);
+  // The same steps as checkout's summary, from the preview that's in use.
+  const { featuresSaving, couponSaving, couponPercent, price } = pricedPlan(
+    bundle,
+    effectiveOff,
+    couponApplies ? active : null,
+    wholeForCoupon ? !wholeStale : !previewStale,
+  );
+  const perMonth = perMonthPrice(price, term);
+  const fullPerMonth = perMonthPrice(bundle.price, term);
 
   const termSaving = savingPercent(bundle.price, monthly?.price, term);
   // Struck through: the 1-month price when a longer term saves, otherwise
@@ -192,7 +201,7 @@ export function PlanCard({
             )}
             {couponSaving > 0 && (
               <span className="flex items-center gap-1.5">
-                <TicketPercent size={13} /> الكوبون يوفّر <AnimatedMoney value={couponSaving} /> ج.م ({preview!.discountPercent}٪)
+                <TicketPercent size={13} /> الكوبون يوفّر <AnimatedMoney value={couponSaving} /> ج.م ({couponPercent}٪)
               </span>
             )}
           </div>

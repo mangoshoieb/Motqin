@@ -83,7 +83,6 @@ export function GroupCard({
           </span>
         )}
       </div>
-      {!isOn && <p className="mt-1 text-sm text-amber-700 dark:text-amber-400">أوقفتها: يبقى لك من مزاياها ما يلي</p>}
 
       <ul className="mt-4 flex flex-col gap-3 text-sm">
         {group.features.map((feature) => {

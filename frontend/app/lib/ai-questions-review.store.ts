@@ -11,6 +11,9 @@ export interface ReviewItem {
   key: string;
   draft: QuestionDraft;
   pageNumber: number | null;
+  // The order the AI gave it (its displayOrder) — the list is sorted by it
+  // and numbered with it; null when the response had none.
+  displayOrder: number | null;
   edited: boolean;
   // Set when saving this one failed; cleared on the next edit or attempt.
   saveError: string | null;
@@ -32,7 +35,17 @@ export const useAiQuestionsReviewStore = create<AiQuestionsReviewStore>((set, ge
   lessonId: null,
   items: [],
 
-  start: (lessonId, items) => set({ lessonId, items }),
+  // Sorted by the AI's displayOrder; items without one keep their place
+  // relative to each other (a stable sort, missing orders last).
+  start: (lessonId, items) =>
+    set({
+      lessonId,
+      items: [...items].sort((a, b) =>
+        a.displayOrder === null || b.displayOrder === null
+          ? Number(a.displayOrder === null) - Number(b.displayOrder === null)
+          : a.displayOrder - b.displayOrder
+      ),
+    }),
 
   updateDraft: (key, patch) =>
     set((state) => ({

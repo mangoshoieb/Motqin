@@ -145,6 +145,9 @@ interface QuestionFieldsProps {
   showErrors: boolean;
   // Keeps radio groups apart when several forms are on one page.
   idPrefix: string;
+  // The title, explanation, image and audio are edited on the info card
+  // itself (the AI review page), so the form keeps only the rest.
+  infoInCard?: boolean;
 }
 
 // Every field of a question: the information row, its MCQ card, and the
@@ -155,6 +158,7 @@ export const QuestionFields = ({
   errors,
   showErrors,
   idPrefix,
+  infoInCard = false,
 }: QuestionFieldsProps) => {
   const showError = (message?: string) =>
     showErrors && message ? <span className={errorClass}>{message}</span> : null;
@@ -191,15 +195,17 @@ export const QuestionFields = ({
             </select>
           </label>
 
-          <label className={labelClass}>
-            العنوان (اختياري)
-            <input
-              dir="auto"
-              value={draft.title}
-              onChange={(event) => onChange({ title: event.target.value })}
-              className={inputClass}
-            />
-          </label>
+          {!infoInCard && (
+            <label className={labelClass}>
+              العنوان (اختياري)
+              <input
+                dir="auto"
+                value={draft.title}
+                onChange={(event) => onChange({ title: event.target.value })}
+                className={inputClass}
+              />
+            </label>
+          )}
         </div>
 
         <label className={labelClass}>
@@ -211,42 +217,46 @@ export const QuestionFields = ({
             onChange={(event) => onChange({ description: event.target.value })}
             className={cn(inputClass, "resize-y")}
           />
-          <span className={hintClass}>يظهر عند الضغط على السؤال في صفحة الأسئلة.</span>
+          <span className={hintClass}>يظهر عند الضغط على المعلومة في صفحة الدرس.</span>
           {showError(errors.description)}
         </label>
 
-        <label className={labelClass}>
-          الشرح<Required />
-          <textarea
-            dir="auto"
-            rows={3}
-            value={draft.explanation}
-            onChange={(event) => onChange({ explanation: event.target.value })}
-            className={cn(inputClass, "resize-y")}
-          />
-          <span className={hintClass}>
-            شرح تفصيلي يساعد على فهم الفكرة وراء السؤال، ويُستخدم أثناء جلسة الاختبار.
-          </span>
-          {showError(errors.explanation)}
-        </label>
+        {!infoInCard && (
+          <>
+            <label className={labelClass}>
+              الشرح<Required />
+              <textarea
+                dir="auto"
+                rows={3}
+                value={draft.explanation}
+                onChange={(event) => onChange({ explanation: event.target.value })}
+                className={cn(inputClass, "resize-y")}
+              />
+              <span className={hintClass}>
+                شرح تفصيلي يساعد على فهم المعلومة، ويظهر في بطاقتها أثناء جلسة المراجعة.
+              </span>
+              {showError(errors.explanation)}
+            </label>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FilePicker
-            label="صورة (اختياري)"
-            accept="image/*"
-            icon={<ImageIcon className="size-4 shrink-0" />}
-            file={draft.image}
-            preview
-            onChange={(image) => onChange({ image })}
-          />
-          <FilePicker
-            label="مقطع صوتي (اختياري)"
-            accept="audio/*"
-            icon={<Music className="size-4 shrink-0" />}
-            file={draft.audio}
-            onChange={(audio) => onChange({ audio })}
-          />
-        </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FilePicker
+                label="صورة (اختياري)"
+                accept="image/*"
+                icon={<ImageIcon className="size-4 shrink-0" />}
+                file={draft.image}
+                preview
+                onChange={(image) => onChange({ image })}
+              />
+              <FilePicker
+                label="مقطع صوتي (اختياري)"
+                accept="audio/*"
+                icon={<Music className="size-4 shrink-0" />}
+                file={draft.audio}
+                onChange={(audio) => onChange({ audio })}
+              />
+            </div>
+          </>
+        )}
       </Section>
 
       <Section title="سؤال الاختيار من متعدد">

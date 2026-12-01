@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,20 +32,17 @@ const PULSE_DURATION_SECONDS = 8;
 const PULSES_PER_CONNECTOR_HOVER = 3;
 const PULSE_DURATION_SECONDS_HOVER = 3.5;
 
-// Hover "lift": a satellite piece rises by LIFT canvas units and grows
-// slightly — small enough that the puzzle still reads as interlocked.
-const LIFT = 6;
-const LIFT_SCALE = 1.045;
-// The planner sits under every satellite, so growing it alone would poke
-// its edges out past them. Hovering it lifts the whole puzzle instead.
-const PUZZLE_LIFT_SCALE = 1.025;
-// The other pieces fade so the hovered one is in the spotlight. Done with a
-// filter, not opacity: a see-through satellite would show the planner
-// under its overlapping edge.
+// Hover: the hovered piece grows by 10% and the others shrink back a little,
+// each around its own center, so the hovered one clearly takes the stage.
+const HOVER_SCALE = 1.1;
+const SHRINK_SCALE = 0.95;
+// The other pieces also fade. Done with a filter, not opacity: a
+// see-through satellite would show the planner under its overlapping edge.
 const DIM_FILTER = "saturate(0.6) brightness(1.08)";
 
-// Ease-out with a soft landing, for the hover reveal.
-const REVEAL_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+// Ease-out with a soft landing, for the grow/shrink.
+const HOVER_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const HOVER_TRANSITION = `transform 450ms ${HOVER_EASE}`;
 
 function getPulseBeginTimes(
   baseDelay: string,
@@ -80,6 +77,9 @@ interface PuzzlePiece extends Feature {
   // regenerated), so bumps/corners match the source pixel-for-pixel.
   path: string;
   shimmerDelay: string;
+  // Light tint of the piece color for its connector while hovered — soft
+  // enough not to shout over the planner.
+  connectorGlow: string;
   // Background-colored circle rendered behind this piece, at the joint where
   // it overlaps the planner piece — creates the "socket ring" glow.
   halo: { cx: number; cy: number; r: number };
@@ -124,6 +124,7 @@ const pieces: PuzzlePiece[] = [
     gradientFrom: "#fbbf24",
     gradientTo: "#d97706",
     shimmerDelay: "0s",
+    connectorGlow: "#fde68a",
     halo: { cx: 249.5, cy: 246.5, r: 82.5 },
     connectorPath: `M112.5 88.5V193L728 191.124V308H112.5V402.5`,
     connectorBeginDelay: "0s",
@@ -141,6 +142,7 @@ const pieces: PuzzlePiece[] = [
     gradientFrom: "#ef4444",
     gradientTo: "#b91c1c",
     shimmerDelay: "1.5s",
+    connectorGlow: "#fecaca",
     halo: { cx: 824, cy: 123, r: 69 },
     connectorPath: `M1100 41.5C873.6 41.5 816.33 41.5 816 41.5V110H389.5V368H731C731 339 761.6 283 816 283V132H1100`,
     connectorBeginDelay: "2s",
@@ -158,6 +160,7 @@ const pieces: PuzzlePiece[] = [
     gradientFrom: "#34d399",
     gradientTo: "#0f766e",
     shimmerDelay: "3s",
+    connectorGlow: "#a7f3d0",
     halo: { cx: 824, cy: 373, r: 69 },
     connectorPath: `M1106.5 462.5C880.1 462.5 822.83 462.5 822.5 462.5V394H396V136H737.5C735.5 165.5 768.1 221 822.5 221V372H1106.5`,
     connectorBeginDelay: "3s",
@@ -237,83 +240,26 @@ function PieceGradients() {
   );
 }
 
-// CSS transform for a lifted piece. In the SVG, lengths are canvas units;
-// on the HTML overlay they're pixels, so `unit` (px per canvas unit) is
-// passed in there.
-const liftTransform = (lifted: boolean, unit = 1) =>
-  lifted ? `translateY(${-LIFT * unit}px) scale(${LIFT_SCALE})` : "none";
+const scaleTransform = (scale: number) => (scale === 1 ? "none" : `scale(${scale})`);
 
 const boundsCenter = ({ x0, y0, x1, y1 }: Feature["contentBounds"]) => ({
   cx: (x0 + x1) / 2,
   cy: (y0 + y1) / 2,
 });
 
-// Opens to its content's height (or closes to nothing) smoothly — the
-// grid-rows 0fr → 1fr trick, so no height has to be measured.
-function Reveal({ open, children }: { open: boolean; children: React.ReactNode }) {
-  return (
-    <div
-      className="grid w-full"
-      style={{
-        gridTemplateRows: open ? "1fr" : "0fr",
-        opacity: open ? 1 : 0,
-        transition: `grid-template-rows 450ms ${REVEAL_EASE}, opacity 300ms ease`,
-      }}
-    >
-      {/* Padding keeps the button's shadow from being clipped. */}
-      <div className="flex min-h-0 justify-center overflow-hidden p-1">{children}</div>
-    </div>
-  );
-}
-
-// One line of the hover list: rises, un-blurs and fades in, staggered by
-// `index`. Closing is quick and all at once, so leaving never feels slow.
-function RevealItem({
-  open,
-  index,
-  as: Tag = "div",
-  className = "",
-  children,
-}: {
-  open: boolean;
-  index: number;
-  as?: "div" | "li";
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Tag
-      className={className}
-      style={{
-        opacity: open ? 1 : 0,
-        transform: open ? "translateY(0)" : "translateY(8px)",
-        filter: open ? "blur(0)" : "blur(4px)",
-        transition: open
-          ? `opacity 400ms ease, transform 500ms ${REVEAL_EASE}, filter 400ms ease`
-          : "opacity 150ms ease, transform 150ms ease, filter 150ms ease",
-        transitionDelay: open ? `${120 + index * 80}ms` : "0ms",
-      }}
-    >
-      {children}
-    </Tag>
-  );
-}
-
 function PieceContent({
   piece,
   stat,
   isHovered,
   isDimmed,
-  lifted,
-  unit,
+  scale,
   onHoverChange,
 }: {
   piece: Feature;
   stat: string | null;
   isHovered: boolean;
   isDimmed: boolean;
-  lifted: boolean;
-  unit: number;
+  scale: number;
   onHoverChange: (hovering: boolean) => void;
 }) {
   const { x0, y0, x1, y1 } = piece.contentBounds;
@@ -327,7 +273,7 @@ function PieceContent({
       onMouseLeave={() => onHoverChange(false)}
       onFocus={() => onHoverChange(true)}
       onBlur={() => onHoverChange(false)}
-      className={`absolute rounded-lg outline-none transition-[transform,opacity] duration-300 focus-visible:ring-2 focus-visible:ring-white/80 ${
+      className={`absolute rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
         isHovered ? "z-10" : ""
       }`}
       style={{
@@ -335,8 +281,11 @@ function PieceContent({
         top: `${(y0 / CANVAS_HEIGHT) * 100}%`,
         width: `${((x1 - x0) / CANVAS_WIDTH) * 100}%`,
         height: `${((y1 - y0) / CANVAS_HEIGHT) * 100}%`,
-        transform: liftTransform(lifted, unit),
+        // Same scale and center as the shape under it, so text and shape
+        // grow and shrink together.
+        transform: scaleTransform(scale),
         opacity: isDimmed ? 0.8 : 1,
+        transition: `${HOVER_TRANSITION}, opacity 300ms ease`,
       }}
     >
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-white xl:gap-2.5 xl:px-6">
@@ -353,33 +302,8 @@ function PieceContent({
           </span>
         </div>
 
-        {/* Resting: the student's number. Hovered: what the feature does.
-            Both stay mounted; each opens or closes its own grid row so the
-            title glides into place, and the list's items rise in one after
-            another from a soft blur. */}
-        {stat && (
-          <Reveal open={!isHovered}>
-            <StatChip text={stat} />
-          </Reveal>
-        )}
-
-        <Reveal open={isHovered}>
-          <div className="flex flex-col items-center gap-2">
-            <ul className="space-y-1 text-start text-[11px] leading-snug text-white/90 xl:text-xs">
-              {piece.features.map((feature, i) => (
-                <RevealItem key={feature} as="li" open={isHovered} index={i} className="flex items-start gap-1.5">
-                  <Check className="mt-0.5 size-3 shrink-0" />
-                  {feature}
-                </RevealItem>
-              ))}
-            </ul>
-            <RevealItem open={isHovered} index={piece.features.length}>
-              <span className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-[11px] font-bold text-zinc-900 shadow-sm xl:text-xs">
-                ابدأ الآن <ArrowLeft className="size-3.5" />
-              </span>
-            </RevealItem>
-          </div>
-        </Reveal>
+        {/* The student's own number; stays put on hover. */}
+        {stat && <StatChip text={stat} />}
       </div>
     </Link>
   );
@@ -388,33 +312,18 @@ function PieceContent({
 function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
   const router = useRouter();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-  // Rendered px per canvas unit, so the HTML overlay lifts by the same
-  // distance as the SVG shape under it.
-  const [unit, setUnit] = useState(1);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) =>
-      setUnit(entry.contentRect.width / CANVAS_WIDTH),
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
 
   const hover = (id: string) => (hovering: boolean) =>
     setHoveredId((current) => (hovering ? id : current === id ? null : current));
 
   const plannerHovered = hoveredId === planner.id;
-  // Hovering the planner (the hub) spotlights the whole puzzle, so nothing fades.
-  const isDimmed = (id: string) =>
-    hoveredId !== null && !plannerHovered && hoveredId !== id;
-  // Satellites lift on their own; the planner lifts with the whole puzzle.
-  const liftsAlone = (id: string) => hoveredId === id && id !== planner.id;
+  const isDimmed = (id: string) => hoveredId !== null && hoveredId !== id;
+  // Hovered piece grows, the rest shrink back; nothing hovered: all at rest.
+  const scaleOf = (id: string) =>
+    hoveredId === null ? 1 : hoveredId === id ? HOVER_SCALE : SHRINK_SCALE;
 
-  // SVG side of a piece: lifts around its content center (in canvas units),
-  // fades when another piece is in the spotlight, clicks through.
+  // SVG side of a piece: scales around its content center (in canvas
+  // units), fades when another piece is in the spotlight, clicks through.
   const pieceGroupProps = (piece: Feature) => {
     const { cx, cy } = boundsCenter(piece.contentBounds);
     return {
@@ -425,8 +334,8 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
       style: {
         transformBox: "view-box" as const,
         transformOrigin: `${cx}px ${cy}px`,
-        transform: liftTransform(liftsAlone(piece.id)),
-        transition: "transform 300ms ease",
+        transform: scaleTransform(scaleOf(piece.id)),
+        transition: HOVER_TRANSITION,
       },
     };
   };
@@ -437,23 +346,11 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
       : `drop-shadow(0 8px 20px ${piece.gradientTo}55)`;
 
   return (
-    <div
-      ref={containerRef}
-      className="relative w-full"
-      style={{
-        aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}`,
-        // Planner hovered: the whole puzzle rises together, so every joint
-        // stays interlocked.
-        transform: plannerHovered
-          ? `translateY(${-LIFT * unit}px) scale(${PUZZLE_LIFT_SCALE})`
-          : "none",
-        transition: "transform 300ms ease",
-      }}
-    >
+    <div className="relative w-full" style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}>
       <svg
         viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
         preserveAspectRatio="none"
-        // Lifted pieces at the canvas edge would otherwise be clipped.
+        // Grown pieces at the canvas edge would otherwise be clipped.
         overflow="visible"
         className="absolute inset-0 h-full w-full"
         aria-hidden
@@ -552,8 +449,8 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
                 id={`connector-${piece.id}`}
                 d={piece.connectorPath}
                 fill="none"
-                stroke={isHovered ? piece.gradientFrom : "#FDE68A"}
-                strokeOpacity={isLit ? 0.75 : hoveredId ? 0.12 : 0.3}
+                stroke={isHovered ? piece.connectorGlow : "#FDE68A"}
+                strokeOpacity={isHovered ? 0.5 : isLit ? 0.6 : hoveredId ? 0.12 : 0.3}
                 strokeWidth={isLit ? 3 : 2}
                 className="pointer-events-none transition-[stroke-opacity,stroke-width,stroke] duration-300"
               />
@@ -597,8 +494,7 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
           stat={statText(piece.statKey, stats)}
           isHovered={hoveredId === piece.id}
           isDimmed={isDimmed(piece.id)}
-          lifted={liftsAlone(piece.id)}
-          unit={unit}
+          scale={scaleOf(piece.id)}
           onHoverChange={hover(piece.id)}
         />
       ))}

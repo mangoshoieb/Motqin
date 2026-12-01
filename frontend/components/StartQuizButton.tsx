@@ -108,7 +108,7 @@ export const StartQuizButton = ({
             <span>
               <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{mainLabel}</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                {hasProgress ? "تابع من حيث توقفت" : "ابدأ أسئلة هذه الفئة"}
+                {hasProgress ? "تابع من حيث توقفت" : "ابدأ معلومات هذه الفئة"}
               </span>
             </span>
           </Link>
@@ -125,7 +125,7 @@ export const StartQuizButton = ({
             <span>
               <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">البدء من جديد</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                تُعاد كل أسئلة هذه الفئة إلى غير مكتملة
+                تعود كل معلومات هذه الفئة إلى غير مكتملة
               </span>
             </span>
           </button>
@@ -135,7 +135,7 @@ export const StartQuizButton = ({
       {confirmRestart && (
         <ConfirmDialog
           title="البدء من جديد؟"
-          message="ستعود كل الأسئلة التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ الأسئلة من أولها. موعد مراجعتك القادمة لن يتغير."
+          message="ستعود كل المعلومات التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ من أولها. موعد مراجعتك القادمة لن يتغير."
           confirmLabel="ابدأ من جديد"
           cancelLabel="إلغاء"
           onConfirm={handleRestart}

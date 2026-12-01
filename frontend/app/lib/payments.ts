@@ -17,6 +17,7 @@ import {
   FeatureAccess,
   FeatureKey,
   FeatureType,
+  PurchasePreview,
 } from "../types/payment.types";
 
 // --- Roles -------------------------------------------------------------------
@@ -193,6 +194,39 @@ export const customPrice = (bundle: Bundle, off: string[]) => {
   if (total === 0) return bundle.price;
   return Math.min(bundle.price - 1, Math.ceil((bundle.price * (100 - total)) / 100));
 };
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+// The price a card shows, the same way checkout's summary does: the plan's
+// price after the features taken off (listPrice), minus the coupon. The
+// server's preview is the truth; while a new one loads (`fresh` false), the
+// same steps are worked out here so nothing jumps the wrong way.
+export const pricedPlan = (
+  bundle: Bundle,
+  off: string[],
+  preview: Pick<PurchasePreview, "listPrice" | "discountPercent" | "discountAmount" | "couponError" | "blockedReason" | "operation"> | null | undefined,
+  fresh: boolean,
+) => {
+  const usable = !!preview && !preview.blockedReason && !!preview.operation;
+  const listPrice = usable && fresh ? preview.listPrice : customPrice(bundle, off);
+  const couponApplies = usable && !preview.couponError && preview.discountAmount > 0;
+  const couponSaving = !couponApplies
+    ? 0
+    : fresh
+      ? preview.discountAmount
+      : round2((listPrice * preview.discountPercent) / 100);
+  return {
+    listPrice,
+    featuresSaving: round2(bundle.price - listPrice),
+    couponSaving,
+    couponPercent: couponApplies ? preview.discountPercent : 0,
+    price: round2(Math.max(0, listPrice - couponSaving)),
+  };
+};
+
+// Per month for the big number: exact for a 1-month plan (so it matches
+// what's charged), whole pounds for longer terms.
+export const perMonthPrice = (price: number, term: number) => (term <= 1 ? price : Math.round(price / term));
 
 // "تبدأ من": everything removable off except the cheapest one to keep.
 export const fromPrice = (bundle: Bundle) => {

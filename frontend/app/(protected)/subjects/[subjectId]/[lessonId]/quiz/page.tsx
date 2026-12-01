@@ -76,7 +76,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   const endConfirmation = confirmEnd && (
     <ConfirmDialog
       title="إنهاء الجلسة الآن؟"
-      message="لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في الأسئلة التي لم تُتقنها، ويُحفظ فقط ما أتقنته."
+      message="لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في المعلومات التي لم تُتقنها، ويُحفظ فقط ما أتقنته."
       confirmLabel="إنهاء الجلسة"
       cancelLabel="متابعة الجلسة"
       onConfirm={() => {
@@ -90,7 +90,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   if (error) {
     return (
       <div dir="rtl" className="p-10 text-red-600 dark:text-red-400">
-        حدث خطأ أثناء تحميل الاسئلة
+        حدث خطأ أثناء تحميل الأسئلة
       </div>
     );
   }
@@ -103,9 +103,9 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
           <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
             <CheckCircle2 className="size-7" />
           </span>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">أحسنت! أنهيت كل الأسئلة</h1>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">أحسنت! أنهيت كل المعلومات</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            لا توجد أسئلة متبقية في هذه الفئة لهذه المراجعة.
+            لا توجد معلومات متبقية في هذه الفئة لهذه المراجعة.
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link

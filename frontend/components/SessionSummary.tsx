@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { AlertTriangle, CalendarClock, CheckCircle2, Loader2, PlayCircle } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { daysPhrase, formatReviewDate, questionsPhrase } from "@/app/lib/review-dates";
+import { daysPhrase, formatReviewDate, informationPhrase } from "@/app/lib/review-dates";
 import type { SessionOutcome } from "@/app/hooks/useLessonSession";
 import { SessionCelebration } from "@/components/SessionCelebration";
 
@@ -86,7 +86,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
               ? "أداء ممتاز! أكملت الجلسة"
               : "أحسنت! أكملت الجلسة"
             : early
-              ? "أنهيت كل الأسئلة"
+              ? "أنهيت كل المعلومات"
               : summary.isLastBlock
                 ? "انتهت الجلسة"
                 : "انتهت المجموعة"}
@@ -109,7 +109,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
         <div className="grid grid-cols-3 gap-4 w-full text-right">
           <Stat
             value={`${summary.blockDoneCount}/${summary.blockQuestionCount}`}
-            label="أسئلة منجزة"
+            label="معلومات منجزة"
             accent="text-blue-600 dark:text-blue-400"
           />
           <Stat value={blockStats.correct} label="إجابات صحيحة" accent="text-emerald-600 dark:text-emerald-400" />
@@ -127,7 +127,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-800 transition"
           >
             <PlayCircle className="size-4" />
-            متابعة الأسئلة المتبقية
+            متابعة المعلومات المتبقية
           </button>
           <Link
             href={backHref}
@@ -208,7 +208,7 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
   if (!result.lessonCompleted) {
     return result.remainingQuestions > 0 ? (
       <Note tone="info" icon={<PlayCircle className="size-4" />}>
-        <p className="font-semibold">باقي {questionsPhrase(result.remainingQuestions)} في هذه المراجعة</p>
+        <p className="font-semibold">باقي {informationPhrase(result.remainingQuestions)} في هذه المراجعة</p>
         <p>أكملها لتُحسب المراجعة ويتحدد موعد المراجعة التالية.</p>
       </Note>
     ) : null;
@@ -226,7 +226,7 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
           {result.nextReviewDate
             ? `موعد هذه المراجعة ${formatReviewDate(result.nextReviewDate)}. `
             : ""}
-          الأسئلة متاحة لك من جديد للتدرّب حتى ذلك اليوم.
+          المعلومات وأسئلتها متاحة لك من جديد للتدرّب حتى ذلك اليوم.
         </p>
       </Note>
     );

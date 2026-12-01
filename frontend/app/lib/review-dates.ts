@@ -27,6 +27,7 @@ export const formatReviewDate = (serverDate: string): string => {
 export const daysPhrase = (n: number): string =>
   n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يومًا`;
 
-// "سؤال واحد / سؤالان / 3 أسئلة / 12 سؤالًا"
-export const questionsPhrase = (n: number): string =>
-  n === 1 ? "سؤال واحد" : n === 2 ? "سؤالان" : n <= 10 ? `${n} أسئلة` : `${n} سؤالًا`;
+// "معلومة واحدة / معلومتان / 3 معلومات / 12 معلومة" — the unit the student
+// studies; each comes with questions to help memorise it.
+export const informationPhrase = (n: number): string =>
+  n === 1 ? "معلومة واحدة" : n === 2 ? "معلومتان" : n <= 10 ? `${n} معلومات` : `${n} معلومة`;

@@ -72,8 +72,8 @@ const completedAtLabel = (endTime?: string) => {
 };
 
 // Break clock: counts toward the preference's break length. Once that's
-// up (the page rings a chime then) there's no overrun counter — just a
-// button for the student to confirm the break is over.
+// up (the page rings a chime then) a red counter shows how far past it the
+// break has run (-01:05), next to the button that confirms the break is over.
 function BreakBar({
   elapsedSeconds,
   breakMinutes,
@@ -108,6 +108,15 @@ function BreakBar({
       >
         {done ? "انتهت الاستراحة — حان وقت العودة" : "استراحة"}
       </span>
+      {done && (
+        <span
+          dir="ltr"
+          aria-label="الوقت الزائد على الاستراحة"
+          className="shrink-0 rounded-lg bg-red-100 px-2 py-0.5 text-xs font-bold tabular-nums text-red-600 dark:bg-red-950/50 dark:text-red-400"
+        >
+          -{formatClock(elapsedSeconds - total)}
+        </span>
+      )}
       {!done && (
         <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
           {formatClock(elapsedSeconds)} / {formatClock(total)}
@@ -268,16 +277,20 @@ export const ExecutionTaskRow = ({
     <div
       className={cn(
         "relative flex min-w-0 flex-col rounded-lg px-2 transition-[background-size] duration-300",
-        "[--card-bg:#ffffff] [--notes-bg:#fef3c7] dark:[--card-bg:#18181b] dark:[--notes-bg:#451a03]",
+        "[--card-bg:#ffffff] [--notes-bg:#dbeafe] dark:[--card-bg:#18181b] dark:[--notes-bg:#172554]",
         isDragging && "cursor-grabbing",
       )}
       style={{
-        backgroundImage: [0, 1]
-          .map(() => `linear-gradient(to bottom, var(--card-bg) ${borderStart}, var(--notes-bg) calc(${borderStart} + 32px))`)
-          .join(", "),
+        // Two side strips, plus a notes-coloured fill behind the panel's
+        // rounded bottom corners — without it the page (black in dark mode)
+        // showed through the pocket between the curve and the notes box.
+        backgroundImage: [
+          ...[0, 1].map(() => `linear-gradient(to bottom, var(--card-bg) ${borderStart}, var(--notes-bg) calc(${borderStart} + 32px))`),
+          "linear-gradient(var(--notes-bg), var(--notes-bg))",
+        ].join(", "),
         backgroundRepeat: "no-repeat",
-        backgroundPosition: "right top, left top",
-        backgroundSize: `8px 100%, ${notesOpen ? "8px" : "0px"} 100%`,
+        backgroundPosition: `right top, left top, right top ${Math.max(0, (panelHeight ?? 0) - 24)}px`,
+        backgroundSize: `8px 100%, ${notesOpen ? "8px" : "0px"} 100%, ${panelHeight === null ? "0px" : notesOpen ? "100%" : "40px"} 32px`,
       }}
     >
       <div

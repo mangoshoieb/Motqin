@@ -6,13 +6,13 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
-  CheckCircle2,
   Loader2,
   SlidersHorizontal,
   Tag,
   Wallet,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
 import Skeleton from "@/components/ui/Skeleton";
 import { getApiErrorMessage, getCodedApiError } from "@/app/lib/api-error";
@@ -24,11 +24,13 @@ import {
   HIGHLIGHTED_TIERS,
   OPERATION_META,
   RECHARGE_MIN,
+  TERM_EVERY,
   TIER_META,
+  type TermMonths,
 } from "@/app/constants/payment.constants";
 import {
-  bundleName,
-  customPrice,
+  perMonthPrice,
+  pricedPlan,
   durationLabel,
   formatDay,
   formatEgp,
@@ -45,6 +47,7 @@ import { TopUpDialog } from "@/components/Payments/TopUpDialog";
 import { AnimatedMoney } from "@/components/Payments/AnimatedMoney";
 import { MobilePriceBar } from "@/components/Payments/MobilePriceBar";
 import { GroupCard, visibleGroups } from "@/components/Payments/PlanGroups";
+import { SubscriptionSuccess } from "@/components/Payments/SubscriptionSuccess";
 import { inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
 
 // Coupons are stored without dashes or spaces, in capitals.
@@ -77,6 +80,7 @@ const CheckoutContent = () => {
   const {
     data: groupsPreview,
     isFetching: groupsPreviewing,
+    isPlaceholderData: groupsStale,
     refetch: refetchGroupsPreview,
   } = usePurchasePreview(bundleId, coupon, groups, registered && !!bundle);
   // A whole-plan coupon with features taken off: every main feature goes back
@@ -86,6 +90,7 @@ const CheckoutContent = () => {
   const {
     data: wholePreview,
     isFetching: wholePreviewing,
+    isPlaceholderData: wholeStale,
     refetch: refetchWholePreview,
   } = usePurchasePreview(bundleId, coupon, null, registered && !!bundle && wholeForCoupon);
   const preview = wholeForCoupon ? wholePreview : groupsPreview;
@@ -134,7 +139,10 @@ const CheckoutContent = () => {
   const ownKeys = new Set(audienceBundles?.find((b) => b.kind === "Free")?.features.map((f) => f.feature) ?? []);
   const planGroups = visibleGroups(bundle, ownKeys);
   const customisable = removable.length > 1;
-  const listPrice = customPrice(bundle, effectiveOff);
+  // The details card shows the same price as the summary: after the features
+  // taken off and the coupon (the upgrade credit is a one-off, so it stays
+  // in the summary only).
+  const { price: planPrice } = pricedPlan(bundle, effectiveOff, preview, wholeForCoupon ? !wholeStale : !groupsStale);
 
   const couponError = preview?.couponError ? errorCodeMessage(preview.couponError) ?? preview.couponError : null;
   // Nothing can be bought (a running plan and not an upgrade, a teacher plan…):
@@ -156,7 +164,12 @@ const CheckoutContent = () => {
     purchase.mutate(
       { bundleId: bundle.id, coupon: coupon || null, groups: sendGroups },
       {
-        onSuccess: setResult,
+        onSuccess: (done) => {
+          setResult(done);
+          // The confirmation replaces the page; show it from the top.
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          toast.success("تم تفعيل باقتك");
+        },
         onError: (err) => {
           const coded = getCodedApiError<{ walletBalance?: number; amountDue?: number }>(err);
           if (coded?.code === "insufficient_balance" && coded.details?.amountDue !== undefined) {
@@ -175,28 +188,7 @@ const CheckoutContent = () => {
   if (result) {
     return (
       <Shell>
-        <div className="mx-auto max-w-lg rounded-3xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900">
-          <CheckCircle2 size={56} className="mx-auto text-emerald-500 dark:text-emerald-400" />
-          <h2 className="mt-4 text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-            {result.operation === "Upgrade" ? "تمت الترقية" : result.operation === "Renewal" ? "تم التجديد" : "تم الاشتراك"}
-          </h2>
-          <p className="mt-2 text-zinc-600 dark:text-zinc-300">
-            {bundleName(bundle)}
-            {` مفعّلة الآن حتى ${formatDay(result.subscription.endDate)}.`}
-          </p>
-          <p className="mt-1 text-sm text-zinc-500">
-            خُصم {formatEgp(result.amountCharged)} · رصيدك الآن {formatEgp(result.walletBalance)}
-          </p>
-          <KeptGroups groups={result.subscription.groups} className="mt-3 justify-center" />
-          <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            <Link href="/settings/billing/limits" className={cn(primaryButton, "flex-1")}>
-              حدود باقتي
-            </Link>
-            <Link href="/subscription" className={cn(secondaryButton, "flex-1")}>
-              المحفظة والاشتراك
-            </Link>
-          </div>
-        </div>
+        <SubscriptionSuccess result={result} bundle={bundle} />
       </Shell>
     );
   }
@@ -392,15 +384,20 @@ const CheckoutContent = () => {
             </p>
             <div className="mt-6 flex items-baseline gap-1">
               <span className="text-3xl font-extrabold tabular-nums">
-                <AnimatedMoney value={Math.round(listPrice / term)} />
+                <AnimatedMoney value={perMonthPrice(planPrice, term)} />
               </span>
               <span className="text-sm">ج.م / شهرياً</span>
-              {listPrice < bundle.price && (
+              {planPrice < bundle.price && (
                 <span className={cn("ms-2 text-sm line-through", highlighted ? "text-blue-300" : "text-zinc-400")}>
-                  <AnimatedMoney value={Math.round(bundle.price / term)} />
+                  <AnimatedMoney value={perMonthPrice(bundle.price, term)} />
                 </span>
               )}
             </div>
+            {term > 1 && (
+              <p className={cn("mt-1 text-xs", highlighted ? "text-blue-200" : "text-zinc-500 dark:text-zinc-400")}>
+                يُدفع <AnimatedMoney value={planPrice} /> ج.م {TERM_EVERY[term as TermMonths]}
+              </p>
+            )}
             {customisable && (
               <p
                 className={cn(

@@ -153,7 +153,7 @@ export const QuizCard = ({
             <button
               type="button"
               onClick={() => setIsFlipped(false)}
-              title="العودة إلى السؤال"
+              title="العودة إلى المعلومة"
               className="flex items-center justify-center size-9 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-blue-600 transition dark:hover:bg-zinc-800 dark:hover:text-blue-400 shrink-0"
             >
               <EyeOff className="size-5" />

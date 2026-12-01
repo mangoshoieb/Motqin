@@ -24,7 +24,11 @@ export const useGenerateQuestionsFromPdf = () =>
     mutationFn: async (input: GenerateQuestionsFromPdfInput) => {
       const questions = await questionService.generateFromPdf(input);
       const drafts = await Promise.all(questions.map((q, i) => aiQuestionToDraft(q, i)));
-      return drafts.map((draft, i) => ({ draft, pageNumber: questions[i].pageNumber ?? null }));
+      return drafts.map((draft, i) => ({
+        draft,
+        pageNumber: questions[i].pageNumber ?? null,
+        displayOrder: questions[i].displayOrder ?? null,
+      }));
     },
   });
 
@@ -35,6 +39,10 @@ export const useGenerateQuestionFromImage = () =>
     mutationFn: async (image: File) => {
       const questions = await questionService.generateFromImage(image);
       const drafts = await Promise.all(questions.map((q, i) => aiQuestionToDraft(q, i)));
-      return drafts.map((draft, i) => ({ draft, pageNumber: questions[i].pageNumber ?? null }));
+      return drafts.map((draft, i) => ({
+        draft,
+        pageNumber: questions[i].pageNumber ?? null,
+        displayOrder: questions[i].displayOrder ?? null,
+      }));
     },
   });
