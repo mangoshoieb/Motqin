@@ -33,4 +33,7 @@ export interface Goal {
   rolloverToNextWeek: boolean;
 
   subTasks: GoalSubTask[];
+
+  // false: the tasks planned from it don't count in performance.
+  countsInPerformance?: boolean;
 }

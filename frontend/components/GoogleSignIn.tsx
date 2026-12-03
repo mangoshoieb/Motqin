@@ -22,15 +22,27 @@ export default function GoogleSignIn({ onSuccess, onError, text = "continue_with
   const [width, setWidth] = useState(0);
 
   // The iframe is drawn at a fixed pixel width (Google caps it at 400), so
-  // measure the space it has and redraw when that changes.
+  // measure the space it has and redraw when that changes. Every redraw
+  // re-initializes Google's script (each one logged "initialize() is called
+  // multiple times" and retried its account check), so wait until the
+  // width settles and skip changes of a few pixels.
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
+    let timer: number | undefined;
     const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.min(400, Math.floor(entry.contentRect.width)));
+      const next = Math.min(400, Math.floor(entry.contentRect.width));
+      window.clearTimeout(timer);
+      timer = window.setTimeout(
+        () => setWidth((current) => (Math.abs(current - next) < 8 ? current : next)),
+        200,
+      );
     });
     observer.observe(box);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   return (

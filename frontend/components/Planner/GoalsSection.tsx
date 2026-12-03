@@ -30,6 +30,8 @@ import { goalPriorityOptions, WEEKDAY_NAMES } from "@/app/constants/goal.constan
 import { Goal, GoalSource, GoalSubTask } from "@/app/types/goal.types";
 import { TaskPriority } from "@/app/types/planner.types";
 import { GoalPicker } from "@/components/Planner/GoalPicker";
+import { PerformanceSwitch } from "@/components/ui/PerformanceSwitch";
+import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
 import { aiService, ToBePlannedPlanPayload } from "@/app/services/motqin";
 
 const importanceFor: Record<TaskPriority, string> = {
@@ -54,6 +56,7 @@ const goalToPlanItems = (goal: Goal): ToBePlannedPlanPayload[] => {
     goalCategoryId: goal.goalCategoryId,
     importance: importanceFor[goal.priority],
     userNotes: splitNotes(goal.notes),
+    countsInPerformance: goal.countsInPerformance ?? true,
   };
 
   if (goal.subTasks.length > 1) {
@@ -156,6 +159,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
   const [breakdownCount, setBreakdownCount] = useState(1);
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [notes, setNotes] = useState("");
+  const [countsInPerformance, setCountsInPerformance] = useState(true);
   const [subTasks, setSubTasks] = useState<GoalSubTask[]>([]);
 
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -168,7 +172,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       onPlanned?.();
     },
-    onError: () => toast.error("تعذر توليد الخطة، حاول مرة أخرى."),
+    onError: (error) => toast.error(studyPlanErrorMessage(error, "تعذر توليد الخطة، حاول مرة أخرى.")),
   });
 
   const { data: subjects } = useGetSubjects();
@@ -211,6 +215,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
     setBreakdownCount(1);
     setPriority("medium");
     setNotes("");
+    setCountsInPerformance(true);
     setSubTasks([]);
   };
 
@@ -233,6 +238,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       priority,
       rolloverToNextWeek: false,
       subTasks,
+      countsInPerformance,
     };
 
     setGoals((prev) => [...prev, goal]);
@@ -511,6 +517,8 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               كل سطر يُرسل كملاحظة مستقلة تساعد الذكاء الاصطناعي على توزيع المهام بشكل أفضل.
             </p>
           </div>
+
+          <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} />
         </div>
       </div>
 
@@ -628,6 +636,11 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                       <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-zinc-500 shadow-sm dark:bg-zinc-800 dark:text-zinc-400">
                         {goal.estimatedHours} س · مقسم إلى {goal.breakdownCount}
                       </span>
+                      {goal.countsInPerformance === false && (
+                        <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
+                          لا يُحسب في الأداء
+                        </span>
+                      )}
                     </div>
 
                     {goal.notes && (

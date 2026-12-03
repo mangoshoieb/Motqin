@@ -68,7 +68,7 @@ export function PartnerReportView({
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat Icon={Receipt} label="المبيعات" value={formatMoney(report.sales)} />
-        <Stat Icon={Users} label="الطلاب" value={formatMoney(report.students)} />
+        <Stat Icon={Users} label="المتعلمون" value={formatMoney(report.students)} />
         <Stat Icon={Coins} label="الإيرادات" value={formatEgp(report.revenue)} />
         <Stat Icon={BadgePercent} label="العمولة" value={formatEgp(report.commission)} accent />
       </div>
@@ -107,7 +107,7 @@ export function PartnerReportView({
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-xs text-zinc-500">
-                    <th className="pb-2 text-start font-semibold">الطالب</th>
+                    <th className="pb-2 text-start font-semibold">المتعلم</th>
                     <th className="pb-2 text-start font-semibold">الباقة</th>
                     <th className="pb-2 text-start font-semibold">الكوبون</th>
                     <th className="pb-2 text-end font-semibold">المدفوع</th>

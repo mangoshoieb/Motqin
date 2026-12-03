@@ -23,6 +23,8 @@ import {
 } from "@/app/services/motqin";
 import { GoalPicker } from "@/components/Planner/GoalPicker";
 import { DurationFields } from "@/components/ui/DurationFields";
+import { PerformanceSwitch } from "@/components/ui/PerformanceSwitch";
+import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
 import { useBoardDrag } from "@/app/hooks/useBoardDrag";
 import { BoardDragGhost } from "@/components/Planner/BoardDragGhost";
 import type { BoardDrag, DropResolution } from "@/components/DayCard";
@@ -53,6 +55,8 @@ function NextWeekTaskForm({
   const [title, setTitle] = useState(item?.title ?? "");
   const [goalCategoryId, setGoalCategoryId] = useState<number | null>(item?.goalCategoryId ?? null);
   const [duration, setDuration] = useState(String(item?.durationInMinutes ?? 60));
+  const savedCounts = item?.countsInPerformance ?? true;
+  const [countsInPerformance, setCountsInPerformance] = useState(savedCounts);
 
   const { data: subjects } = useGetSubjects();
   const { data: lessonsData, isFetching: lessonsLoading } =
@@ -73,6 +77,8 @@ function NextWeekTaskForm({
           title: resolvedTitle,
           goalCategoryId,
           durationInMinutes: Number(duration),
+          // Only when the student changed it.
+          ...(countsInPerformance !== savedCounts ? { countsInPerformance } : {}),
         });
       }
       if (source === "systematic" && (!subjectId || !lessonId))
@@ -83,6 +89,7 @@ function NextWeekTaskForm({
         title: resolvedTitle,
         durationInMinutes: Number(duration),
         goalCategoryId,
+        countsInPerformance,
       };
       if (source === "systematic") {
         payload.subjectId = Number(subjectId);
@@ -95,16 +102,14 @@ function NextWeekTaskForm({
       toast.success(isEditing ? "تم تحديث المهمة" : "تمت إضافة المهمة");
       onDone();
     },
-    onError: (error) =>
-      toast.error(
-        error.message === "title-required"
-          ? "العنوان مطلوب."
-          : error.message === "lesson-required"
-            ? "يرجى اختيار المادة والدرس."
-            : error.message === "duration-required"
-              ? "المدة يجب أن تكون أكبر من صفر."
-              : "حدث خطأ أثناء حفظ المهمة.",
-      ),
+    onError: (error) => {
+      if (error.message === "title-required") return void toast.error("العنوان مطلوب.");
+      if (error.message === "lesson-required") return void toast.error("يرجى اختيار المادة والدرس.");
+      if (error.message === "duration-required") return void toast.error("المدة يجب أن تكون أكبر من صفر.");
+      // The server changed nothing, so the switch goes back to what it was.
+      setCountsInPerformance(savedCounts);
+      toast.error(studyPlanErrorMessage(error, "حدث خطأ أثناء حفظ المهمة."));
+    },
   });
 
   return (
@@ -198,6 +203,8 @@ function NextWeekTaskForm({
           inputClassName={inputClass}
         />
       </div>
+
+      <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} />
 
       <div className="flex justify-end gap-2">
         <button
@@ -498,7 +505,8 @@ export default function NextWeekBoard() {
       toast.success("تم حذف المهمة");
       refresh();
     },
-    onError: () => toast.error("تعذر حذف المهمة"),
+    // Refused (e.g. today's task while the block is on): the task stays.
+    onError: (error) => toast.error(studyPlanErrorMessage(error, "تعذر حذف المهمة")),
     onSettled: () => setPendingDelete(null),
   });
 
@@ -533,8 +541,8 @@ export default function NextWeekBoard() {
     try {
       await studyPlansService.update(moved.id, { date: targetDate });
       toast.success(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`);
-    } catch {
-      toast.error("تعذر نقل المهمة إلى هذا اليوم");
+    } catch (error) {
+      toast.error(studyPlanErrorMessage(error, "تعذر نقل المهمة إلى هذا اليوم"));
     } finally {
       refresh();
     }

@@ -69,7 +69,7 @@ function CustomizedCheckbox({ checked, onChange }: { checked: boolean; onChange:
   return (
     <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      يعمل مع الباقات المخصصة (التي حذف الطالب منها مميزات)
+      يعمل مع الباقات المخصصة (التي حذف المتعلم منها مميزات)
     </label>
   );
 }
@@ -354,7 +354,7 @@ export function UsageDialog({ kind, id, title, onClose }: { kind: "coupon" | "ba
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {[
               { label: "مرات الاستخدام", value: String(usage.redemptions) + (usage.codesInBatch ? ` / ${usage.codesInBatch}` : "") },
-              { label: "طلاب مختلفون", value: String(usage.distinctStudents) },
+              { label: "متعلمون مختلفون", value: String(usage.distinctStudents) },
               { label: "إجمالي الخصم", value: formatEgp(usage.totalDiscount) },
               { label: "الإيرادات", value: formatEgp(usage.revenue) },
             ].map((s) => (
@@ -371,7 +371,7 @@ export function UsageDialog({ kind, id, title, onClose }: { kind: "coupon" | "ba
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-xs text-zinc-500">
-                    <th className="pb-2 text-start font-semibold">الطالب</th>
+                    <th className="pb-2 text-start font-semibold">المتعلم</th>
                     <th className="pb-2 text-start font-semibold">الكود</th>
                     <th className="pb-2 text-start font-semibold">الباقة</th>
                     <th className="pb-2 text-end font-semibold">الخصم</th>

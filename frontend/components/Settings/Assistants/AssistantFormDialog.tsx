@@ -169,7 +169,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                 </button>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                رؤية الجداول وطلابها وتقرير الأداء متاحة دائمًا. بدون أي اختيار يكون للعرض فقط.
+                رؤية الجداول ومتعلميها وتقرير الأداء متاحة دائمًا. بدون أي اختيار يكون للعرض فقط.
               </p>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {allPermissions.map((item) => {
@@ -251,7 +251,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                             {on && <Check size={12} />}
                           </span>
                           <span className="truncate">{table.groupName}</span>
-                          <span className="ms-auto shrink-0 text-xs text-zinc-400">{table.rows} طالب</span>
+                          <span className="ms-auto shrink-0 text-xs text-zinc-400">{table.rows} متعلم</span>
                         </button>
                       );
                     })}

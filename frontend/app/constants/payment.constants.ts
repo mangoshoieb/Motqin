@@ -65,7 +65,7 @@ export const MANAGER_ROLES: string[] = ["Manager", "Admin"];
 export const ADMIN_ROLES: string[] = ["Admin"];
 
 export const USER_ROLE_LABELS: Record<UserRole, string> = {
-  Student: "طالب",
+  Student: "متعلم",
   Teacher: "مدرس",
   ParentOrMonitor: "ولي أمر / مرشد",
   ContentManager: "مدير محتوى",
@@ -75,13 +75,13 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export const AUDIENCES: { value: BundleAudience; label: string }[] = [
-  { value: "Student", label: "طالب" },
+  { value: "Student", label: "متعلم" },
   { value: "Teacher", label: "مدرس" },
   { value: "Mentor", label: "ولي أمر ومرشد" },
 ];
 
 export const AUDIENCE_LABELS: Record<BundleAudience, string> = {
-  Student: "الطلاب",
+  Student: "المتعلمون",
   Teacher: "المدرسون",
   Mentor: "أولياء الأمور والمرشدون",
 };
@@ -91,15 +91,15 @@ export const AUDIENCE_LABELS: Record<BundleAudience, string> = {
 // Arabic names for the catalogue's tiers (the part of the code before the
 // dash). The API's titles and descriptions are English.
 export const TIER_META: Record<string, { name: string; tagline: string }> = {
-  S1: { name: "بلس", tagline: "للطلاب الذين يحتاجون المخطط والمراجعة مع قليل من مساعدة الذكاء الاصطناعي" },
+  S1: { name: "بلس", tagline: "للمتعلمين الذين يحتاجون المخطط والمراجعة مع قليل من مساعدة الذكاء الاصطناعي" },
   S2: { name: "متقن", tagline: "للمذاكرة اليومية: أسئلة بالذكاء الاصطناعي من كل درس وملف، ومتابعة تقدمك طوال الترم" },
   S3: { name: "متقن Pro", tagline: "للطامحين للقمة: أكبر قدر من الذكاء الاصطناعي، محتوى خاص بلا حدود، ومشرفون أكثر" },
   T1: { name: "خصوصي", tagline: "لمدرس لديه مجموعات قليلة في البيت أو في سنتر صغير" },
   T2: { name: "سنتر", tagline: "لمدرس لديه عدة مجموعات في السنتر ومساعد أو اثنان" },
   T3: { name: "أكاديمية", tagline: "لكبار مدرسي الثانوية في أكثر من سنتر مع فريق مساعدين كامل" },
   M1: { name: "أسرة", tagline: "لأولياء الأمور لمتابعة حتى 3 أبناء" },
-  M2: { name: "مرشد", tagline: "للمدرسين الخصوصيين والمرشدين لمتابعة حتى 15 طالبًا" },
-  M3: { name: "مشرف", tagline: "للمدارس والسناتر والمشرفين لمتابعة حتى 100 طالب" },
+  M2: { name: "مرشد", tagline: "للمدرسين الخصوصيين والمرشدين لمتابعة حتى 15 متعلمًا" },
+  M3: { name: "مشرف", tagline: "للمدارس والسناتر والمشرفين لمتابعة حتى 100 متعلم" },
 };
 
 // The middle plan of each audience gets the "most popular" card.
@@ -186,8 +186,8 @@ export const STUDENT_CARD_GROUPS: { group: string; title: string; rows: CardFeat
 
 // "≈ X ج.م per student a month" under teacher and mentor cards.
 export const PER_UNIT_FEATURE: Partial<Record<BundleAudience, { feature: FeatureKey; label: string }>> = {
-  Teacher: { feature: "TrackedStudents", label: "للطالب شهريًا" },
-  Mentor: { feature: "Mentees", label: "للطالب المتابَع شهريًا" },
+  Teacher: { feature: "TrackedStudents", label: "للمتعلم شهريًا" },
+  Mentor: { feature: "Mentees", label: "للمتعلم المتابَع شهريًا" },
 };
 
 export const FEATURE_META: Record<FeatureKey, { label: string; note?: string }> = {
@@ -203,14 +203,14 @@ export const FEATURE_META: Record<FeatureKey, { label: string; note?: string }> 
   CustomReviewIntervals: { label: "فترات مراجعة مخصصة", note: "بدونها تُستخدم الفترات الافتراضية" },
   BlockerSchedules: { label: "جداول منع المشتتات المحفوظة" },
   BlockerSessions: { label: "جلسات منع المشتتات" },
-  Mentors: { label: "المشرفون على الطالب" },
+  Mentors: { label: "المشرفون على المتعلم" },
   TrackingTables: { label: "جداول المتابعة (المجموعات)" },
-  TrackedStudents: { label: "الطلاب في كل الجداول" },
+  TrackedStudents: { label: "المتعلمون في كل الجداول" },
   TableAssistants: { label: "المساعدون" },
   ExcelImports: { label: "الاستيراد من Excel", note: "حتى 5 ميجا و1000 صف للملف" },
   TablePerformance: { label: "تحليل أداء الجدول" },
   ParentMessages: { label: "تقارير واتساب لأولياء الأمور", note: "تُحسب عند الإرسال فعلًا" },
-  Mentees: { label: "الطلاب الذين تتابعهم" },
+  Mentees: { label: "المتعلمون الذين تتابعهم" },
 };
 
 export const FEATURE_GROUP_LABELS: Record<string, string> = {
@@ -290,7 +290,7 @@ export const PAYMENT_ERROR_DEFAULTS: Record<string, string> = {
   upgrade_only: "باقتك سارية حتى نهايتها، يمكنك الترقية الآن فقط واختيار أي باقة بعد انتهائها",
   purchase_failed: "تعذر إتمام الشراء، رصيدك لم يتغير",
   not_a_partner: "هذا الحساب غير مرتبط بأي شريك",
-  audience_required: "حدد لمن هذه الباقة: طلاب أو مدرسين أو أولياء أمور",
+  audience_required: "حدد لمن هذه الباقة: متعلمين أو مدرسين أو أولياء أمور",
   features_incomplete: "يجب أن تحدد الباقة كل الميزات",
   invalid_access: "هذه الميزة تُفعّل أو تُغلق فقط ولا تقبل حداً رقمياً",
   invalid_rate_limit: "إعدادات حد الاستخدام غير صحيحة",
@@ -316,7 +316,7 @@ export const PAYMENT_ERROR_DEFAULTS: Record<string, string> = {
   invalid_groups: "اختر ميزة رئيسية واحدة على الأقل من المميزات المتاحة في هذه الباقة",
   bundle_not_customizable: "هذه الباقة تُشترى كاملة ولا يمكن اختيار مميزاتها",
   coupon_not_for_customized: "هذا الكوبون لا يُستخدم مع باقة حذفت منها مميزات",
-  mentorship_paused: "المتابعة متوقفة لانتهاء باقتك، جددها لتتابع هذا الطالب مرة أخرى",
+  mentorship_paused: "المتابعة متوقفة لانتهاء باقتك، جددها لتتابع هذا المتعلم مرة أخرى",
   invalid_group_discounts: "خصومات المميزات الرئيسية في الباقة غير صحيحة",
   quota_exhausted: "استهلكت الحد المتاح في باقتك، يتجدد في موعد التجديد أو قم بالترقية",
   not_in_plan: "هذه الميزة غير متاحة في باقتك الحالية",

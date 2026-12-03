@@ -16,6 +16,8 @@ import { ExecutionSession, ExecutionTask } from "@/app/types/execution-board.typ
 import { studySessionToExecutionSession } from "@/app/lib/study-plan";
 import { GoalPicker } from "@/components/Planner/GoalPicker";
 import { DurationFields } from "@/components/ui/DurationFields";
+import { PerformanceSwitch } from "@/components/ui/PerformanceSwitch";
+import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100";
@@ -37,6 +39,8 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
   const [title, setTitle] = useState(task?.title ?? "");
   const [goalCategoryId, setGoalCategoryId] = useState<number | null>(task?.goalCategoryId ?? null);
   const [duration, setDuration] = useState(String(task?.estimatedMinutes ?? 60));
+  const savedCounts = task?.countsInPerformance ?? true;
+  const [countsInPerformance, setCountsInPerformance] = useState(savedCounts);
   const { data: subjects } = useGetSubjects();
   const { data: lessonsData, isFetching: lessonsLoading } = useGetLessons(subjectId);
   const selectedLesson = lessonsData?.lessons?.find((lesson) => String(lesson.lessonId) === lessonId);
@@ -53,6 +57,8 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
           title: resolvedTitle,
           goalCategoryId,
           durationInMinutes: Number(duration),
+          // Only when the student changed it.
+          ...(countsInPerformance !== savedCounts ? { countsInPerformance } : {}),
         });
       }
       if (source === "systematic" && (!subjectId || !lessonId)) {
@@ -65,6 +71,7 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
         title: resolvedTitle,
         durationInMinutes: Number(duration),
         goalCategoryId,
+        countsInPerformance,
       };
       if (source === "systematic") {
         payload.subjectId = Number(subjectId);
@@ -86,6 +93,8 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
         priority: created.priority ?? task?.priority,
         subjectName: subjects?.find((subject) => subject.subjectID === Number(subjectId))?.name,
         estimatedMinutes: created.durationInMinutes,
+        // What the server saved, not what the form held.
+        countsInPerformance: created.countsInPerformance ?? countsInPerformance,
         completed: task?.completed ?? false,
         quizLink: task?.quizLink,
       }, sessions);
@@ -93,7 +102,15 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
       toast.success(isEditing ? "تم تحديث المهمة" : "تمت إضافة المهمة");
       onClose();
     },
-    onError: (error) => toast.error(error.message === "title-required" ? "العنوان مطلوب." : error.message === "lesson-required" ? "يرجى اختيار المادة والدرس." : error.message === "duration-required" ? "المدة يجب أن تكون أكبر من صفر." : "حدث خطأ أثناء حفظ المهمة."),
+    onError: (error) => {
+      if (error.message === "title-required") return void toast.error("العنوان مطلوب.");
+      if (error.message === "lesson-required") return void toast.error("يرجى اختيار المادة والدرس.");
+      if (error.message === "duration-required") return void toast.error("المدة يجب أن تكون أكبر من صفر.");
+      // The server changed nothing — e.g. the block refused taking the task
+      // out of performance — so the switch goes back to what it was.
+      setCountsInPerformance(savedCounts);
+      toast.error(studyPlanErrorMessage(error, "حدث خطأ أثناء حفظ المهمة."));
+    },
   });
 
   return (
@@ -131,6 +148,8 @@ export const AddTaskDialog = ({ date, onCreated, onClose, task }: AddTaskDialogP
             inputClassName={inputClass}
           />
         </div>
+
+        <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} className="mt-4" />
 
         <div className="mt-6 flex justify-end gap-2"><button type="button" onClick={onClose} className="rounded-lg border border-zinc-200 px-4 py-2 text-sm dark:border-zinc-700">إلغاء</button><button type="button" onClick={() => mutation.mutate()} disabled={mutation.isPending} className="rounded-lg bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60">{mutation.isPending ? "جاري الحفظ..." : isEditing ? "حفظ التعديل" : "إضافة المهمة"}</button></div>
       </div>

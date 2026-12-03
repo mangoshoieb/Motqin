@@ -10,7 +10,7 @@ export type AccountType = "Student" | "Teacher" | "Mentor";
 const STORAGE_KEY = "accountType";
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  Student: "طالب",
+  Student: "متعلم",
   Teacher: "معلم",
   Mentor: "ولي أمر أو مشرف",
 };

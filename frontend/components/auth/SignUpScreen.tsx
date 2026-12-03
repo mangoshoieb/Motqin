@@ -27,13 +27,13 @@ const without = (errors: AuthFieldErrors, key: string) => {
 
 // The three sign-up pages and how each links to the others.
 export const SIGN_UP_PAGES: Record<AccountType, { href: string; title: string; linkLabel: string }> = {
-  Student: { href: "/sign-up", title: "إنشاء حساب", linkLabel: "إنشاء حساب طالب" },
+  Student: { href: "/sign-up", title: "إنشاء حساب", linkLabel: "إنشاء حساب متعلم" },
   Teacher: { href: "/sign-up/teacher", title: "إنشاء حساب معلم", linkLabel: "للمدرسين" },
   Mentor: { href: "/sign-up/parent", title: "إنشاء حساب ولي أمر", linkLabel: "لأولياء الأمور والمشرفين" },
 };
 
 const INTROS: Partial<Record<AccountType, string>> = {
-  Teacher: "تابع طلابك وجداولهم وأداءهم في مكان واحد.",
+  Teacher: "تابع متعلميك وجداولهم وأداءهم في مكان واحد.",
   Mentor: "تابع أبناءك أو من تشرف عليهم، واطمئن على تقدّمهم.",
 };
 
@@ -171,7 +171,7 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
       {/* Illustration */}
       <section className="hidden lg:flex flex-1 justify-center mt-8 items-center order-1 lg:order-2">
         <div className="flex flex-col items-center w-full">
-          <Image src="/متقن.svg" alt="متقن" width={320} height={80} priority className="-mb-20" />
+          <Image src="/متقن.svg" alt="متقن" width={320} height={80} priority className="relative z-10 -mb-20" />
           <div className="relative w-full max-w-3xl h-[580px]">
             <Image src="/Research paper-rafiki.svg" alt="متقن" fill priority className="object-contain" />
           </div>

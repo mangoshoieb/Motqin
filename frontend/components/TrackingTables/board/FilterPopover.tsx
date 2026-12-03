@@ -75,7 +75,7 @@ export function FilterPopover({
   return (
     <Popover open={open} onOpenChange={setOpen} trigger={trigger} className="w-72 p-3">
       <div className="flex flex-col gap-2.5">
-        <p className="text-xs font-bold text-zinc-500">عرض الطلاب حيث</p>
+        <p className="text-xs font-bold text-zinc-500">عرض المتعلمين حيث</p>
         <select value={fieldId} onChange={(e) => changeField(e.target.value)} className={cn(inputClass, "py-2")}>
           {fields.map((f) => (
             <option key={f.id} value={f.id}>

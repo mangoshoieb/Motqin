@@ -27,7 +27,7 @@ const NOT_RANKED = `لست ضمن أول ${LEADERBOARD_SIZE} بعد`;
 // row. Users whose roles aren't known yet get the usual text.
 const notRankedFor = (user: { role?: string | null; roles?: string[] } | null | undefined) => {
   const roles = [...(user?.roles ?? []), ...(user?.role ? [user.role] : [])];
-  return roles.length > 0 && !roles.includes("Student") ? "المسابقات للطلاب فقط" : NOT_RANKED;
+  return roles.length > 0 && !roles.includes("Student") ? "المسابقات للمتعلمين فقط" : NOT_RANKED;
 };
 
 // مسابقة الاستمرارية — consecutive days logged in (GET /competition/streak/{n}).

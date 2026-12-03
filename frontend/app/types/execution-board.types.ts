@@ -32,6 +32,8 @@ export interface ExecutionTask {
   // ones the AI planner attached (systemNotes, read-only).
   noteList?: string[];
   systemNotes?: string[];
+  // false: left out of performance and the weekly leaderboard.
+  countsInPerformance?: boolean;
 }
 
 // A local study-timer session for a "daily" task. Revision tasks don't get

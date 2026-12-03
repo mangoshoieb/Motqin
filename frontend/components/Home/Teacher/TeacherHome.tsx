@@ -122,7 +122,7 @@ function Hero({
           {greeting}، <span className="text-blue-700 dark:text-blue-400">أ. {name}</span>
         </h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 sm:text-base">
-          إليك ملخص مجموعاتك وطلابك اليوم.
+          إليك ملخص مجموعاتك ومتعلميك اليوم.
         </p>
       </div>
 
@@ -136,7 +136,7 @@ function Hero({
         />
         <StatTile
           icon={Users}
-          label="الطلاب في كل الجداول"
+          label="المتعلمون في كل الجداول"
           value={students ?? null}
           tone="bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
           href="/tracking-tables"
@@ -190,7 +190,7 @@ function RecentTables({ tables, isLoading }: { tables: TrackingTableSummary[] | 
             <Table2 size={26} />
           </span>
           <p className="mt-4 font-bold text-zinc-900 dark:text-zinc-100">ابدأ أول جدول متابعة</p>
-          <p className="mt-1 max-w-sm text-sm text-zinc-500">أنشئ جدولًا لكل مجموعة، أو استورد كشف الطلاب من Excel.</p>
+          <p className="mt-1 max-w-sm text-sm text-zinc-500">أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين من Excel.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link
               href="/tracking-tables?dialog=import"

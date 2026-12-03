@@ -52,7 +52,7 @@ const navItems: SettingsNavItem[] = [
   { label: "تفضيلات دليل", href: "/settings/ai-teacher", icon: Bot },
   { label: "منع المشتتات", href: "/settings/blocker", icon: ShieldOff },
   { label: "المشرفون", href: "/settings/mentors", icon: UsersRound },
-  { label: "طلابي", href: "/settings/mentees", icon: GraduationCap },
+  { label: "متعلميّ", href: "/settings/mentees", icon: GraduationCap },
   {
     label: "مساعدو الجداول",
     href: "/settings/assistants",

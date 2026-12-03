@@ -103,14 +103,14 @@ export function StudentsTable({
     <section className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="me-auto font-bold text-zinc-900 dark:text-zinc-100">
-          الطلاب <span className="font-normal text-zinc-500">({formatNumber(rows.length)})</span>
+          المتعلمون <span className="font-normal text-zinc-500">({formatNumber(rows.length)})</span>
         </h2>
         <div className="relative w-full sm:w-56">
           <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-zinc-400" />
           <input
             value={filter.search}
             onChange={(e) => onFilter({ ...filter, search: e.target.value })}
-            placeholder="ابحث باسم الطالب"
+            placeholder="ابحث باسم المتعلم"
             className={cn(inputClass, "py-2 ps-9")}
           />
         </div>
@@ -172,7 +172,7 @@ export function StudentsTable({
                 {sortHeader("الترتيب", "rank")}
               </th>
               <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                {sortHeader("الطالب", "name")}
+                {sortHeader("المتعلم", "name")}
               </th>
               {exams.map((exam) => (
                 <th key={exam.columnId} className="border-b border-zinc-200 px-2 py-2 text-start text-xs font-bold text-zinc-500 dark:border-zinc-800">
@@ -334,7 +334,7 @@ export function StudentsTable({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={exams.length + (multiExam ? 6 : 4)} className="px-4 py-10 text-center text-sm text-zinc-500">
-                  لا يوجد طلاب يطابقون التصفية.
+                  لا يوجد متعلمون يطابقون التصفية.
                 </td>
               </tr>
             )}

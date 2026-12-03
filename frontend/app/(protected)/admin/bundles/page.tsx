@@ -73,7 +73,7 @@ export default function AdminBundlesPage() {
           onChange={setAudience}
           options={[
             { value: "all", label: "الكل" },
-            { value: "Student", label: "طلاب" },
+            { value: "Student", label: "متعلمون" },
             { value: "Teacher", label: "مدرسون" },
             { value: "Mentor", label: "أولياء أمور" },
             { value: "system", label: "النظام" },

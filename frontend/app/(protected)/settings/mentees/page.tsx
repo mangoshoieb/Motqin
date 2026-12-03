@@ -33,8 +33,8 @@ const MenteesSettingsPage = () => {
   if (authKind === "guest") {
     return (
       <SignUpToUse
-        title="طلابي"
-        message="أنشئ حسابًا مجانيًا ليدعوك الطلاب كمشرف برقم هاتفك، وتتابع ما يشاركونه معك."
+        title="متعلميّ"
+        message="أنشئ حسابًا مجانيًا ليدعوك المتعلمون كمشرف برقم هاتفك، وتتابع ما يشاركونه معك."
       />
     );
   }
@@ -46,7 +46,7 @@ const MenteesSettingsPage = () => {
   if (mentees.isError || !mentees.data) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-sm text-red-600 dark:text-red-400">تعذر تحميل طلابك</p>
+        <p className="text-sm text-red-600 dark:text-red-400">تعذر تحميل متعلميك</p>
         <button
           type="button"
           onClick={() => void mentees.refetch()}
@@ -84,9 +84,9 @@ const MenteesSettingsPage = () => {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">طلابي</h1>
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">متعلميّ</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          الطلاب الذين اختاروك مشرفًا. ترى فقط ما يشاركونه معك.
+          المتعلمون الذين اختاروك مشرفًا. ترى فقط ما يشاركونه معك.
         </p>
       </div>
 
@@ -100,7 +100,7 @@ const MenteesSettingsPage = () => {
             <div className="min-w-0">
               <h2 className="font-bold text-zinc-900 dark:text-zinc-100">طلبات إشراف جديدة</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                بعد القبول لا ترى شيئًا حتى يختار الطالب ما يشاركه معك.
+                بعد القبول لا ترى شيئًا حتى يختار المتعلم ما يشاركه معك.
               </p>
             </div>
           </div>
@@ -151,7 +151,7 @@ const MenteesSettingsPage = () => {
             <GraduationCap size={20} />
           </span>
           <div className="min-w-0">
-            <h2 className="font-bold text-zinc-900 dark:text-zinc-100">الطلاب الذين تتابعهم</h2>
+            <h2 className="font-bold text-zinc-900 dark:text-zinc-100">المتعلمون الذين تتابعهم</h2>
             <p className="mt-0.5 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
               تتحدّث القائمة تلقائيًا، فيظهر رمز فتح الحجب فور طلبه.
             </p>
@@ -160,7 +160,7 @@ const MenteesSettingsPage = () => {
 
         {mentees.data.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-            لا يتابعك أي طالب بعد. حين يدعوك طالب برقم هاتفك تظهر دعوته هنا.
+            لا يتابعك أي متعلم بعد. حين يدعوك متعلم برقم هاتفك تظهر دعوته هنا.
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -170,12 +170,12 @@ const MenteesSettingsPage = () => {
                 <span className="min-w-0 flex-1">
                   باقتك الحالية لا تغطي{" "}
                   {pausedCount === 1
-                    ? "طالبًا واحدًا"
+                    ? "متعلمًا واحدًا"
                     : pausedCount === 2
-                      ? "طالبَين"
+                      ? "متعلمَين"
                       : pausedCount <= 10
-                        ? `${pausedCount} طلاب`
-                        : `${pausedCount} طالبًا`}
+                        ? `${pausedCount} متعلمين`
+                        : `${pausedCount} متعلمًا`}
                   ، فتوقفت متابعتهم. لم يُحذف شيء، وتعود
                   متابعتهم عند تجديد باقتك أو ترقيتها. الأقدم قبولًا يُتابَع أولًا.
                 </span>
@@ -195,7 +195,7 @@ const MenteesSettingsPage = () => {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-zinc-500">{mentee.studentName}</p>
-                    <p className="mt-0.5 text-xs text-zinc-500">جدد باقتك لتتابع هذا الطالب مرة أخرى</p>
+                    <p className="mt-0.5 text-xs text-zinc-500">جدد باقتك لتتابع هذا المتعلم مرة أخرى</p>
                   </div>
                   <span className="flex items-center gap-1 rounded-full bg-zinc-200 px-2.5 py-0.5 text-[11px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                     <PauseCircle size={12} /> متوقفة

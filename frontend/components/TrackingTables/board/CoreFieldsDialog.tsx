@@ -32,7 +32,7 @@ export function CoreFieldsDialog({
       },
       {
         onSuccess: (result) => {
-          toast.success(`تم تحديث ${result?.rowsUpdated ?? 0} طالب`, {
+          toast.success(`تم تحديث ${result?.rowsUpdated ?? 0} متعلم`, {
             description: result?.warnings?.length
               ? result.warnings.slice(0, 3).map((w) => `صف ${w.row}: ${w.message}`).join("\n")
               : undefined,
@@ -45,7 +45,7 @@ export function CoreFieldsDialog({
   return (
     <Modal
       title="الأعمدة الأساسية"
-      description="اختر العمود الذي تُنسخ منه قيم الاسم والأرقام لكل الطلاب."
+      description="اختر العمود الذي تُنسخ منه قيم الاسم والأرقام لكل المتعلمين."
       onClose={onClose}
       footer={
         <>

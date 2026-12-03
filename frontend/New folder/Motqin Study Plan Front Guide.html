@@ -1,0 +1,600 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Motqin Study Plan Front Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="page-style">
+/* Layout: one reading column; a controller is a coloured band, each endpoint a card (brief, fields, good cases, bad cases, lookups, notes); each screen card ends with the front's task checklist and a notes box; manual test closes the page. Same family as the Payments guide. */
+:root {
+  --bg: #f5f7f6; --card: #ffffff; --fg: #16211d; --muted: #586560; --line: #dbe3df; --code-bg: #eef3f0;
+  --accent: #0f6b52;
+  --get: #12805c;  --get-bg: #e2f4ec;
+  --post: #2f5bd3; --post-bg: #e6edfd;
+  --put: #a66300;  --put-bg: #fcf0db;
+  --del: #c2364b;  --del-bg: #fce6e9;
+  --ok: #12805c;   --warn: #a66300;  --bad: #c2364b;
+  --u: #0f6b52;  --u-bg: #ddf1e8;
+  --a: #6a46c4;  --a-bg: #ede6fb;
+  --t: #3a7d2c;  --t-bg: #e7f3e2;
+  --bar: rgba(255,255,255,0.94);
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "IBM Plex Sans Arabic", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1412; --card: #151d1a; --fg: #e6eeea; --muted: #98a7a0; --line: #25332e; --code-bg: #1b2522;
+    --accent: #4fcf9f;
+    --get: #4fd29a; --get-bg: #12312a; --post: #86a8ff; --post-bg: #1a2648;
+    --put: #f3b14d; --put-bg: #3a2a10; --del: #ff8396; --del-bg: #3f1a22;
+    --ok: #4fd29a; --warn: #f3b14d; --bad: #ff8396;
+    --u: #4fcf9f; --u-bg: #12352a; --a: #b69bff; --a-bg: #261d40; --t: #8fd47d; --t-bg: #18301a;
+    --bar: rgba(21,29,26,0.95);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1412; --card: #151d1a; --fg: #e6eeea; --muted: #98a7a0; --line: #25332e; --code-bg: #1b2522;
+  --accent: #4fcf9f;
+  --get: #4fd29a; --get-bg: #12312a; --post: #86a8ff; --post-bg: #1a2648;
+  --put: #f3b14d; --put-bg: #3a2a10; --del: #ff8396; --del-bg: #3f1a22;
+  --ok: #4fd29a; --warn: #f3b14d; --bad: #ff8396;
+  --u: #4fcf9f; --u-bg: #12352a; --a: #b69bff; --a-bg: #261d40; --t: #8fd47d; --t-bg: #18301a;
+  --bar: rgba(21,29,26,0.95);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 120px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 26px; font-weight: 800; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+code, pre { font-family: var(--font-mono); font-size: 13px; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ar { font-family: "IBM Plex Sans Arabic", var(--font-body); direction: rtl; unicode-bidi: isolate; }
+
+.hero { display: grid; gap: 12px; }
+.lead { max-width: 74ch; color: var(--muted); }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); font-weight: 600; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.nav a { text-decoration: none; font-weight: 600; font-size: 13.5px; padding: 5px 11px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--fg); }
+.nav a.u { background: var(--u-bg); color: var(--u); border-color: transparent; }
+.nav a.a { background: var(--a-bg); color: var(--a); border-color: transparent; }
+.nav a.t { background: var(--t-bg); color: var(--t); border-color: transparent; }
+
+.part { display: grid; gap: 16px; }
+.ctl { display: grid; gap: 6px; padding: 16px 20px; border-radius: 14px; scroll-margin-top: 12px; }
+.ctl .num { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+.ctl p { max-width: 74ch; }
+.ctl.u { background: var(--u-bg); } .ctl.u .num, .ctl.u h2 { color: var(--u); }
+.ctl.a { background: var(--a-bg); } .ctl.a .num, .ctl.a h2 { color: var(--a); }
+.ctl.t { background: var(--t-bg); } .ctl.t .num, .ctl.t h2 { color: var(--t); }
+.ctl.n { background: var(--code-bg); }
+
+.ep { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; scroll-margin-top: 12px; }
+.ep-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.m { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; letter-spacing: 0.04em; }
+.m.get { background: var(--get-bg); color: var(--get); }
+.m.post { background: var(--post-bg); color: var(--post); }
+.m.put, .m.patch { background: var(--put-bg); color: var(--put); }
+.m.del { background: var(--del-bg); color: var(--del); }
+.path { font-family: var(--font-mono); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--warn); }
+.tag.chg { color: var(--a); }
+.tag.imp { color: var(--bad); }
+.todo li.important label { background: var(--del-bg); border-left: 3px solid var(--bad); }
+.todo li.important label:hover { background: var(--del-bg); }
+.who { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--code-bg); color: var(--muted); }
+.brief { max-width: 78ch; }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.io { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.io > div { min-width: 0; display: grid; gap: 6px; align-content: start; }
+pre.code { margin: 0; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; line-height: 1.5; }
+.case { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.case > .lbl { color: var(--ok); }
+.bad > .lbl { color: var(--bad); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+td code { white-space: pre-wrap; }
+.params td:first-child { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+.s { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+.s.ok { background: var(--get-bg); color: var(--ok); }
+.s.b4 { background: var(--del-bg); color: var(--bad); }
+.s.b3 { background: var(--put-bg); color: var(--warn); }
+.dep { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dep span.chip { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--code-bg); border: 1px solid var(--line); }
+.notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.tip { font-size: 14px; border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--code-bg); border-radius: 0 8px 8px 0; }
+.tip.warn { border-left-color: var(--warn); }
+
+/* front task checklist */
+.todo-box { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+.todo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.todo-head .lbl { color: var(--accent); }
+.count { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); color: var(--muted); font-variant-numeric: tabular-nums; }
+.count.all { background: var(--get-bg); color: var(--ok); }
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.todo label { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 6px 8px; border-radius: 8px; cursor: pointer; min-width: 0; }
+.todo label:hover { background: var(--code-bg); }
+.todo input[type="checkbox"] { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ok); cursor: pointer; }
+.todo input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.todo span { min-width: 0; }
+.note-field { display: grid; gap: 4px; }
+.note-field textarea { width: 100%; min-height: 54px; resize: vertical; font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+
+.flow ol { margin: 0; padding-left: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+.flow li { counter-increment: step; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; display: grid; gap: 8px; min-width: 0; }
+.flow li::before { content: counter(step); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--t-bg); color: var(--t); font-family: var(--font-mono); font-weight: 600; font-size: 13px; display: grid; place-items: center; }
+.flow li.stage { counter-increment: none; background: none; border: 0; padding: 8px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 16px; color: var(--t); }
+.flow li.stage::before { content: none; }
+.expect { color: var(--muted); font-size: 14px; }
+.expect b { color: var(--fg); }
+.foot { color: var(--muted); font-size: 13px; }
+.pmap { display: grid; gap: 14px; }
+.jr { display: grid; gap: 6px; min-width: 0; }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pg { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--line); color: var(--fg); text-decoration: none; }
+a.pg:hover { border-color: var(--accent); }
+.pg.hub { background: var(--u-bg); color: var(--u); border-color: transparent; }
+.pg.ext { border-style: dashed; color: var(--muted); background: transparent; }
+.arr { color: var(--muted); font-size: 13px; }
+.pname { font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+.pname-ar { font-size: 16px; font-weight: 600; color: var(--muted); }
+
+/* save bar */
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--bar); border-top: 1px solid var(--line); backdrop-filter: blur(6px);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.savebar-in { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.prog { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.prog-text { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.prog-track { height: 6px; border-radius: 999px; background: var(--code-bg); overflow: hidden; }
+.prog-fill { height: 100%; width: 0; background: var(--ok); border-radius: 999px; transition: width .25s ease; }
+.save-msg { font-size: 13px; color: var(--muted); }
+.save-msg.dirty { color: var(--warn); font-weight: 600; }
+.save-msg.err { color: var(--bad); }
+.btn { font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 9px; border: 0; background: var(--accent); color: var(--bg); cursor: pointer; }
+.btn[disabled] { opacity: .45; cursor: default; }
+@media (max-width: 520px) { .flow li { padding-left: 16px; padding-top: 50px; } .flow li.stage { padding-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+<main id="guide" class="wrap">
+
+<header class="hero">
+  <span class="eyebrow">Motqin backend · study plans · for the front · updated 1 Dec 2026</span>
+  <h1>Motqin Study Plan Front Guide</h1>
+  <p class="lead">Study plan APIs for the front: tick each task when done, then press <b>Save progress</b>.</p>
+  <nav class="nav" aria-label="Sections">
+    <a class="u" href="#plans">Study plans</a>
+    <a class="t" href="#test">Manual test</a>
+  </nav>
+</header>
+
+<article class="ep" id="cards">
+  <div class="ep-line"><span class="path">How each card is organized</span></div>
+  <div class="table-wrap"><table>
+    <tr><td><b>Header</b></td><td>Method (<span class="m get">GET</span> <span class="m post">POST</span> <span class="m put">PUT</span> <span class="m del">DELETE</span>), path, and <span class="who">who can call it</span>.</td></tr>
+    <tr><td><b>Brief</b></td><td>What it's for and which screen uses it.</td></tr>
+    <tr><td><b>Fields</b></td><td>Every input with its limits and meaning.</td></tr>
+    <tr><td><b style="color: var(--ok);">Valid</b></td><td>Real request and response: left is what you send, right is what you get.</td></tr>
+    <tr><td><b style="color: var(--bad);">Bad cases</b></td><td><b>Send</b> · <b>Get</b> · <b>Show</b> (the Arabic message).</td></tr>
+    <tr><td><b>Lookups</b></td><td>Endpoints it depends on.</td></tr>
+    <tr><td><b>Notes · front tasks</b></td><td>How to build the screen around it: one checkbox per thing the front must do (the counter shows how many are done). <b>Save progress</b> at the bottom saves the ticks for everyone.</td></tr>
+  </table></div>
+  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 1 Dec 2026. Responses are from a real run on the dev server; long <code>studySessions</code> arrays are cut to their first item.</p>
+</article>
+
+<article class="ep" id="general">
+  <div class="ep-line"><span class="path">General notes</span><span class="tag">new</span></div>
+  <p class="brief">A task (study plan) can now be left out of performance: <code>countsInPerformance</code>, <code>true</code> by default. A task that doesn't count still shows everywhere in the planner, but it and its sessions are left out of the performance numbers and the weekly leaderboard, and it doesn't keep <span class="ar">الحظر حتى إنهاء الخطة</span> on.</p>
+  <div class="todo-box">
+    <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="general"></span></div>
+    <ul class="todo" data-group="general">
+      <li class="important"><label><input type="checkbox" id="t-general-toggle" data-task="general-toggle"><span><span class="tag imp">important</span> Add a switch <span class="ar">يُحسب في الأداء</span> to the add-task and edit-task screens, on by default, bound to <code>countsInPerformance</code>.</span></label></li>
+      <li><label><input type="checkbox" id="t-general-refresh" data-task="general-refresh"><span>After the switch changes on a finished task, reload the performance numbers: past days are counted again with the new value.</span></label></li>
+    </ul>
+  </div>
+</article>
+
+
+<section class="part" id="plans">
+  <div class="ctl u"><span class="num">StudyPlanController · /api/study-plan</span><h2>Study plans</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m post">POST</span><span class="path">/api/study-plan/create</span><span class="who">registered user · guest</span><span class="tag chg">changed</span></div>
+    <p class="brief">Add a task on a day (the add-task screen). <span class="tag">new</span> <code>countsInPerformance</code>: leave it out (or send <code>null</code>) and the task counts. The response is the task with its Pomodoro sessions.</p>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>date</td><td>required · <code>yyyy-MM-dd</code> · today or later (the student's country)</td><td>The task's day.</td></tr>
+      <tr><td>durationInMinutes</td><td>required · 1–720</td><td>Planned minutes; split into sessions of the student's Pomodoro length.</td></tr>
+      <tr><td>title</td><td>optional</td><td>The task's name.</td></tr>
+      <tr><td>subjectId</td><td>optional</td><td>Subject.</td></tr>
+      <tr><td>lessonId</td><td>optional</td><td>Lesson.</td></tr>
+      <tr><td>goalCategoryId</td><td>optional</td><td>The goal it belongs to.</td></tr>
+      <tr><td>countsInPerformance <span class="tag">new</span></td><td>optional · <code>true</code> / <code>false</code> · default <code>true</code></td><td><code>false</code>: the task doesn't count in performance.</td></tr>
+    </table></div>
+    <div class="case"><span class="lbl">Valid · a task that counts (field left out)</span>
+      <div class="io">
+        <div><pre class="code">{ "date": "2026-12-01",
+  "title": "perf-flag test A (counts)",
+  "durationInMinutes": 30 }</pre></div>
+        <div><pre class="code">200
+{ "id": 279, "userId": "362458c4-…",
+  "subjectId": null, "lessonId": null,
+  "toBePlanned": null, "date": "2026-12-01",
+  "title": "perf-flag test A (counts)",
+  "priority": 1, "durationInMinutes": 30,
+  "status": 1, "systemNotes": [], "userNotes": [],
+  "goalCategoryId": null,
+  "countsInPerformance": true,
+  "studySessions": [ { "id": 1163, "studyPlanId": 279,
+    "durationInMinutes": 30, "status": 0,
+    "orderInPlan": 1, … } ] }</pre></div>
+      </div></div>
+    <div class="case"><span class="lbl">Valid · a task that doesn't count</span>
+      <div class="io">
+        <div><pre class="code">{ "date": "2026-12-01",
+  "title": "perf-flag test B (excluded)",
+  "durationInMinutes": 30,
+  "countsInPerformance": false }</pre></div>
+        <div><pre class="code">200
+{ "id": 280, …, "priority": 2,
+  "durationInMinutes": 30, "status": 1,
+  "countsInPerformance": false,
+  "studySessions": [ { "id": 1164, … } ] }</pre></div>
+      </div></div>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td>a date before today</td><td><span class="s b4">400</span> <code>{ "success": false, "message": "Cannot plan for previous days" }</code></td><td class="ar">لا يمكن إضافة مهمة في يوم سابق</td></tr>
+        <tr><td><code>"durationInMinutes": 0</code> or <code>721</code></td><td><span class="s b4">400</span> <code>"DurationInMinutes must be between 1 and 720."</code></td><td class="ar">مدة المهمة من 1 إلى 720 دقيقة</td></tr>
+        <tr><td><code>"countsInPerformance": "no"</code></td><td><span class="s b4">400</span> <code>validation_error</code>, <code>details</code> key <code>$.countsInPerformance</code>: the JSON type is wrong</td><td class="ar">بعض البيانات المدخلة غير صحيحة</td></tr>
+      </table></div></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="create"></span></div>
+      <ul class="todo" data-group="create">
+        <li><label><input type="checkbox" id="t-create-send" data-task="create-send"><span><span class="tag">new</span> Send <code>countsInPerformance</code> from the <span class="ar">يُحسب في الأداء</span> switch: a JSON <code>true</code> / <code>false</code>, never a string.</span></label></li>
+        <li><label><input type="checkbox" id="t-create-show" data-task="create-show"><span>Show the switch state from the response's <code>countsInPerformance</code>, not from the form.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m post">POST</span><span class="path">/api/study-plan/to-be-planned/next-week</span><span class="who">registered user · guest</span><span class="tag chg">changed</span></div>
+    <p class="brief">Tasks for next week without a day yet (the "plan next week" list). <span class="tag">new</span> Each item can carry <code>countsInPerformance</code>. <code>POST /api/ai/plan-with-ai</code> takes the same list, so the field works there too, and the plans it returns carry it.</p>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Item field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>title</td><td>optional</td><td>The task's name (with a subject, the server names it <span class="ar">درس …</span>).</td></tr>
+      <tr><td>durationInMinutes</td><td>1–720 (other values are planned as 60)</td><td>Planned minutes.</td></tr>
+      <tr><td>importance</td><td>optional</td><td>Saved as a user note <code>Importance : …</code>.</td></tr>
+      <tr><td>subjectId · lessonId · goalCategoryId</td><td>optional</td><td>As in <code>create</code>.</td></tr>
+      <tr><td>userNotes</td><td>optional · list of text</td><td>Notes.</td></tr>
+      <tr><td>countsInPerformance <span class="tag">new</span></td><td>optional · default <code>true</code></td><td><code>false</code>: the task doesn't count in performance.</td></tr>
+    </table></div>
+    <div class="case"><span class="lbl">Valid</span>
+      <div class="io">
+        <div><pre class="code">[ { "title": "perf-flag test N (hobby)",
+    "durationInMinutes": 45,
+    "importance": "low",
+    "countsInPerformance": false },
+  { "title": "perf-flag test M",
+    "durationInMinutes": 30,
+    "importance": "high" } ]</pre></div>
+        <div><pre class="code">200
+{ "items": [
+  { "id": 287, "toBePlanned": 2, "date": null,
+    "title": "perf-flag test N (hobby)",
+    "priority": 0, "durationInMinutes": 45, "status": 0,
+    "userNotes": ["Importance : low"],
+    "countsInPerformance": false,
+    "studySessions": [ { "id": 1173, … } ] },
+  { "id": 288, …, "title": "perf-flag test M",
+    "userNotes": ["Importance : high"],
+    "countsInPerformance": true, … } ],
+  "total": 2 }</pre></div>
+      </div></div>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td><code>[]</code></td><td><span class="s b4">400</span> <code>{ "success": false, "message": "The list of plans cannot be empty" }</code></td><td class="ar">أضف مهمة واحدة على الأقل</td></tr>
+        <tr><td><code>"countsInPerformance": "no"</code> in an item</td><td><span class="s b4">400</span> <code>validation_error</code></td><td class="ar">بعض البيانات المدخلة غير صحيحة</td></tr>
+      </table></div></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="nextweek"></span></div>
+      <ul class="todo" data-group="nextweek">
+        <li><label><input type="checkbox" id="t-nextweek-switch" data-task="nextweek-switch"><span><span class="tag">new</span> Each row of the next-week list gets the <span class="ar">يُحسب في الأداء</span> switch; send it with that item, here and in <code>plan-with-ai</code>.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m put">PUT</span><span class="path">/api/study-plan/{id}</span><span class="who">the task's owner</span><span class="tag chg">changed</span></div>
+    <p class="brief">Edit a task (the edit-task screen). Send only what changed: a field left out or <code>null</code> is kept. <span class="tag">new</span> <code>countsInPerformance</code>, and <span class="tag">new</span> two refusals while <span class="ar">الحظر حتى إنهاء الخطة</span> is on today. Returns the whole task.</p>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>countsInPerformance <span class="tag">new</span></td><td>optional · <code>null</code> = unchanged</td><td>Counts in performance or not. Past days are counted again with the new value.</td></tr>
+      <tr><td>date</td><td>optional · today or later; the task's own date is always accepted</td><td>Move the task. <span class="tag">new</span> Today's task can't leave today while the block is on.</td></tr>
+      <tr><td>durationInMinutes</td><td>optional · more than 0 · not less than the minutes already done</td><td>Re-fits the sessions still to do.</td></tr>
+      <tr><td>title · priority · subjectId · lessonId · goalCategoryId · userNotes</td><td>optional</td><td>As in <code>create</code>.</td></tr>
+    </table></div>
+    <div class="case"><span class="lbl">Valid · count a task again</span>
+      <div class="io">
+        <div><pre class="code">PUT /api/study-plan/280
+{ "countsInPerformance": true }</pre></div>
+        <div><pre class="code">200
+{ "id": 280, …, "date": "2026-12-01",
+  "title": "perf-flag test B (renamed)",
+  "status": 2,
+  "countsInPerformance": true,
+  "studySessions": [ { "id": 1166, "status": 4,
+    "durationInMinutes": 30, … } ] }</pre></div>
+      </div></div>
+    <div class="case"><span class="lbl">Valid · another edit keeps the flag</span>
+      <div class="io">
+        <div><pre class="code">PUT /api/study-plan/280
+{ "title": "perf-flag test B (renamed)" }</pre></div>
+        <div><pre class="code">200
+{ "id": 280, …, "title": "perf-flag test B (renamed)",
+  "countsInPerformance": false, … }</pre></div>
+      </div></div>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td><span class="tag">new</span> <code>{ "countsInPerformance": false }</code> on a task that counts, while the block is on</td><td><span class="s b4">400</span> <code>{ "success": false, "message": "You can't take a plan out of performance while 'block until plan is completed' is active." }</code></td><td class="ar">لا يمكن استبعاد المهمة من الأداء أثناء تفعيل الحظر حتى إنهاء الخطة</td></tr>
+        <tr><td><span class="tag">new</span> <code>{ "date": tomorrow }</code> on today's task, while the block is on</td><td><span class="s b4">400</span> <code>{ "success": false, "message": "You can't move today's plan to another day while 'block until plan is completed' is active." }</code></td><td class="ar">لا يمكن نقل مهمة اليوم إلى يوم آخر أثناء تفعيل الحظر حتى إنهاء الخطة</td></tr>
+        <tr><td>a date before today</td><td><span class="s b4">400</span> <code>{ "message": "Cannot plan for previous days" }</code></td><td class="ar">لا يمكن نقل المهمة إلى يوم سابق</td></tr>
+        <tr><td><code>durationInMinutes</code> below the minutes already done</td><td><span class="s b4">400</span> <code>"Cannot set the plan duration to … minutes: … minutes are already completed or in progress."</code></td><td class="ar">المدة أقل من الوقت الذي أنجزته بالفعل</td></tr>
+        <tr><td>a task that doesn't exist</td><td><span class="s b4">404</span> empty body</td><td class="ar">المهمة غير موجودة</td></tr>
+      </table></div>
+      <p class="expect">Both block refusals change nothing: the task keeps its date and its flag. Moving another day's task <b>into</b> today, counting a task again, or editing today's task's title still works while the block is on. The two block messages come with <code>success: false</code>; the older ones have only <code>message</code>.</p></div>
+    <span class="lbl">Lookups and dependencies</span>
+    <div class="dep"><span class="chip">GET /api/distraction-blocker/schedules</span><span>a schedule with <code>blockUntilPlanCompleted: true</code> for today is what turns the two refusals on.</span></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="put"></span></div>
+      <ul class="todo" data-group="put">
+        <li><label><input type="checkbox" id="t-put-switch" data-task="put-switch"><span><span class="tag">new</span> The edit screen shows the switch from <code>countsInPerformance</code> and sends it only when the student changes it.</span></label></li>
+        <li class="important"><label><input type="checkbox" id="t-put-block" data-task="put-block"><span><span class="tag imp">important</span> On the two new 400s, show the Arabic message from the table and put the switch (or the date) back to what it was: the server didn't change anything.</span></label></li>
+        <li><label><input type="checkbox" id="t-put-perf" data-task="put-perf"><span>After a 200 that changed <code>countsInPerformance</code>, reload <code>GET /api/study-plan/user-performance</code>.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m del">DELETE</span><span class="path">/api/study-plan/{id}</span><span class="who">the task's owner</span><span class="tag chg">changed</span></div>
+    <p class="brief">Delete a task with its sessions (the delete action on a task). <span class="tag">new</span> While <span class="ar">الحظر حتى إنهاء الخطة</span> is on today, today's tasks can't be deleted; tasks on other days can.</p>
+    <div class="case"><span class="lbl">Valid</span>
+      <div class="io">
+        <div><pre class="code">DELETE /api/study-plan/291</pre></div>
+        <div><pre class="code">204
+(empty body)</pre></div>
+      </div></div>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td><span class="tag">new</span> today's task, while the block is on</td><td><span class="s b4">400</span> <code>{ "success": false, "message": "You can't delete today's plan while 'block until plan is completed' is active." }</code></td><td class="ar">لا يمكن حذف مهمة اليوم أثناء تفعيل الحظر حتى إنهاء الخطة</td></tr>
+        <tr><td>someone else's task, or one that doesn't exist</td><td><span class="s b4">404</span> <code>{ "success": false, "data": null, "error": { "code": "plan_not_found", "message": "Study plan not found." } }</code></td><td class="ar">المهمة غير موجودة</td></tr>
+      </table></div>
+      <p class="expect">The refused delete changes nothing: the task and its sessions stay.</p></div>
+    <span class="lbl">Lookups and dependencies</span>
+    <div class="dep"><span class="chip">GET /api/distraction-blocker/schedules</span><span>a schedule with <code>blockUntilPlanCompleted: true</code> for today is what turns the refusal on.</span></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="delete"></span></div>
+      <ul class="todo" data-group="delete">
+        <li class="important"><label><input type="checkbox" id="t-delete-block" data-task="delete-block"><span><span class="tag imp">important</span> On the new 400, show the Arabic message from the table and keep the task in the list: the server didn't delete it. Remove the task from the screen only after a 204.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+</section>
+
+
+<section class="part" id="test">
+  <div class="ctl t"><span class="num">Manual test</span><h2>Testing the performance switch</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">What you need</span></div>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Item</th><th>Value</th></tr>
+      <tr><td>Token</td><td><code>POST /api/auth/test-phone-login</code> (the test account), paste the token into Authorize.</td></tr>
+      <tr><td>Block schedule</td><td>For the block steps, a schedule with <code>"blockUntilPlanCompleted": true</code> on today's weekday (the test account's plan allows one schedule: edit it, then put it back).</td></tr>
+    </table></div>
+    <p class="tip warn">Use titles starting with <code>perf-flag test</code> and delete the tasks at the end.</p>
+  </article>
+
+  <div class="flow"><ol>
+    <li class="stage">Performance</li>
+    <li><div class="ep-line"><span class="m get">GET</span><span class="path">/api/study-plan/user-performance</span></div>
+      <p class="expect">Note the three numbers (the run started at <b>0 / 0 / 0</b>).</p></li>
+    <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/study-plan/create</span> task A today, 30 min, no flag · task B today, 30 min, <code>"countsInPerformance": false</code></div>
+      <p class="expect"><b>200</b> both; A has <code>countsInPerformance: true</code>, B <code>false</code>.</p></li>
+    <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/study-session/manually-completed-session</span> <code>{ "studyPlanId": A, "durationInMinutes": 30 }</code>, then the same for B</div>
+      <p class="expect"><b>200</b> both; both tasks are done.</p></li>
+    <li><div class="ep-line"><span class="m get">GET</span><span class="path">/api/study-plan/user-performance</span></div>
+      <p class="expect">Only A counts: <b>+1</b> plan, <b>+1</b> session, <b>+30</b> minutes.</p></li>
+    <li><div class="ep-line"><span class="m put">PUT</span><span class="path">/api/study-plan/{B}</span> <code>{ "title": "…" }</code>, then <code>{ "countsInPerformance": true }</code></div>
+      <p class="expect">The first keeps <code>false</code>. After the second, performance is <b>+2 / +2 / +60</b>. Put it back to <code>false</code> and it returns to +1 / +1 / +30.</p></li>
+
+    <li class="stage">Block until plan is completed</li>
+    <li><div class="ep-line">Turn on the block schedule for today; create task C today (counts, not done) and task D tomorrow</div>
+      <p class="expect"><b>200</b> both.</p></li>
+    <li><div class="ep-line"><span class="m put">PUT</span><span class="path">/api/study-plan/{C}</span> <code>{ "date": tomorrow }</code>, then <code>{ "countsInPerformance": false }</code></div>
+      <p class="expect"><b>400</b> both, with the two messages from the PUT card; <code>GET /api/study-plan/{C}</code> shows today's date and <code>true</code>.</p></li>
+    <li><div class="ep-line"><span class="m put">PUT</span><span class="path">/api/study-plan/{D}</span> <code>{ "date": today }</code>; <span class="m put">PUT</span> <span class="path">/api/study-plan/{C}</span> <code>{ "title": "…", "date": today }</code></div>
+      <p class="expect"><b>200</b> both: adding work to today and editing today's task are allowed.</p></li>
+    <li><div class="ep-line"><span class="m del">DELETE</span><span class="path">/api/study-plan/{C}</span>, then a task dated tomorrow</div>
+      <p class="expect"><b>400</b> for C with the message from the DELETE card, and <code>GET /api/study-plan/{C}</code> still answers 200; <b>204</b> for tomorrow's task.</p></li>
+    <li><div class="ep-line">Turn the block off and delete C and D; turn it on again; create task E today with <code>"countsInPerformance": false</code>; <span class="m put">PUT</span> E <code>{ "date": tomorrow }</code></div>
+      <p class="expect"><b>200</b>: a task that doesn't count doesn't keep the block on.</p></li>
+
+    <li class="stage">Clean up</li>
+    <li><div class="ep-line">Put the block schedule back; <span class="m del">DELETE</span> <span class="path">/api/study-plan/{id}</span> for every test task</div>
+      <p class="expect"><b>204</b> each; performance is back to where it started.</p></li>
+  </ol></div>
+  <p class="foot">Bodies and responses captured on 1 December 2026 from a local server on the shared dev database. Every step above passed; the test tasks were deleted and the test account's schedule was restored.</p>
+</section>
+
+</main>
+
+<div class="savebar" id="savebar">
+  <div class="savebar-in">
+    <div class="prog">
+      <span class="prog-text" id="prog-text">Front tasks</span>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+    <span class="save-msg" id="save-msg">Loading…</span>
+    <button class="btn" id="save-btn" type="button" disabled>Save progress</button>
+  </div>
+</div>
+
+<script type="application/json" id="page-state">{"done":{},"notes":{},"savedAt":null}</script>
+<script id="page-script">
+(function () {
+  // Capture the authored parts before anything changes the page; the saved version is rebuilt from these + state.
+  var GUIDE_SRC = document.getElementById('guide').innerHTML;
+  var SAVEBAR_SRC = document.getElementById('savebar').outerHTML;
+  var STYLE_SRC = document.getElementById('page-style').textContent;
+  var SCRIPT_SRC = document.getElementById('page-script').textContent;
+  var END = '<' + '/script>';
+  var SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
+  var HEAD_SRC = '<title>Motqin Study Plan Front Guide</title>\n'
+    + '<meta name="claude:viewport-fit-sides" content="cover">\n'
+    + '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+    + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">\n';
+  var PENDING_KEY = 'motqinStudyPlanGuide.pending';
+  var SCROLL_KEY = 'motqinStudyPlanGuide.scroll';
+
+  function readState() {
+    try {
+      var s = JSON.parse(document.getElementById('page-state').textContent || '{}');
+      return { done: s.done || {}, notes: s.notes || {}, savedAt: s.savedAt || null };
+    } catch (e) { return { done: {}, notes: {}, savedAt: null }; }
+  }
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+
+  var saved = readState();
+  var work = { done: Object.assign({}, saved.done), notes: Object.assign({}, saved.notes) };
+
+  // Changes kept from before a reload (a save that lost a race, or the reload after our own save).
+  var pending = ssGet(PENDING_KEY);
+  if (pending) {
+    ssDel(PENDING_KEY);
+    try {
+      var p = JSON.parse(pending);
+      Object.keys(p.done || {}).forEach(function (k) { work.done[k] = !!p.done[k]; });
+      Object.keys(p.notes || {}).forEach(function (k) { work.notes[k] = String(p.notes[k]); });
+    } catch (e) {}
+  }
+  var scroll = ssGet(SCROLL_KEY);
+  if (scroll) { ssDel(SCROLL_KEY); var y = parseInt(scroll, 10); if (!isNaN(y)) requestAnimationFrame(function () { window.scrollTo(0, y); }); }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[data-task]'));
+  var notes = Array.prototype.slice.call(document.querySelectorAll('textarea[data-note]'));
+  var btn = document.getElementById('save-btn');
+  var msg = document.getElementById('save-msg');
+  var progText = document.getElementById('prog-text');
+  var progFill = document.getElementById('prog-fill');
+  var art = null, ready = false, readOnly = false, busy = false, notice = '';
+
+  function changes() {
+    var d = { done: {}, notes: {} }, n = 0;
+    boxes.forEach(function (b) { var k = b.dataset.task; if (!!work.done[k] !== !!saved.done[k]) { d.done[k] = !!work.done[k]; n++; } });
+    notes.forEach(function (t) { var k = t.dataset.note; if ((work.notes[k] || '') !== (saved.notes[k] || '')) { d.notes[k] = work.notes[k] || ''; n++; } });
+    d.count = n;
+    return d;
+  }
+
+  function fmt(iso) {
+    try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+
+  function renderStatus() {
+    var total = boxes.length, done = boxes.filter(function (b) { return !!work.done[b.dataset.task]; }).length;
+    progText.textContent = done + ' of ' + total + ' front tasks done';
+    progFill.style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
+    document.querySelectorAll('[data-count-for]').forEach(function (c) {
+      var g = c.getAttribute('data-count-for');
+      var list = document.querySelectorAll('ul[data-group="' + g + '"] input[data-task]');
+      var dn = 0; list.forEach(function (b) { if (work.done[b.dataset.task]) dn++; });
+      c.textContent = dn + ' / ' + list.length;
+      c.classList.toggle('all', list.length > 0 && dn === list.length);
+    });
+    var ch = changes().count;
+    msg.className = 'save-msg';
+    if (busy) { msg.textContent = 'Saving…'; }
+    else if (notice) { msg.textContent = notice; msg.classList.add('err'); }
+    else if (readOnly) { msg.textContent = ch ? 'View only: ' + ch + ' change' + (ch > 1 ? 's' : '') + ' on this screen, not saved.' : 'View only: ticks stay on this screen.'; }
+    else if (ch) { msg.textContent = ch + ' unsaved change' + (ch > 1 ? 's' : ''); msg.classList.add('dirty'); }
+    else if (!ready) { msg.textContent = 'Connecting…'; }
+    else { msg.textContent = saved.savedAt ? 'All saved · ' + fmt(saved.savedAt) : 'Nothing ticked yet'; }
+    btn.disabled = busy || readOnly || !ready || ch === 0;
+    btn.hidden = readOnly;
+  }
+
+  boxes.forEach(function (b) {
+    b.checked = !!work.done[b.dataset.task];
+    b.addEventListener('change', function () { work.done[b.dataset.task] = b.checked; notice = ''; renderStatus(); });
+  });
+  notes.forEach(function (t) {
+    t.value = work.notes[t.dataset.note] || '';
+    t.addEventListener('input', function () { work.notes[t.dataset.note] = t.value; notice = ''; renderStatus(); });
+  });
+
+  function buildDoc(state) {
+    var json = JSON.stringify(state).replace(/</g, '\\u003c');
+    return SKELETON + HEAD_SRC
+      + '<style id="page-style">' + STYLE_SRC + '</style>\n'
+      + '<main id="guide" class="wrap">' + GUIDE_SRC + '</main>\n\n'
+      + SAVEBAR_SRC + '\n'
+      + '<script type="application/json" id="page-state">' + json + END + '\n'
+      + '<script id="page-script">' + SCRIPT_SRC + END + '\n'
+      + '</body></html>';
+  }
+
+  function cleanState() {
+    var done = {}, nts = {};
+    boxes.forEach(function (b) { if (work.done[b.dataset.task]) done[b.dataset.task] = true; });
+    notes.forEach(function (t) { var v = (work.notes[t.dataset.note] || ''); if (v.trim()) nts[t.dataset.note] = v; });
+    return { done: done, notes: nts, savedAt: new Date().toISOString() };
+  }
+
+  btn.addEventListener('click', function () {
+    if (!art || busy || readOnly) return;
+    var ch = changes();
+    if (!ch.count) return;
+    busy = true; notice = ''; renderStatus();
+    ssSet(PENDING_KEY, JSON.stringify({ done: ch.done, notes: ch.notes }));
+    ssSet(SCROLL_KEY, String(Math.round(window.scrollY)));
+    art.publish(buildDoc(cleanState())).then(function () {
+      busy = false; msg.textContent = 'Saved. Reloading…';
+    }, function (e) {
+      busy = false;
+      var code = e && e.code;
+      if (code === 'conflict') { msg.textContent = 'Someone saved first. Reloading; your changes come back as unsaved.'; return; }
+      ssDel(PENDING_KEY); ssDel(SCROLL_KEY);
+      if (['not_writer', 'not_granted', 'consent_required', 'capability_disabled', 'capability_removed', 'not_declared'].indexOf(code) >= 0) { readOnly = true; }
+      else if (code === 'rate_limited') { notice = 'Saving too often. Wait a minute, then save again.'; }
+      else { notice = 'Couldn’t save. Check your connection and save again.'; }
+      renderStatus();
+    });
+  });
+
+  renderStatus();
+  var use = window.claude && typeof window.claude.use === 'function' ? window.claude.use('artifact') : Promise.resolve(null);
+  Promise.resolve(use).then(function (a) {
+    art = a; ready = true; if (!a) readOnly = true; renderStatus();
+  }, function () { ready = true; readOnly = true; renderStatus(); });
+})();
+</script>
+
+</body></html>

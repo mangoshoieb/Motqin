@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -32,17 +32,16 @@ const PULSE_DURATION_SECONDS = 8;
 const PULSES_PER_CONNECTOR_HOVER = 3;
 const PULSE_DURATION_SECONDS_HOVER = 3.5;
 
-// Hover: the hovered piece grows by 10% and the others shrink back a little,
-// each around its own center, so the hovered one clearly takes the stage.
-const HOVER_SCALE = 1.1;
-const SHRINK_SCALE = 0.95;
-// The other pieces also fade. Done with a filter, not opacity: a
-// see-through satellite would show the planner under its overlapping edge.
-const DIM_FILTER = "saturate(0.6) brightness(1.08)";
+// Hovering المسابقات, منع المشتتات or متقن grows it by 20% out from its own
+// corner of the puzzle; the planner grows by 10% from its middle (it's
+// already the biggest piece). The other pieces shrink and shift to make
+// room (see the layouts below).
+const HOVER_GROWTH = 1.2;
+const PLANNER_HOVER_GROWTH = 1.1;
 
-// Ease-out with a soft landing, for the grow/shrink.
-const HOVER_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const HOVER_TRANSITION = `transform 450ms ${HOVER_EASE}`;
+const LAYOUT_MS = 500;
+// Ease-out with a soft landing.
+const easeOut = (t: number) => 1 - (1 - t) ** 5;
 
 function getPulseBeginTimes(
   baseDelay: string,
@@ -55,16 +54,18 @@ function getPulseBeginTimes(
 }
 
 type StatKey = keyof HomeFeatureStats;
+type PieceId = "planner" | "competitions" | "blocker" | "quiz";
+type SatelliteId = Exclude<PieceId, "planner">;
 
 interface Feature {
-  id: string;
+  id: PieceId;
   statKey: StatKey;
   // Where the icon/title/description sit — the piece's main rectangular
   // body, excluding its bump/socket geometry so text doesn't collide with it.
   contentBounds: { x0: number; y0: number; x1: number; y1: number };
   title: string;
   description: string;
-  // Shown when the piece is hovered (and on the phone cards).
+  // Shown on the phone cards.
   features: string[];
   icon: LucideIcon;
   href: string;
@@ -73,29 +74,23 @@ interface Feature {
 }
 
 interface PuzzlePiece extends Feature {
-  // Exact silhouette path, ported from the reference design (not
-  // regenerated), so bumps/corners match the source pixel-for-pixel.
-  path: string;
+  id: SatelliteId;
   shimmerDelay: string;
   // Light tint of the piece color for its connector while hovered — soft
   // enough not to shout over the planner.
   connectorGlow: string;
-  // Background-colored circle rendered behind this piece, at the joint where
-  // it overlaps the planner piece — creates the "socket ring" glow.
-  halo: { cx: number; cy: number; r: number };
   // Connector trace from this piece's joint, looping through the planner's
-  // interior and back into this same piece.
-  connectorPath: string;
+  // interior and back into this same piece. Every number carries its
+  // owner — b: this piece's body, o: its bump (or strip), h: the planner —
+  // so the trace follows each part as the layout changes (see
+  // connectorPath).
+  connector: string;
   connectorBeginDelay: string;
 }
 
-const planner: Feature & { rect: { x: number; y: number; width: number; height: number; rx: number } } = {
+const planner: Feature = {
   id: "planner",
   statKey: "planner",
-  // Plain rounded rectangle — the satellite pieces render on top of it and
-  // simply overlap its edges to create the interlock illusion, so it needs
-  // no bump/notch geometry of its own.
-  rect: { x: 264, y: 73, width: 612, height: 350, rx: 9 },
   contentBounds: { x0: 314, y0: 80, x1: 876, y1: 423 },
   title: "المخطط",
   description: "خطط لجلسات مذاكرتك وتابع تقدمك اليومي",
@@ -114,7 +109,6 @@ const pieces: PuzzlePiece[] = [
   {
     id: "competitions",
     statKey: "competitions",
-    path: `M246 73C250.971 73 255 77.029 255 82V174.205C292.471 177.016 322 208.31 322 246.5C322 284.69 292.471 315.983 255 318.794V414C255 418.971 250.971 423 246 423H9C4.029 423 0 418.971 0 414V82C0 77.029 4.029 73 9 73H246Z`,
     contentBounds: { x0: 20, y0: 80, x1: 266, y1: 423 },
     title: "المسابقات",
     description: "نافس أصدقاءك وتصدر لوحة الترتيب",
@@ -125,14 +119,12 @@ const pieces: PuzzlePiece[] = [
     gradientTo: "#d97706",
     shimmerDelay: "0s",
     connectorGlow: "#fde68a",
-    halo: { cx: 249.5, cy: 246.5, r: 82.5 },
-    connectorPath: `M112.5 88.5V193L728 191.124V308H112.5V402.5`,
+    connector: "M 112.5b 88.5b V 193h L 728h 191.124h V 308h H 112.5b V 402.5b",
     connectorBeginDelay: "0s",
   },
   {
     id: "blocker",
     statKey: "blocker",
-    path: `M1137 0C1141.97 0 1146 4.029 1146 9V189C1146 193.971 1141.97 198 1137 198H883.5V142.7C875.4 167.833 851.83 186.018 824 186.018C789.48 186.018 761.5 158.035 761.5 123.518C761.5 100.469 773.977 80.336 792.54 69.5H766V9C766 4.029 770.029 0 775 0H1137Z`,
     contentBounds: { x0: 883.5, y0: 0, x1: 1146, y1: 198 },
     title: "منع المشتتات",
     description: "احجب التطبيقات المشتتة أثناء المذاكرة",
@@ -143,14 +135,13 @@ const pieces: PuzzlePiece[] = [
     gradientTo: "#b91c1c",
     shimmerDelay: "1.5s",
     connectorGlow: "#fecaca",
-    halo: { cx: 824, cy: 123, r: 69 },
-    connectorPath: `M1100 41.5C873.6 41.5 816.33 41.5 816 41.5V110H389.5V368H731C731 339 761.6 283 816 283V132H1100`,
+    connector:
+      "M 1100b 41.5o H 816o V 110h H 389.5h V 368h H 731h C 731h 339h 761.6h 283h 816o 283h V 132o H 1100b",
     connectorBeginDelay: "2s",
   },
   {
     id: "quiz",
     statKey: "quiz",
-    path: `M1137 497C1141.97 497 1146 492.971 1146 488V308C1146 303.029 1141.97 299 1137 299H883.5V354.3C875.4 329.167 851.83 310.982 824 310.982C789.48 310.982 761.5 338.965 761.5 373.482C761.5 396.531 773.977 416.664 792.54 427.5H766V488C766 492.971 770.029 497 775 497H1137Z`,
     contentBounds: { x0: 883.5, y0: 339, x1: 1146, y1: 497 },
     title: "متقن",
     description: "قيّم مستواك بأسئلة تفاعلية",
@@ -161,8 +152,8 @@ const pieces: PuzzlePiece[] = [
     gradientTo: "#0f766e",
     shimmerDelay: "3s",
     connectorGlow: "#a7f3d0",
-    halo: { cx: 824, cy: 373, r: 69 },
-    connectorPath: `M1106.5 462.5C880.1 462.5 822.83 462.5 822.5 462.5V394H396V136H737.5C735.5 165.5 768.1 221 822.5 221V372H1106.5`,
+    connector:
+      "M 1106.5b 462.5o H 822.5o V 394h H 396h V 136h H 737.5h C 735.5h 165.5h 768.1h 221h 822.5o 221h V 372o H 1106.5b",
     connectorBeginDelay: "3s",
   },
 ];
@@ -218,6 +209,300 @@ function StatChip({ text, className = "" }: { text: string; className?: string }
   );
 }
 
+// ---- puzzle geometry ----------------------------------------------------------
+// Every shape and connector is drawn from the reference design's numbers
+// (canvas units) run through the current layout, so pieces can resize
+// without their round bumps turning into ovals and without the connectors
+// coming apart at the joints.
+//
+// A layout gives each piece a map for its body — x' = s·x + t per axis — and
+// one even scale, u, for its bump (and, on the right, the strip that runs
+// over/under the planner). The bump scales around the point where it meets
+// the body (JOINTS), so it always stays attached.
+
+interface Axis {
+  s: number;
+  t: number;
+}
+interface PieceMap {
+  x: Axis;
+  y: Axis;
+  u: number;
+}
+type Layout = Record<PieceId, PieceMap>;
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const at = (a: Axis, v: number) => a.s * v + a.t;
+const IDENTITY: Axis = { s: 1, t: 0 };
+// Scales by f around the point c.
+const scaleFrom = (c: number, f: number): Axis => ({ s: f, t: c - c * f });
+// Maps the interval [a, b] onto [a2, b2].
+const intervalMap = (a: number, b: number, a2: number, b2: number): Axis => {
+  const s = (b2 - a2) / (b - a);
+  return { s, t: a2 - a * s };
+};
+
+const JOINTS: Record<SatelliteId, { x: number; y: number }> = {
+  competitions: { x: 255, y: 246.5 },
+  blocker: { x: 883.5, y: 69.5 },
+  quiz: { x: 883.5, y: 427.5 },
+};
+
+// Each satellite's bump, and the ring of page background around it where
+// it sits in the planner's socket.
+const BUMPS: Record<SatelliteId, { cx: number; cy: number; r: number; ring: number }> = {
+  competitions: { cx: 249.5, cy: 246.5, r: 72.5, ring: 10 },
+  blocker: { cx: 824, cy: 123.5, r: 62.5, ring: 6.5 },
+  quiz: { cx: 824, cy: 373.5, r: 62.5, ring: 6.5 },
+};
+
+type Owner = "body" | "bump" | "hub";
+
+// Where a design coordinate of piece `id` lands in the given layout.
+function place(L: Layout, id: PieceId, owner: Owner, axis: "x" | "y", v: number) {
+  if (owner === "hub") return at(L.planner[axis], v);
+  if (owner === "body" || id === "planner") return at(L[id][axis], v);
+  const joint = JOINTS[id][axis];
+  return at(L[id][axis], joint) + (v - joint) * L[id].u;
+}
+
+const bodyBox = (L: Layout, id: PieceId, b: Box): Box => ({
+  x0: place(L, id, "body", "x", b.x0),
+  y0: place(L, id, "body", "y", b.y0),
+  x1: place(L, id, "body", "x", b.x1),
+  y1: place(L, id, "body", "y", b.y1),
+});
+
+function bumpOf(L: Layout, id: SatelliteId) {
+  const b = BUMPS[id];
+  const u = L[id].u;
+  return {
+    cx: place(L, id, "bump", "x", b.cx),
+    cy: place(L, id, "bump", "y", b.cy),
+    r: b.r * u,
+    socket: (b.r + b.ring) * u,
+  };
+}
+
+const RX = 9;
+const n = (v: number) => Math.round(v * 100) / 100;
+// A rounded corner ending at (x, y), turning clockwise or not.
+const corner = (x: number, y: number, clockwise = true) =>
+  `A${RX} ${RX} 0 0 ${clockwise ? 1 : 0} ${n(x)} ${n(y)}`;
+// Half the chord of a circle of radius r at distance d from its center.
+const halfChord = (r: number, d: number) => Math.sqrt(Math.max(r * r - d * d, 0));
+
+const plannerBox = (L: Layout) => bodyBox(L, "planner", { x0: 264, y0: 73, x1: 876, y1: 423 });
+
+function piecePath(L: Layout, id: SatelliteId): string {
+  const { cx, cy, r } = bumpOf(L, id);
+
+  if (id === "competitions") {
+    // Rounded rectangle with the bump on its right edge.
+    const { x0, y0, x1, y1 } = bodyBox(L, id, { x0: 0, y0: 73, x1: 255, y1: 423 });
+    const h = halfChord(r, x1 - cx);
+    return [
+      `M${n(x1 - RX)} ${n(y0)}`,
+      corner(x1, y0 + RX),
+      `V${n(cy - h)}`,
+      `A${n(r)} ${n(r)} 0 0 1 ${n(x1)} ${n(cy + h)}`,
+      `V${n(y1 - RX)}`,
+      corner(x1 - RX, y1),
+      `H${n(x0 + RX)}`,
+      corner(x0, y1 - RX),
+      `V${n(y0 + RX)}`,
+      corner(x0 + RX, y0),
+      "Z",
+    ].join(" ");
+  }
+
+  // The right column: a body, a strip running along the planner's top (or
+  // bottom) edge, and the bump in the corner between them.
+  const top = id === "blocker";
+  const { x0, y0, x1, y1 } = bodyBox(
+    L,
+    id,
+    top ? { x0: 883.5, y0: 0, x1: 1146, y1: 198 } : { x0: 883.5, y0: 299, x1: 1146, y1: 497 },
+  );
+  const stripX = place(L, id, "bump", "x", 766);
+  const stripY = place(L, id, "bump", "y", JOINTS[id].y);
+  const onBody = halfChord(r, x0 - cx);
+  const onStrip = cx - halfChord(r, stripY - cy);
+
+  if (top) {
+    return [
+      `M${n(x1 - RX)} ${n(y0)}`,
+      corner(x1, y0 + RX),
+      `V${n(y1 - RX)}`,
+      corner(x1 - RX, y1),
+      `H${n(x0)}`,
+      `V${n(cy + onBody)}`,
+      `A${n(r)} ${n(r)} 0 1 1 ${n(onStrip)} ${n(stripY)}`,
+      `H${n(stripX)}`,
+      `V${n(y0 + RX)}`,
+      corner(stripX + RX, y0),
+      "Z",
+    ].join(" ");
+  }
+  return [
+    `M${n(x1 - RX)} ${n(y1)}`,
+    corner(x1, y1 - RX, false),
+    `V${n(y0 + RX)}`,
+    corner(x1 - RX, y0, false),
+    `H${n(x0)}`,
+    `V${n(cy - onBody)}`,
+    `A${n(r)} ${n(r)} 0 1 0 ${n(onStrip)} ${n(stripY)}`,
+    `H${n(stripX)}`,
+    `V${n(y1 - RX)}`,
+    corner(stripX + RX, y1, false),
+    "Z",
+  ].join(" ");
+}
+
+// A connector spec ("M 1100b 41.5o H 816o …") drawn in the given layout.
+const OWNERS = { b: "body", o: "bump", h: "hub" } as const;
+function connectorPath(spec: string, L: Layout, id: SatelliteId) {
+  let command = "";
+  let index = 0;
+  return spec
+    .trim()
+    .split(/\s+/)
+    .map((token) => {
+      if (/^[A-Z]$/.test(token)) {
+        command = token;
+        index = 0;
+        return token;
+      }
+      const axis = command === "H" ? "x" : command === "V" ? "y" : index++ % 2 === 0 ? "x" : "y";
+      const owner = OWNERS[token.slice(-1) as keyof typeof OWNERS];
+      return n(place(L, id, owner, axis, parseFloat(token)));
+    })
+    .join(" ");
+}
+
+// ---- hover layouts ------------------------------------------------------------
+
+const REST: Layout = {
+  planner: { x: IDENTITY, y: IDENTITY, u: 1 },
+  competitions: { x: IDENTITY, y: IDENTITY, u: 1 },
+  blocker: { x: IDENTITY, y: IDENTITY, u: 1 },
+  quiz: { x: IDENTITY, y: IDENTITY, u: 1 },
+};
+
+// منع المشتتات / متقن: the right column widens leftward from the page edge,
+// and the planner and المسابقات squeeze into the width that's left. In the
+// column, the hovered piece grows from its page edge (down for منع المشتتات,
+// up for متقن) and the gap plus the other piece share the rest of the
+// height. The other piece keeps the column's width so both still meet the
+// planner, and the planner stays tucked between the two strips.
+function rightColumnHovered(hovered: "blocker" | "quiz"): Layout {
+  const column = scaleFrom(CANVAS_WIDTH, HOVER_GROWTH);
+  const left = scaleFrom(0, at(column, 883.5) / 883.5);
+  const shrunk = (CANVAS_HEIGHT - 198 * HOVER_GROWTH) / (CANVAS_HEIGHT - 198);
+  const blockerY = scaleFrom(0, hovered === "blocker" ? HOVER_GROWTH : shrunk);
+  const quizY = scaleFrom(CANVAS_HEIGHT, hovered === "quiz" ? HOVER_GROWTH : shrunk);
+  const main = intervalMap(73, 423, at(blockerY, 73), at(quizY, 423));
+  const mainU = Math.min(left.s, main.s);
+  return {
+    planner: { x: left, y: main, u: mainU },
+    competitions: { x: left, y: main, u: mainU },
+    blocker: { x: column, y: blockerY, u: hovered === "blocker" ? HOVER_GROWTH : shrunk },
+    quiz: { x: column, y: quizY, u: hovered === "quiz" ? HOVER_GROWTH : shrunk },
+  };
+}
+
+// المسابقات: grows rightward and evenly up and down from its middle; the
+// rest of the puzzle shrinks as one, kept against the page's right edge.
+function competitionsHovered(): Layout {
+  const plannerLeft = 255 * HOVER_GROWTH + (264 - 255);
+  const k = (CANVAS_WIDTH - plannerLeft) / (CANVAS_WIDTH - 264);
+  const others: PieceMap = {
+    x: scaleFrom(CANVAS_WIDTH, k),
+    y: scaleFrom(CANVAS_HEIGHT / 2, k),
+    u: k,
+  };
+  return {
+    competitions: { x: scaleFrom(0, HOVER_GROWTH), y: scaleFrom(248, HOVER_GROWTH), u: HOVER_GROWTH },
+    planner: others,
+    blocker: others,
+    quiz: others,
+  };
+}
+
+// المخطط: grows from its middle in every direction and pushes the others
+// out toward the edges. They only get narrower — المسابقات against the left
+// edge, منع المشتتات and متقن against the right — and keep their height;
+// their bumps shrink with the width so they stay round. منع المشتتات and
+// متقن also slide up/down to stay tucked against the planner's top and
+// bottom (poking slightly past the puzzle's edges).
+function plannerHovered(): Layout {
+  const x = scaleFrom(570, PLANNER_HOVER_GROWTH);
+  const y = scaleFrom(248, PLANNER_HOVER_GROWTH);
+  // The gaps between the planner and its neighbors stay as designed.
+  const competitionsRight = at(x, 264) - (264 - 255);
+  const columnLeft = at(x, 876) + (883.5 - 876);
+  const kc = competitionsRight / 255;
+  const kr = (CANVAS_WIDTH - columnLeft) / (CANVAS_WIDTH - 883.5);
+  const blockerShift = at(y, 73) - 73;
+  const quizShift = at(y, 423) - 423;
+  return {
+    planner: { x, y, u: PLANNER_HOVER_GROWTH },
+    competitions: { x: scaleFrom(0, kc), y: IDENTITY, u: kc },
+    blocker: { x: scaleFrom(CANVAS_WIDTH, kr), y: { s: 1, t: blockerShift }, u: kr },
+    quiz: { x: scaleFrom(CANVAS_WIDTH, kr), y: { s: 1, t: quizShift }, u: kr },
+  };
+}
+
+const LAYOUTS: Record<PieceId | "rest", Layout> = {
+  rest: REST,
+  planner: plannerHovered(),
+  competitions: competitionsHovered(),
+  blocker: rightColumnHovered("blocker"),
+  quiz: rightColumnHovered("quiz"),
+};
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const mixAxis = (a: Axis, b: Axis, t: number): Axis => ({ s: mix(a.s, b.s, t), t: mix(a.t, b.t, t) });
+function mixLayouts(a: Layout, b: Layout, t: number): Layout {
+  const out = {} as Layout;
+  for (const id of Object.keys(b) as PieceId[]) {
+    out[id] = { x: mixAxis(a[id].x, b[id].x, t), y: mixAxis(a[id].y, b[id].y, t), u: mix(a[id].u, b[id].u, t) };
+  }
+  return out;
+}
+
+// Glides from wherever the puzzle is now to `target`, frame by frame —
+// every shape and connector is redrawn from the in-between layout, so they
+// all move together.
+function useAnimatedLayout(target: Layout): Layout {
+  const [layout, setLayout] = useState(target);
+  const shown = useRef(target);
+
+  useEffect(() => {
+    const from = shown.current;
+    if (from === target) return;
+    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame = 0;
+    const step = (now: number) => {
+      const t = instant ? 1 : Math.min(1, (now - start) / LAYOUT_MS);
+      const next = t === 1 ? target : mixLayouts(from, target, easeOut(t));
+      shown.current = next;
+      setLayout(next);
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+
+  return layout;
+}
+
 // ---- desktop puzzle ---------------------------------------------------------
 
 function PieceGradients() {
@@ -240,55 +525,46 @@ function PieceGradients() {
   );
 }
 
-const scaleTransform = (scale: number) => (scale === 1 ? "none" : `scale(${scale})`);
-
-const boundsCenter = ({ x0, y0, x1, y1 }: Feature["contentBounds"]) => ({
-  cx: (x0 + x1) / 2,
-  cy: (y0 + y1) / 2,
-});
-
 function PieceContent({
   piece,
   stat,
   isHovered,
-  isDimmed,
+  box,
   scale,
-  onHoverChange,
+  onFocusChange,
 }: {
   piece: Feature;
   stat: string | null;
   isHovered: boolean;
-  isDimmed: boolean;
+  box: Box;
   scale: number;
-  onHoverChange: (hovering: boolean) => void;
+  onFocusChange: (focused: boolean) => void;
 }) {
-  const { x0, y0, x1, y1 } = piece.contentBounds;
   const Icon = piece.icon;
 
   return (
+    // The mouse goes through to the shape underneath (it handles hover and
+    // clicks), so a piece's text never steals the hover from a grown piece.
+    // The link is still there for the keyboard.
     <Link
       href={piece.href}
       aria-label={`${piece.title}: ${piece.description}`}
-      onMouseEnter={() => onHoverChange(true)}
-      onMouseLeave={() => onHoverChange(false)}
-      onFocus={() => onHoverChange(true)}
-      onBlur={() => onHoverChange(false)}
-      className={`absolute rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/80 ${
-        isHovered ? "z-10" : ""
-      }`}
+      onFocus={() => onFocusChange(true)}
+      onBlur={() => onFocusChange(false)}
+      className="pointer-events-none absolute rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       style={{
-        left: `${(x0 / CANVAS_WIDTH) * 100}%`,
-        top: `${(y0 / CANVAS_HEIGHT) * 100}%`,
-        width: `${((x1 - x0) / CANVAS_WIDTH) * 100}%`,
-        height: `${((y1 - y0) / CANVAS_HEIGHT) * 100}%`,
-        // Same scale and center as the shape under it, so text and shape
-        // grow and shrink together.
-        transform: scaleTransform(scale),
-        opacity: isDimmed ? 0.8 : 1,
-        transition: `${HOVER_TRANSITION}, opacity 300ms ease`,
+        left: `${(box.x0 / CANVAS_WIDTH) * 100}%`,
+        top: `${(box.y0 / CANVAS_HEIGHT) * 100}%`,
+        width: `${((box.x1 - box.x0) / CANVAS_WIDTH) * 100}%`,
+        height: `${((box.y1 - box.y0) / CANVAS_HEIGHT) * 100}%`,
+        // Above every shape; the hovered piece's text above the rest.
+        zIndex: isHovered ? 6 : 5,
       }}
     >
-      <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-white xl:gap-2.5 xl:px-6">
+      <div
+        className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-white xl:gap-2.5 xl:px-6"
+        style={{ transform: `scale(${scale})` }}
+      >
         <div className="flex items-center gap-2.5">
           <h3 className="whitespace-nowrap text-lg font-bold leading-tight xl:text-2xl">
             {piece.title}
@@ -302,7 +578,7 @@ function PieceContent({
           </span>
         </div>
 
-        {/* The student's own number; stays put on hover. */}
+        {/* The student's own number. */}
         {stat && <StatChip text={stat} />}
       </div>
     </Link>
@@ -311,50 +587,75 @@ function PieceContent({
 
 function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
   const router = useRouter();
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<PieceId | null>(null);
+  const layout = useAnimatedLayout(LAYOUTS[hoveredId ?? "rest"]);
 
-  const hover = (id: string) => (hovering: boolean) =>
+  const hover = (id: PieceId) => (hovering: boolean) =>
     setHoveredId((current) => (hovering ? id : current === id ? null : current));
 
-  const plannerHovered = hoveredId === planner.id;
-  const isDimmed = (id: string) => hoveredId !== null && hoveredId !== id;
-  // Hovered piece grows, the rest shrink back; nothing hovered: all at rest.
-  const scaleOf = (id: string) =>
-    hoveredId === null ? 1 : hoveredId === id ? HOVER_SCALE : SHRINK_SCALE;
-
-  // SVG side of a piece: scales around its content center (in canvas
-  // units), fades when another piece is in the spotlight, clicks through.
-  const pieceGroupProps = (piece: Feature) => {
-    const { cx, cy } = boundsCenter(piece.contentBounds);
-    return {
-      onMouseEnter: () => hover(piece.id)(true),
-      onMouseLeave: () => hover(piece.id)(false),
-      onClick: () => router.push(piece.href),
-      className: "cursor-pointer",
-      style: {
-        transformBox: "view-box" as const,
-        transformOrigin: `${cx}px ${cy}px`,
-        transform: scaleTransform(scaleOf(piece.id)),
-        transition: HOVER_TRANSITION,
-      },
-    };
-  };
+  const isPlannerHovered = hoveredId === planner.id;
+  const plannerRect = plannerBox(layout);
+  const paths = Object.fromEntries(
+    pieces.map((piece) => [piece.id, piecePath(layout, piece.id)]),
+  ) as Record<SatelliteId, string>;
+  const contentBox = (piece: Feature) => bodyBox(layout, piece.id, piece.contentBounds);
 
   const shadow = (piece: Feature) =>
     hoveredId === piece.id
       ? `drop-shadow(0 18px 32px ${piece.gradientTo}88)`
       : `drop-shadow(0 8px 20px ${piece.gradientTo}55)`;
 
+  const shine = (box: Box, delay: string) => (
+    <rect
+      x={box.x0 - 260}
+      y={box.y0 - 60}
+      width={140}
+      height={box.y1 - box.y0 + 120}
+      fill="url(#shine-gradient)"
+      style={{ animation: "magic-shine 5s ease-in-out infinite", animationDelay: delay }}
+    />
+  );
+
+  // Each piece gets its own full-canvas SVG layer so the hovered one can be
+  // raised with z-index. Layers ignore the pointer; only the shapes take it.
+  const layer = (id: string, zIndex: number, children: React.ReactNode) => (
+    <svg
+      key={id}
+      viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
+      preserveAspectRatio="none"
+      overflow="visible"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      style={{ zIndex }}
+      aria-hidden
+    >
+      {children}
+    </svg>
+  );
+
+  // Planner first, satellites over it (they overlap its edges to interlock);
+  // a hovered satellite above all of them. The planner stays underneath
+  // even when hovered, so its neighbors' bumps keep showing in its sockets.
+  const zOf = (id: PieceId, base: number) => (hoveredId === id && id !== planner.id ? 3 : base);
+
+  const shapeProps = (piece: Feature) => ({
+    onMouseEnter: () => hover(piece.id)(true),
+    onMouseLeave: () => hover(piece.id)(false),
+    onClick: () => router.push(piece.href),
+    className: "pointer-events-auto cursor-pointer",
+  });
+
+  // The mask reaches well past the canvas — a grown piece pokes out of it.
+  const maskArea = {
+    x: -CANVAS_WIDTH,
+    y: -CANVAS_HEIGHT,
+    width: CANVAS_WIDTH * 3,
+    height: CANVAS_HEIGHT * 3,
+  };
+
   return (
     <div className="relative w-full" style={{ aspectRatio: `${CANVAS_WIDTH} / ${CANVAS_HEIGHT}` }}>
-      <svg
-        viewBox={`0 0 ${CANVAS_WIDTH} ${CANVAS_HEIGHT}`}
-        preserveAspectRatio="none"
-        // Grown pieces at the canvas edge would otherwise be clipped.
-        overflow="visible"
-        className="absolute inset-0 h-full w-full"
-        aria-hidden
-      >
+      {/* Shared gradients, clip shapes and the planner's sockets. */}
+      <svg className="absolute h-0 w-0" aria-hidden>
         <defs>
           <PieceGradients />
           <linearGradient id="shine-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -363,91 +664,88 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
             <stop offset="100%" stopColor="white" stopOpacity="0" />
           </linearGradient>
           <clipPath id="clip-planner">
-            <rect {...planner.rect} />
+            <rect
+              x={plannerRect.x0}
+              y={plannerRect.y0}
+              width={plannerRect.x1 - plannerRect.x0}
+              height={plannerRect.y1 - plannerRect.y0}
+              rx={RX}
+            />
           </clipPath>
           {pieces.map((piece) => (
             <clipPath key={piece.id} id={`clip-${piece.id}`}>
-              <path d={piece.path} />
+              <path d={paths[piece.id]} />
             </clipPath>
           ))}
+          {/* Round holes in the planner around each bump, so the ring
+              between bump and socket is the real page background (a
+              painted ring never quite matched its gradient). */}
+          <mask id="planner-sockets" maskUnits="userSpaceOnUse" {...maskArea}>
+            <rect {...maskArea} fill="white" />
+            {pieces.map((piece) => {
+              const bump = bumpOf(layout, piece.id);
+              return <circle key={piece.id} cx={bump.cx} cy={bump.cy} r={bump.socket} fill="black" />;
+            })}
+          </mask>
         </defs>
+      </svg>
 
-        {/* planner — plain rectangle, the satellite pieces overlap it */}
-        <g {...pieceGroupProps(planner)}>
-          <g
-            style={{
-              filter: `${shadow(planner)}${isDimmed(planner.id) ? ` ${DIM_FILTER}` : ""}`,
-
-              transition: "filter 300ms",
-            }}
-          >
-            <rect {...planner.rect} fill="url(#grad-planner)" />
-            <g clipPath="url(#clip-planner)">
+      {/* planner — plain rectangle, the satellite pieces overlap it */}
+      {layer(
+        planner.id,
+        zOf(planner.id, 1),
+        <g {...shapeProps(planner)}>
+          <g mask="url(#planner-sockets)">
+            <g style={{ filter: shadow(planner), transition: "filter 300ms" }}>
               <rect
-                x={planner.contentBounds.x0 - 260}
-                y={planner.contentBounds.y0 - 60}
-                width={140}
-                height={planner.contentBounds.y1 - planner.contentBounds.y0 + 120}
-                fill="url(#shine-gradient)"
-                style={{ animation: "magic-shine 5s ease-in-out infinite" }}
+                x={plannerRect.x0}
+                y={plannerRect.y0}
+                width={plannerRect.x1 - plannerRect.x0}
+                height={plannerRect.y1 - plannerRect.y0}
+                rx={RX}
+                fill="url(#grad-planner)"
               />
+              <g clipPath="url(#clip-planner)">{shine(contentBox(planner), "0s")}</g>
             </g>
           </g>
-        </g>
+        </g>,
+      )}
 
-        {pieces.map((piece) => {
+      {pieces.map((piece) =>
+        layer(
+          piece.id,
+          zOf(piece.id, 2),
+          <g {...shapeProps(piece)}>
+            <g style={{ filter: shadow(piece), transition: "filter 300ms" }}>
+              <path d={paths[piece.id]} fill={`url(#grad-${piece.id})`} />
+              <g clipPath={`url(#clip-${piece.id})`}>
+                {shine(contentBox(piece), piece.shimmerDelay)}
+              </g>
+            </g>
+          </g>,
+        ),
+      )}
+
+      {/* Connectors over every piece, redrawn with the layout. */}
+      {layer(
+        "connectors",
+        4,
+        pieces.map((piece) => {
           const isHovered = piece.id === hoveredId;
           // Hovering the planner (the hub) lights every connector.
-          const isLit = isHovered || plannerHovered;
+          const isLit = isHovered || isPlannerHovered;
           const pulseCount = isLit ? PULSES_PER_CONNECTOR_HOVER : PULSES_PER_CONNECTOR;
           const pulseDuration = isLit ? PULSE_DURATION_SECONDS_HOVER : PULSE_DURATION_SECONDS;
 
           return (
             <g key={piece.id}>
-              <g {...pieceGroupProps(piece)}>
-                {/* halo behind the bump, creating the socket-ring glow —
-                    fill tracks the theme background so it blends in on the
-                    page background instead of always being white. It moves
-                    with the piece but never fades, so the ring stays. */}
-                <circle
-                  cx={piece.halo.cx}
-                  cy={piece.halo.cy}
-                  r={piece.halo.r}
-                  className="fill-[var(--background)]"
-                />
-
-                <g
-                  style={{
-                    filter: `${shadow(piece)}${isDimmed(piece.id) ? ` ${DIM_FILTER}` : ""}`,
-
-                    transition: "filter 300ms",
-                  }}
-                >
-                  <path d={piece.path} fill={`url(#grad-${piece.id})`} />
-
-                  <g clipPath={`url(#clip-${piece.id})`}>
-                    <rect
-                      x={piece.contentBounds.x0 - 260}
-                      y={piece.contentBounds.y0 - 60}
-                      width={140}
-                      height={piece.contentBounds.y1 - piece.contentBounds.y0 + 120}
-                      fill="url(#shine-gradient)"
-                      style={{
-                        animation: "magic-shine 5s ease-in-out infinite",
-                        animationDelay: piece.shimmerDelay,
-                      }}
-                    />
-                  </g>
-                </g>
-              </g>
-
               {/* connector trace looping from this piece through the
                   planner's interior and back into this piece, with glowing
                   pulses traveling along it. Hovering this piece lights its
-                  own connector in the piece's color; the others fade. */}
+                  own connector in a light tint of its color. */}
               <path
                 id={`connector-${piece.id}`}
-                d={piece.connectorPath}
+                d={connectorPath(piece.connector, layout, piece.id)}
                 fill="none"
                 stroke={isHovered ? piece.connectorGlow : "#FDE68A"}
                 strokeOpacity={isHovered ? 0.5 : isLit ? 0.6 : hoveredId ? 0.12 : 0.3}
@@ -484,8 +782,8 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
               )}
             </g>
           );
-        })}
-      </svg>
+        }),
+      )}
 
       {allFeatures.map((piece) => (
         <PieceContent
@@ -493,9 +791,9 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
           piece={piece}
           stat={statText(piece.statKey, stats)}
           isHovered={hoveredId === piece.id}
-          isDimmed={isDimmed(piece.id)}
-          scale={scaleOf(piece.id)}
-          onHoverChange={hover(piece.id)}
+          box={contentBox(piece)}
+          scale={layout[piece.id].u}
+          onFocusChange={hover(piece.id)}
         />
       ))}
     </div>

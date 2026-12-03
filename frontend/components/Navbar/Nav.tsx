@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, CalendarCheck, House, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarCheck, House, ShieldOff, Trophy, type LucideIcon } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import UserAvatar from "@/components/ui/UserAvatar";
 import { shortName } from "@/app/lib/user";
@@ -54,6 +54,26 @@ const navLinks: {
     tone: {
       hover: "hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:border-emerald-400/30 dark:hover:bg-emerald-400/10 dark:hover:text-emerald-300",
       active: "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:border-emerald-400/40 dark:bg-emerald-400/15 dark:text-emerald-300",
+    },
+  },
+  {
+    label: "منع المشتتات",
+    href: "/focus",
+    icon: ShieldOff,
+    isActive: (p) => p.startsWith("/focus"),
+    tone: {
+      hover: "hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-700 dark:hover:border-red-400/30 dark:hover:bg-red-400/10 dark:hover:text-red-300",
+      active: "border-red-500/40 bg-red-500/15 text-red-700 dark:border-red-400/40 dark:bg-red-400/15 dark:text-red-300",
+    },
+  },
+  {
+    label: "المسابقات والتحديات",
+    href: "/competitions",
+    icon: Trophy,
+    isActive: (p) => p.startsWith("/competitions"),
+    tone: {
+      hover: "hover:border-amber-500/30 hover:bg-amber-500/10 hover:text-amber-700 dark:hover:border-amber-400/30 dark:hover:bg-amber-400/10 dark:hover:text-amber-300",
+      active: "border-amber-500/40 bg-amber-500/15 text-amber-700 dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300",
     },
   },
 ];
@@ -130,12 +150,12 @@ const Nav = () => {
                   aria-label={link.label}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 rounded-xl border border-transparent px-2.5 py-1.5 text-base font-bold transition-colors duration-200 sm:px-3.5",
+                    "flex items-center gap-2 whitespace-nowrap rounded-xl border border-transparent px-2.5 py-1.5 text-base font-bold transition-colors duration-200 lg:px-3",
                     active ? link.tone.active : cn("text-zinc-700 dark:text-zinc-300", link.tone.hover),
                   )}
                 >
                   <Icon size={18} className="shrink-0" />
-                  <span className="hidden sm:inline">{link.label}</span>
+                  <span className="hidden lg:inline">{link.label}</span>
                 </Link>
               );
             })}
@@ -144,11 +164,11 @@ const Nav = () => {
               their trial work. */}
           {!user || isGuest ? (
             <>
-              <Link href="/sign-in" className="outline_btn">
+              <Link href="/sign-in" className="outline_btn whitespace-nowrap">
                 تسجيل الدخول
               </Link>
 
-              <Link href="/sign-up" className="black_btn">
+              <Link href="/sign-up" className="black_btn whitespace-nowrap">
                 إنشاء حساب
               </Link>
             </>

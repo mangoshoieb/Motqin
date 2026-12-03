@@ -359,6 +359,11 @@ export const ExecutionTaskRow = ({
             {task.kind === "revision" && task.repetitionNumber != null
               ? ` · التكرار #${task.repetitionNumber}`
               : ""}
+            {task.countsInPerformance === false && (
+              <span className="ms-2 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+                لا يُحسب في الأداء
+              </span>
+            )}
           </p>
         </div>
 

@@ -194,7 +194,7 @@ export const summarizeColumn = (column: TrackingColumn, rows: TrackingRow[]): Co
       const counts = new Map<string, number>();
       filled.forEach((v) => counts.set(String(v), (counts.get(String(v)) ?? 0) + 1));
       const [top, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-      return { primary: top, secondary: `${formatNumber(count)} طالب` };
+      return { primary: top, secondary: `${formatNumber(count)} متعلم` };
     }
     default:
       return { primary: `مملوء ${formatNumber(filled.length)} / ${formatNumber(rows.length)}` };

@@ -206,19 +206,31 @@ export default function SignupDetailsForm({
         }}
       />
 
-      <div className={cn("grid gap-4", inEgypt && "sm:grid-cols-2")}>
-        <CountrySelect
-          value={country}
-          disabled={!!lockedCountry}
-          hint={lockedCountry ? "حسب رمز الدولة في رقم هاتفك" : undefined}
-          onChange={(next) => {
-            setCountry(next);
-            if (next !== EGYPT) setRegion(null);
-            setRegionOpen(next === EGYPT && region === null);
-            clear("Country", "Region");
-          }}
-          error={errors.Country}
-        />
+      {/* Phone sign-up: the country comes from the number's code and isn't
+          shown; only Egypt's governorate is asked. */}
+      {lockedCountry && errors.Country && (
+        <p className="text-sm text-red-500 dark:text-red-400">{errors.Country}</p>
+      )}
+      <div
+        className={cn(
+          "grid gap-4",
+          inEgypt && !lockedCountry && "sm:grid-cols-2",
+          // Nothing to show (number from outside Egypt): no empty gap.
+          lockedCountry && !inEgypt && "hidden",
+        )}
+      >
+        {!lockedCountry && (
+          <CountrySelect
+            value={country}
+            onChange={(next) => {
+              setCountry(next);
+              if (next !== EGYPT) setRegion(null);
+              setRegionOpen(next === EGYPT && region === null);
+              clear("Country", "Region");
+            }}
+            error={errors.Country}
+          />
+        )}
         {inEgypt && (
           <RegionSelect
             value={region}

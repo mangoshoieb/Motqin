@@ -64,7 +64,7 @@ export function TableCard({ table }: { table: TrackingTableSummary }) {
         </div>
         <div className="mt-5 flex gap-2">
           <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold", color.soft, color.text)}>
-            <Users size={14} /> {formatNumber(table.rows)} طالب
+            <Users size={14} /> {formatNumber(table.rows)} متعلم
           </span>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-1 text-xs font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
             <Columns3 size={14} /> {formatNumber(table.columns)} عمود

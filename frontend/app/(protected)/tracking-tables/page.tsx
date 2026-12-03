@@ -86,7 +86,7 @@ export default function TrackingTablesPage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">جداول المتابعة</h1>
           <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-            تابع حضور طلابك وواجباتهم ودرجاتهم، وأرسل التقارير لأولياء الأمور.
+            تابع حضور متعلميك وواجباتهم ودرجاتهم، وأرسل التقارير لأولياء الأمور.
           </p>
         </div>
         <div className="flex gap-2">{actions}</div>
@@ -136,7 +136,7 @@ export default function TrackingTablesPage() {
             </h2>
             <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-500">
               {isTeacher
-                ? "أنشئ جدولًا لكل مجموعة، أو استورد كشف الطلاب الذي عندك في Excel."
+                ? "أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين الذي عندك في Excel."
                 : "حين يشارك المعلم جداوله معك تظهر هنا."}
             </p>
             {(canCreate || canImport) && <div className="mt-6 flex flex-wrap justify-center gap-2">{actions}</div>}

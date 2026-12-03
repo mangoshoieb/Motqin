@@ -234,10 +234,10 @@ export function Grid(props: GridProps) {
               <tr>
                 <td colSpan={fields.length + 2} className="px-6 py-12 text-center text-sm text-zinc-500">
                   {props.filtered
-                    ? "لا يوجد طلاب يطابقون البحث أو التصفية."
+                    ? "لا يوجد متعلمون يطابقون البحث أو التصفية."
                     : can.addRows
-                      ? "لا يوجد طلاب بعد. أضف أول طالب من الصف بالأسفل."
-                      : "لا يوجد طلاب بعد."}
+                      ? "لا يوجد متعلمون بعد. أضف أول متعلم من الصف بالأسفل."
+                      : "لا يوجد متعلمون بعد."}
                 </td>
               </tr>
             )}
@@ -409,7 +409,7 @@ function RowMenu({
     );
   }
   if (can.deleteRows) {
-    items.push({ label: "حذف الطالب", Icon: Trash2, danger: true, separatorBefore: items.length > 0, onSelect: () => onDeleteRow(row) });
+    items.push({ label: "حذف المتعلم", Icon: Trash2, danger: true, separatorBefore: items.length > 0, onSelect: () => onDeleteRow(row) });
   }
   if (items.length === 0) return null;
 
@@ -419,7 +419,7 @@ function RowMenu({
       trigger={
         <button
           type="button"
-          aria-label="خيارات الطالب"
+          aria-label="خيارات المتعلم"
           className="shrink-0 rounded-md p-1 text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-700 focus:opacity-100 group-hover/row:opacity-100 data-[popup-open]:opacity-100 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
         >
           <MoreHorizontal size={16} />
@@ -486,7 +486,7 @@ function AddStudentRow({
             onClick={() => setOpen(true)}
             className="sticky start-0 flex h-11 items-center gap-2 px-4 text-sm font-semibold text-zinc-500 transition hover:text-blue-600 dark:hover:text-blue-300"
           >
-            <Plus size={16} /> إضافة طالب
+            <Plus size={16} /> إضافة متعلم
           </button>
         </td>
       </tr>
@@ -515,7 +515,7 @@ function AddStudentRow({
               dir={field.id === "name" ? "auto" : "ltr"}
               inputMode={field.id === "name" ? undefined : "tel"}
               maxLength={field.id === "name" ? TRACKING_LIMITS.STUDENT_NAME : 20}
-              placeholder={field.id === "name" ? "اسم الطالب ثم Enter" : "01xxxxxxxxx"}
+              placeholder={field.id === "name" ? "اسم المتعلم ثم Enter" : "01xxxxxxxxx"}
               value={draft[field.id]}
               onChange={(e) => setDraft((prev) => ({ ...prev, [field.id]: e.target.value }))}
               onKeyDown={onKeyDown}
@@ -569,7 +569,7 @@ function SummaryRow({
           let secondary: string | undefined;
           if (index === 0) {
             primary = partial ? "ملخص الصفحة" : "الملخص";
-            secondary = `${formatNumber(rows.length)} طالب`;
+            secondary = `${formatNumber(rows.length)} متعلم`;
           } else if (field.kind === "column") {
             const summary = summarizeColumn(field.column, rows);
             primary = summary?.primary ?? "";

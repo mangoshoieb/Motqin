@@ -68,6 +68,7 @@ export const studyPlanToExecutionTask = (item: StudyPlanItem): ExecutionTask => 
   notes: (item.userNotes ?? []).join("\n") || (item.systemNotes ?? []).join("\n"),
   noteList: item.userNotes ?? [],
   systemNotes: item.systemNotes ?? [],
+  countsInPerformance: item.countsInPerformance ?? true,
 });
 
 const sessionStatus = (status: number): ExecutionSession["status"] => {

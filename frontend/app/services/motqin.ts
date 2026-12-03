@@ -52,6 +52,9 @@ export interface CreateStudyPlanPayload {
   priority?: number;
   status?: number;
   userNotes?: string[];
+  // false: the task (and its sessions) is left out of performance and the
+  // weekly leaderboard. Left out or null = counts (create) / unchanged (PUT).
+  countsInPerformance?: boolean | null;
 }
 
 export interface CreatedStudyPlan extends CreateStudyPlanPayload {
@@ -166,6 +169,7 @@ export interface ToBePlannedPlanPayload {
   durationInMinutes: number;
   goalCategoryId: number | null;
   importance?: string;
+  countsInPerformance?: boolean;
 }
 
 export interface StudyPlanItem extends CreateStudyPlanPayload {

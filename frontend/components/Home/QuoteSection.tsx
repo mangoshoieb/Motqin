@@ -35,18 +35,17 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
 
   return (
     <div dir="rtl" className="mx-auto mb-6 w-full max-w-sm">
-      <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs font-bold">
-        <span className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3.5 py-1 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
+      {/* One centered pill: the day and how far through the year. */}
+      <div className="flex justify-center">
+        <span className="flex items-center gap-2 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
           <CalendarDays size={14} />
           اليوم {day.dayNumber} من العام الدراسي
-        </span>
-        <span className="text-zinc-500 dark:text-zinc-400">
-          {day.daysRemaining === 0
-            ? "آخر يوم في العام الدراسي"
-            : `باقي ${daysLabel(day.daysRemaining)}`}
+          <span aria-hidden className="h-3 w-px bg-blue-200 dark:bg-blue-800" />
+          <span className="tabular-nums">{Math.round(percent)}%</span>
         </span>
       </div>
 
+      {/* 80% of the column's width, centered under the pill. */}
       <div
         role="progressbar"
         aria-label="التقدم في العام الدراسي"
@@ -54,7 +53,7 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
         aria-valuemax={total}
         aria-valuenow={day.dayNumber}
         aria-valuetext={`مضى ${daysLabel(day.dayNumber)} من ${daysLabel(total)}`}
-        className="relative mt-3 h-2 rounded-full bg-zinc-100 dark:bg-zinc-800"
+        className="relative mx-auto mt-3 h-2 w-4/5 rounded-full bg-zinc-100 dark:bg-zinc-800"
       >
         {/* Fills from the right (start of the year in RTL). */}
         <div
@@ -70,11 +69,7 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
         />
       </div>
 
-      <div className="relative mt-1.5 flex justify-between text-[10px] text-zinc-400">
-        <span>مضى {daysLabel(day.dayNumber)}</span>
-        <span className="absolute left-1/2 -translate-x-1/2">منتصف العام</span>
-        <span>{Math.round(percent)}%</span>
-      </div>
+      <p className="mt-1.5 text-center text-[10px] text-zinc-400">منتصف العام</p>
     </div>
   );
 }

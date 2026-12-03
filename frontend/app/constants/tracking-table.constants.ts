@@ -75,9 +75,9 @@ export const MAX_ASSISTANTS = 10;
 export const ASSISTANT_PERMISSIONS_FALLBACK: AssistantPermissionItem[] = [
   { value: 1, key: "CreateTables", nameAr: "إنشاء جداول", nameEn: "Create tables" },
   { value: 2, key: "EditTables", nameAr: "تعديل الجداول والأعمدة", nameEn: "Edit tables and columns" },
-  { value: 4, key: "AddRows", nameAr: "إضافة طلاب", nameEn: "Add students" },
-  { value: 8, key: "EditRows", nameAr: "تعديل بيانات الطلاب", nameEn: "Edit students" },
-  { value: 16, key: "DeleteRows", nameAr: "حذف الطلاب", nameEn: "Delete students" },
+  { value: 4, key: "AddRows", nameAr: "إضافة متعلمين", nameEn: "Add students" },
+  { value: 8, key: "EditRows", nameAr: "تعديل بيانات المتعلمين", nameEn: "Edit students" },
+  { value: 16, key: "DeleteRows", nameAr: "حذف المتعلمين", nameEn: "Delete students" },
   { value: 32, key: "DeleteTables", nameAr: "حذف الجداول", nameEn: "Delete tables" },
   { value: 64, key: "Import", nameAr: "استيراد من Excel", nameEn: "Import from Excel" },
   { value: 128, key: "Export", nameAr: "تصدير إلى Excel", nameEn: "Export to Excel" },
@@ -100,8 +100,8 @@ export const COLUMN_TYPES: Record<
 export const COLUMN_TYPE_ORDER: ColumnType[] = ["Exam", "Number", "YesNo", "Choice", "Date", "Text"];
 
 export const CORE_FIELD_LABELS: Record<CoreField, string> = {
-  name: "اسم الطالب",
-  studentPhone: "رقم الطالب",
+  name: "اسم المتعلم",
+  studentPhone: "رقم المتعلم",
   parentPhone: "رقم ولي الأمر",
 };
 
@@ -243,7 +243,7 @@ export const CHOICE_CHIP_COLORS = [
 // Where a template blank can take its text from (besides a column id or
 // "text:..." fixed text).
 export const REPORT_BLANK_SOURCES = [
-  { value: "studentName", label: "اسم الطالب" },
+  { value: "studentName", label: "اسم المتعلم" },
   { value: "groupName", label: "اسم المجموعة" },
   { value: "teacherName", label: "اسم المعلم" },
 ];

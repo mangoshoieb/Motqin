@@ -89,7 +89,7 @@ export function ReportDialog({
     allow.mutate(preview.batchId, { onSuccess: () => setSentBatch(preview.batchId), onError: fail });
   };
 
-  const recipients = rowIds ? `${formatNumber(rowIds.length)} طالب محدد` : "كل طلاب الجدول";
+  const recipients = rowIds ? `${formatNumber(rowIds.length)} متعلم محدد` : "كل متعلمي الجدول";
 
   // --- Step 3: sending ---
   if (sentBatch) {
@@ -172,7 +172,7 @@ export function ReportDialog({
         {preview.skippedRows.length > 0 && (
           <details className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
             <summary className="flex cursor-pointer items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
-              <AlertTriangle size={16} /> {formatNumber(preview.skippedRows.length)} طالب لن تصلهم رسالة
+              <AlertTriangle size={16} /> {formatNumber(preview.skippedRows.length)} متعلم لن تصلهم رسالة
             </summary>
             <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm text-amber-900 dark:text-amber-200">
               {preview.skippedRows.map((s) => (

@@ -63,7 +63,7 @@ export function OverallCard({
               المتوسط من {pct(overall.averageFrom)} إلى {pct(overall.averageTo)}
             </p>
           )}
-          <p>{formatNumber(overall.counted)} طالب</p>
+          <p>{formatNumber(overall.counted)} متعلم</p>
         </div>
       </div>
       <StandingBar

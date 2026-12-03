@@ -138,7 +138,7 @@ export const useAddRow = (groupId: string) => {
   return useMutation({
     mutationFn: (body: SaveRowBody) => api.addRow(groupId, body),
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر إضافة الطالب", error),
+    onError: (error) => toastApiError("تعذر إضافة المتعلم", error),
   });
 };
 
@@ -180,7 +180,7 @@ export const useDeleteRows = (groupId: string) => {
   return useMutation({
     mutationFn: (rowIds: number[]) => Promise.all(rowIds.map((id) => api.deleteRow(groupId, id))),
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر حذف الطالب", error),
+    onError: (error) => toastApiError("تعذر حذف المتعلم", error),
   });
 };
 
@@ -189,7 +189,7 @@ export const useRestoreRows = (groupId: string) => {
   return useMutation({
     mutationFn: (rowIds: number[]) => Promise.all(rowIds.map((id) => api.restoreRow(groupId, id))),
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر استرجاع الطالب", error),
+    onError: (error) => toastApiError("تعذر استرجاع المتعلم", error),
   });
 };
 

@@ -198,7 +198,7 @@ function InlineEditor({
 
   const parse = (): { value: CellValue } | { error: string } => {
     const text = draft.trim();
-    if (text === "") return required ? { error: "اسم الطالب مطلوب" } : { value: null };
+    if (text === "") return required ? { error: "اسم المتعلم مطلوب" } : { value: null };
     if (type === "Number" || type === "Exam") {
       const n = Number(normalizeDigits(text));
       if (!Number.isFinite(n)) return { error: "اكتب رقمًا" };

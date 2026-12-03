@@ -116,7 +116,7 @@ const SignIn = () => {
             width={320}
             height={80}
             priority
-            className="-mb-20"
+            className="relative z-10 -mb-20"
           />
 
           <div className="relative w-full max-w-3xl h-[580px]">

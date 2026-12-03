@@ -63,7 +63,7 @@ export function GroupDiscountsEditor({
     <div className="rounded-2xl border border-violet-200 bg-violet-50/50 p-4 dark:border-violet-900/50 dark:bg-violet-950/20">
       <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">اشتراكك على كيفك</p>
       <p className="mt-0.5 text-xs text-zinc-500">
-        المميزات الرئيسية التي يستطيع الطالب حذفها وكم تخصم من السعر. لا شيء = تُباع الباقة كاملة. يصل التعديل للمشترين الجدد فقط.
+        المميزات الرئيسية التي يستطيع المتعلم حذفها وكم تخصم من السعر. لا شيء = تُباع الباقة كاملة. يصل التعديل للمشترين الجدد فقط.
       </p>
       {groups.length < 2 ? (
         <p className="mt-3 text-xs text-zinc-500">باقات هذه الفئة تُباع كاملة.</p>

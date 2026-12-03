@@ -45,7 +45,7 @@ export function mentorshipErrorMessage(error: unknown): string {
     case "mentor_limit_reached":
       return `يمكنك إضافة ${coded.details?.max ?? MAX_MENTORS} مشرفين على الأكثر، والدعوات المعلّقة منهم.`;
     case "mentee_limit_reached":
-      return "هذا الشخص لا يستطيع متابعة طلاب أكثر.";
+      return "هذا الشخص لا يستطيع متابعة متعلمين أكثر.";
     case "mentorship_not_found":
       return "لم نعثر على هذه المتابعة، ربما انتهت.";
     case "mentorship_not_active":

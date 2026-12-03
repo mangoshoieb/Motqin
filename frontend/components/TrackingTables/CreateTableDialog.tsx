@@ -92,7 +92,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="جدول متابعة جديد"
-      description="جدول لكل مجموعة: الاسم ورقم الطالب ورقم ولي الأمر موجودة دائمًا."
+      description="جدول لكل مجموعة: الاسم ورقم المتعلم ورقم ولي الأمر موجودة دائمًا."
       onClose={onClose}
       footer={
         <>

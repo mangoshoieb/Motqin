@@ -318,7 +318,7 @@ const GooglePhone = () => {
 
       <section className="hidden lg:flex flex-1 justify-center items-center order-1 lg:order-2">
         <div className="flex flex-col items-center w-full">
-          <Image src="/متقن.svg" alt="متقن" width={320} height={80} priority className="-mb-20" />
+          <Image src="/متقن.svg" alt="متقن" width={320} height={80} priority className="relative z-10 -mb-20" />
           <div className="relative w-full max-w-3xl h-[580px]">
             <Image src="/Research paper-rafiki.svg" alt="متقن" fill priority className="object-contain" />
           </div>

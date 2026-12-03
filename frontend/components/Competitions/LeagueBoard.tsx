@@ -80,7 +80,7 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
         {hasGap && (
           <div className="my-2 flex items-center justify-center gap-2 text-zinc-400">
             <span className="text-lg leading-none">⋯</span>
-            <span className="text-xs">{member.rank - prev.rank - 1} طالبًا</span>
+            <span className="text-xs">{member.rank - prev.rank - 1} متعلمًا</span>
           </div>
         )}
 
@@ -107,7 +107,7 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
               {league.weekLabel}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {total} طالبًا · يُعاد الضبط خلال {formatTimeLeft(league.endsAt)}
+              {total} متعلمًا · يُعاد الضبط خلال {formatTimeLeft(league.endsAt)}
             </p>
           </div>
         </div>
@@ -140,8 +140,8 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
         <p className="flex max-w-xl items-start gap-2 px-2 text-center text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
           <Info size={14} className="mt-0.5 shrink-0" />
           <span>
-            دوريك يضم {total} طالبًا في مرحلة دراسية قريبة من مرحلتك، ويُعاد ترتيبه كل أسبوع.
-            الترتيب يقارنك بمن يشبهك — لا بكل طلاب متقن.
+            دوريك يضم {total} متعلمًا في مرحلة دراسية قريبة من مرحلتك، ويُعاد ترتيبه كل أسبوع.
+            الترتيب يقارنك بمن يشبهك — لا بكل متعلمي متقن.
           </span>
         </p>
       </div>

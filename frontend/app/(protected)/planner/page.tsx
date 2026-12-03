@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, PencilRuler, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
 import DayCard from "@/components/DayCard";
 import { weekData } from "@/app/data/days";
 import { StudyPlanDuration, studyPlansService } from "@/app/services/motqin";
@@ -223,11 +224,13 @@ const Planner = () => {
       await Promise.all(updates);
       if (dateChanged)
         toast.success(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`);
-    } catch {
+    } catch (error) {
+      // The refetch below puts the task back where the server kept it.
       toast.error(
-        dateChanged
-          ? "تعذر نقل المهمة إلى هذا اليوم"
-          : "تعذر حفظ ترتيب الأولويات",
+        studyPlanErrorMessage(
+          error,
+          dateChanged ? "تعذر نقل المهمة إلى هذا اليوم" : "تعذر حفظ ترتيب الأولويات",
+        ),
       );
     } finally {
       await queryClient.invalidateQueries({ queryKey: ["study-plans"] });

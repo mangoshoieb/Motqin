@@ -11,6 +11,7 @@ import { useBreakMinutes } from "@/app/hooks/useBreakMinutes";
 import { useWeekStart } from "@/app/hooks/useUserPreferences";
 import { weekData } from "@/app/data/days";
 import { addPostponedTask } from "@/app/data/postponedTasksStore";
+import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
 import { ExecutionBoardHeader } from "@/components/ExecutionBoard/ExecutionBoardHeader";
 import { ExecutionTaskList } from "@/components/ExecutionBoard/ExecutionTaskList";
@@ -37,7 +38,7 @@ import {
   trackSessionStart,
   waitForSessionStart,
 } from "@/app/lib/session-requests";
-import { toastApiError } from "@/app/lib/api-error";
+import { getApiErrorStatus, toastApiError } from "@/app/lib/api-error";
 import { elapsedSecondsOf, useSessionTimerStore } from "@/app/lib/session-timer.store";
 import { formatMinutes } from "@/app/lib/duration";
 import {
@@ -975,10 +976,12 @@ const ExecutionBoardPage = () => {
       ).catch(() => toast.error("تعذر إعادة ترتيب أولويات اليوم"));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ["execution-board", targetDayIndex] });
-    }).catch(() => {
-      // Keep the task visible when the server rejects the move.
-      addPostponedTask(targetDayIndex, { ...task, completed: false });
-      toast.error("تعذر إرسال المهمة إلى الغد");
+    }).catch((error) => {
+      // A 400 is the server refusing the move (e.g. today's task while
+      // "block until plan is completed" is on): nothing moved, so the task
+      // stays on this day. Otherwise keep it visible on tomorrow's board.
+      if (getApiErrorStatus(error) !== 400) addPostponedTask(targetDayIndex, { ...task, completed: false });
+      toast.error(studyPlanErrorMessage(error, "تعذر إرسال المهمة إلى الغد"));
     });
   };
 
@@ -989,7 +992,8 @@ const ExecutionBoardPage = () => {
       setSessions((prev) => prev.filter((session) => session.taskId !== task.id));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       toast.success("تم حذف المهمة");
-    }).catch(() => toast.error("تعذر حذف المهمة"));
+    // Refused (e.g. today's task while the block is on): the task stays.
+    }).catch((error) => toast.error(studyPlanErrorMessage(error, "تعذر حذف المهمة")));
   };
 
   const reorderTasks = (draggedId: string, targetId: string) => {

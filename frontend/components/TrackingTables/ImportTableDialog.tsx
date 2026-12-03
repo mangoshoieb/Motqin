@@ -54,8 +54,8 @@ const fileErrorText = (error: unknown) => {
 const importWarningText = (message: string) => {
   const phone = message.match(/^"(.*)" isn't a valid (student|parent) mobile number/i);
   if (phone) {
-    const whose = phone[2].toLowerCase() === "student" ? "الطالب" : "ولي الأمر";
-    return `«${phone[1]}» ليس رقم موبايل صحيحًا لـ${whose}، فتُرك فارغًا. أدخله من صف الطالب.`;
+    const whose = phone[2].toLowerCase() === "student" ? "المتعلم" : "ولي الأمر";
+    return `«${phone[1]}» ليس رقم موبايل صحيحًا لـ${whose}، فتُرك فارغًا. أدخله من صف المتعلم.`;
   }
   // "امتحان 1: 25 is outside 0 - 20."
   const range = message.match(/^(.+?): (.+) is outside (.+?) - (.+?)\.?$/i);
@@ -236,7 +236,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col items-center gap-2 text-center">
           <CheckCircle2 size={44} className="text-emerald-500 dark:text-emerald-400" />
           <p className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            تم استيراد {formatNumber(result.rows)} طالب و{formatNumber(result.columns)} عمود
+            تم استيراد {formatNumber(result.rows)} متعلم و{formatNumber(result.columns)} عمود
           </p>
           {!result.coreFields.name && (
             <p className="text-sm text-amber-700 dark:text-amber-400">
@@ -279,7 +279,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
     return (
       <Modal
         title="مراجعة الاستيراد"
-        description={`${preview.sheetName} · ${formatNumber(preview.rowCount)} طالب · ${formatNumber(preview.columns.length)} عمود. لم يُحفظ شيء بعد.`}
+        description={`${preview.sheetName} · ${formatNumber(preview.rowCount)} متعلم · ${formatNumber(preview.columns.length)} عمود. لم يُحفظ شيء بعد.`}
         onClose={onClose}
         className="max-w-3xl"
         footer={
@@ -425,7 +425,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
           <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">حدد الدرجة النهائية لكل عمود امتحان.</p>
         )}
         {nameMissing && (
-          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">اختر العمود الذي فيه اسم الطالب.</p>
+          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">اختر العمود الذي فيه اسم المتعلم.</p>
         )}
         {error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       </Modal>
@@ -466,7 +466,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
         <span className="font-bold text-zinc-900 dark:text-zinc-100">
           {previewImport.isPending ? "جارٍ قراءة الملف..." : "اسحب الملف هنا أو اضغط للاختيار"}
         </span>
-        <span className="text-xs text-zinc-500">xlsx فقط · حتى 5 ميجابايت · حتى 1000 طالب و50 عمود</span>
+        <span className="text-xs text-zinc-500">xlsx فقط · حتى 5 ميجابايت · حتى 1000 متعلم و50 عمود</span>
       </button>
       <input
         ref={inputRef}

@@ -28,7 +28,7 @@ const BackLink = () => (
     className="flex w-fit items-center gap-1 text-sm font-semibold text-zinc-500 transition hover:text-blue-600 dark:hover:text-blue-300 dark:text-zinc-400"
   >
     <ChevronRight size={16} />
-    طلابي
+    متعلميّ
   </Link>
 );
 
@@ -71,7 +71,7 @@ const MenteeDetailPage = () => {
   const [confirmUnlink, setConfirmUnlink] = useState(false);
 
   if (authKind === "guest") {
-    return <SignUpToUse title="طلابي" message="أنشئ حسابًا مجانيًا لتتابع الطلاب الذين يدعونك." />;
+    return <SignUpToUse title="متعلميّ" message="أنشئ حسابًا مجانيًا لتتابع المتعلمين الذين يدعونك." />;
   }
 
   if (authKind === "none" || isLoading) {
@@ -89,7 +89,7 @@ const MenteeDetailPage = () => {
           <BackLink />
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-amber-200 bg-white p-6 dark:border-amber-900/50 dark:bg-zinc-900">
             <p className="font-bold text-zinc-900 dark:text-zinc-100">المتابعة متوقفة لانتهاء باقتك</p>
-            <p className="text-sm text-zinc-500">جددها لتتابع هذا الطالب مرة أخرى. لم يُحذف شيء من بياناته.</p>
+            <p className="text-sm text-zinc-500">جددها لتتابع هذا المتعلم مرة أخرى. لم يُحذف شيء من بياناته.</p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/subscription?audience=Mentor"
@@ -123,7 +123,7 @@ const MenteeDetailPage = () => {
         <BackLink />
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
           <p className="text-sm text-red-600 dark:text-red-400">
-            {gone ? "هذا الطالب لم يعد مرتبطًا بك." : "تعذر تحميل بيانات الطالب"}
+            {gone ? "هذا المتعلم لم يعد مرتبطًا بك." : "تعذر تحميل بيانات المتعلم"}
           </p>
           {!gone && (
             <button

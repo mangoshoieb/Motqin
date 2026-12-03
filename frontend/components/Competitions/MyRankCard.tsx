@@ -129,7 +129,7 @@ export const MyRankCard = ({
               )}
             </div>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              من {memberCount} طالبًا
+              من {memberCount} متعلمًا
             </p>
           </div>
 

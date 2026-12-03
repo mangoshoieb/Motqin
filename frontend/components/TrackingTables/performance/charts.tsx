@@ -42,7 +42,7 @@ export function StandingBar({
             type="button"
             onClick={() => onPick?.(key)}
             disabled={!onPick}
-            aria-label={`${label(key)}: ${formatNumber(counts[key])} طالب`}
+            aria-label={`${label(key)}: ${formatNumber(counts[key])} متعلم`}
             style={{ width: `${(counts[key] / total) * 100}%` }}
             className={cn(
               "group relative h-full outline-none first:rounded-s last:rounded-e focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-zinc-900 dark:focus-visible:ring-white",
@@ -51,7 +51,7 @@ export function StandingBar({
             )}
           >
             <Tooltip>
-              {label(key)}: {formatNumber(counts[key])} طالب
+              {label(key)}: {formatNumber(counts[key])} متعلم
             </Tooltip>
           </button>
         ))}
@@ -113,7 +113,7 @@ export function DistributionChart({ bins }: { bins: DistributionBin[] }) {
                 />
               )}
               <Tooltip>
-                <span dir="ltr">{bin.range}%</span>: {formatNumber(bin.count)} طالب
+                <span dir="ltr">{bin.range}%</span>: {formatNumber(bin.count)} متعلم
               </Tooltip>
             </div>
           );
@@ -128,7 +128,7 @@ export function DistributionChart({ bins }: { bins: DistributionBin[] }) {
         ))}
       </div>
       <table className="sr-only">
-        <caption>عدد الطلاب في كل نطاق درجات</caption>
+        <caption>عدد المتعلمين في كل نطاق درجات</caption>
         <tbody>
           {bins.map((bin) => (
             <tr key={bin.range}>

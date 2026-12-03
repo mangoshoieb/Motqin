@@ -213,7 +213,7 @@ export default function TrackingTableBoardPage() {
     deleteRows.mutate(rowIds, {
       onSuccess: () => {
         setSelected(new Set());
-        toast.success(rowIds.length === 1 ? "تم حذف الطالب" : `تم حذف ${formatNumber(rowIds.length)} طلاب`, {
+        toast.success(rowIds.length === 1 ? "تم حذف المتعلم" : `تم حذف ${formatNumber(rowIds.length)} متعلمين`, {
           action: { label: "تراجع", onClick: () => restoreRows.mutate(rowIds) },
         });
       },
@@ -257,7 +257,7 @@ export default function TrackingTableBoardPage() {
     setDialog({
       kind: "confirm",
       title: "حذف الجدول؟",
-      message: "سيُنقل الجدول وكل طلابه إلى المحذوفات، ولا يضيع شيء.",
+      message: "سيُنقل الجدول وكل متعلميه إلى المحذوفات، ولا يضيع شيء.",
       confirmLabel: "حذف الجدول",
       onConfirm: () =>
         deleteTable.mutate(groupId, {
@@ -338,7 +338,7 @@ export default function TrackingTableBoardPage() {
           )}
           <p className="mt-0.5 text-sm text-zinc-500">
             {!isOwner && summary?.teacher ? `جدول ${summary.teacher.name} · ` : ""}
-            {formatNumber(total)} طالب · {formatNumber(columns.length)} عمود
+            {formatNumber(total)} متعلم · {formatNumber(columns.length)} عمود
           </p>
         </div>
 
@@ -517,7 +517,7 @@ export default function TrackingTableBoardPage() {
           setDialog({
             kind: "confirm",
             title: `مسح "${column.name}"؟`,
-            message: `ستُمسح قيمة هذا العمود عند ${formatNumber(targets.length)} طالب.`,
+            message: `ستُمسح قيمة هذا العمود عند ${formatNumber(targets.length)} متعلم.`,
             confirmLabel: "مسح",
             onConfirm: () =>
               clearColumn.mutate(
