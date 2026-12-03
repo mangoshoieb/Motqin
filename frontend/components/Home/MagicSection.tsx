@@ -32,11 +32,11 @@ const PULSE_DURATION_SECONDS = 8;
 const PULSES_PER_CONNECTOR_HOVER = 3;
 const PULSE_DURATION_SECONDS_HOVER = 3.5;
 
-// Hovering المسابقات, منع المشتتات or متقن grows it by 20% out from its own
+// Hovering المسابقات, منع المشتتات or متقن grows it by 15% out from its own
 // corner of the puzzle; the planner grows by 10% from its middle (it's
 // already the biggest piece). The other pieces shrink and shift to make
 // room (see the layouts below).
-const HOVER_GROWTH = 1.2;
+const HOVER_GROWTH = 1.15;
 const PLANNER_HOVER_GROWTH = 1.1;
 
 const LAYOUT_MS = 500;
