@@ -6,6 +6,7 @@ import { formatMinutes } from "@/app/lib/duration";
 import { PlannerViewSwitch } from "@/components/Planner/PlannerViewSwitch";
 import { PeriodPager } from "@/components/Planner/PeriodPager";
 import Skeleton from "@/components/ui/Skeleton";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface ExecutionBoardHeaderProps {
   dayName: string;
@@ -26,15 +27,16 @@ export const ExecutionBoardHeader = ({
   onPreviousDay,
   onNextDay,
 }: ExecutionBoardHeaderProps) => {
+  const { t } = useI18n();
   const stats = outputs
     ? [
         {
           value: `${outputs.tasksCompleted}/${outputs.totalTasks}`,
-          label: "مهام منجزة",
+          label: t("مهام منجزة", "Tasks done"),
           className: "text-blue-600 dark:text-blue-400",
         },
-        { value: String(outputs.totalSessions), label: "جلسات تركيز" },
-        { value: formatMinutes(outputs.totalStudyMinutes), label: "ساعات الدراسة" },
+        { value: String(outputs.totalSessions), label: t("جلسات تركيز", "Focus sessions") },
+        { value: formatMinutes(outputs.totalStudyMinutes), label: t("ساعات الدراسة", "Study hours") },
       ]
     : null;
 
@@ -47,18 +49,18 @@ export const ExecutionBoardHeader = ({
           href="/settings/planner"
           className="shrink-0 px-5 py-2.5 rounded-full border border-zinc-200 text-zinc-600 text-sm font-medium transition hover:bg-white dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          تفضيلات المخطط
+          {t("تفضيلات المخطط", "Planner preferences")}
         </Link>
       </div>
 
       <div>
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">لوحة تنفيذ يوم {dayName}</h1>
+          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">{t(`لوحة تنفيذ يوم ${dayName}`, `${dayName} execution board`)}</h1>
           <PeriodPager
             onPrevious={onPreviousDay}
             onNext={onNextDay}
-            previousLabel="اليوم السابق"
-            nextLabel="اليوم التالي"
+            previousLabel={t("اليوم السابق", "Previous day")}
+            nextLabel={t("اليوم التالي", "Next day")}
           />
         </div>
         <p className="text-zinc-500 dark:text-zinc-400 mt-1">{date}</p>

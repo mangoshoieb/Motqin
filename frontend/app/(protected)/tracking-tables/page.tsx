@@ -13,19 +13,21 @@ import { CreateTableDialog } from "@/components/TrackingTables/CreateTableDialog
 import { ImportTableDialog } from "@/components/TrackingTables/ImportTableDialog";
 import { ReportsHistory } from "@/components/TrackingTables/reports/ReportsHistory";
 import { Segmented, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 type Tab = "tables" | "reports";
 
-// "جداولي" first, then one group per teacher who shared tables.
+// tx("جداولي", "My tables") first, then one group per teacher who shared tables.
 const groupTables = (tables: TrackingTableSummary[]) => {
   const groups: { key: string; title: string; tables: TrackingTableSummary[] }[] = [];
   const own = tables.filter(isOwnTable);
-  if (own.length) groups.push({ key: "own", title: "جداولي", tables: own });
+  if (own.length) groups.push({ key: "own", title: tx("جداولي", "My tables"), tables: own });
   for (const table of tables.filter((t) => !isOwnTable(t))) {
     const key = table.teacher?.userId ?? "shared";
     let group = groups.find((g) => g.key === key);
     if (!group) {
-      group = { key, title: `جداول ${table.teacher?.name ?? "معلم"}`, tables: [] };
+      group = { key, title: tx(`جداول ${table.teacher?.name ?? "معلم"}`, `${table.teacher?.name ?? "Teacher"}'s tables`), tables: [] };
       groups.push(group);
     }
     group.tables.push(table);
@@ -40,6 +42,7 @@ const urlParam = (key: string) =>
   typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get(key);
 
 export default function TrackingTablesPage() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<Tab>(() => (urlParam("tab") === "reports" ? "reports" : "tables"));
   const [dialog, setDialog] = useState<"create" | "import" | null>(() => {
     const wanted = urlParam("dialog");
@@ -69,12 +72,12 @@ export default function TrackingTablesPage() {
     <>
       {canImport && (
         <button type="button" onClick={() => setDialog("import")} className={secondaryButton}>
-          <FileSpreadsheet size={18} /> استيراد من Excel
+          <FileSpreadsheet size={18} /> {t("استيراد من Excel", "Import from Excel")}
         </button>
       )}
       {canCreate && (
         <button type="button" onClick={() => setDialog("create")} className={primaryButton}>
-          <Plus size={18} /> جدول جديد
+          <Plus size={18} /> {t("جدول جديد", "New table")}
         </button>
       )}
     </>
@@ -84,9 +87,9 @@ export default function TrackingTablesPage() {
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <header className="flex flex-wrap items-end gap-4">
         <div className="min-w-0 flex-1">
-          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">جداول المتابعة</h1>
+          <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">{t("جداول المتابعة", "Tracking tables")}</h1>
           <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-            تابع حضور متعلميك وواجباتهم ودرجاتهم، وأرسل التقارير لأولياء الأمور.
+            {t("تابع حضور متعلميك وواجباتهم ودرجاتهم، وأرسل التقارير لأولياء الأمور.", "Follow your learners' attendance, homework and scores, and send reports to parents.")}
           </p>
         </div>
         <div className="flex gap-2">{actions}</div>
@@ -99,8 +102,8 @@ export default function TrackingTablesPage() {
             onChange={setTab}
             className="w-full sm:w-72"
             options={[
-              { value: "tables", label: "الجداول" },
-              { value: "reports", label: "التقارير المرسلة" },
+              { value: "tables", label: t("الجداول", "Tables") },
+              { value: "reports", label: t("التقارير المرسلة", "Sent reports") },
             ]}
           />
         )}
@@ -110,7 +113,7 @@ export default function TrackingTablesPage() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث عن مجموعة"
+              placeholder={t("ابحث عن مجموعة", "Search for a group")}
               className={cn(inputClass, "ps-9")}
             />
           </div>
@@ -132,17 +135,17 @@ export default function TrackingTablesPage() {
               <Table2 size={30} />
             </span>
             <h2 className="mt-5 text-xl font-bold text-zinc-900 dark:text-zinc-100">
-              {isTeacher ? "ابدأ أول جدول متابعة" : "لا توجد جداول مشاركة معك بعد"}
+              {isTeacher ? t("ابدأ أول جدول متابعة", "Start your first tracking table") : t("لا توجد جداول مشاركة معك بعد", "No tables shared with you yet")}
             </h2>
             <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-500">
               {isTeacher
-                ? "أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين الذي عندك في Excel."
-                : "حين يشارك المعلم جداوله معك تظهر هنا."}
+                ? t("أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين الذي عندك في Excel.", "Create a table for each group, or import the learner list you have in Excel.")
+                : t("حين يشارك المعلم جداوله معك تظهر هنا.", "When a teacher shares their tables with you, they show here.")}
             </p>
             {(canCreate || canImport) && <div className="mt-6 flex flex-wrap justify-center gap-2">{actions}</div>}
           </div>
         ) : shown.length === 0 ? (
-          <p className="py-10 text-center text-sm text-zinc-500">لا توجد مجموعة بهذا الاسم.</p>
+          <p className="py-10 text-center text-sm text-zinc-500">{t("لا توجد مجموعة بهذا الاسم.", "No group has this name.")}</p>
         ) : (
           <div className="flex flex-col gap-8">
             {groups.map((group) => (

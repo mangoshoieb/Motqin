@@ -10,6 +10,8 @@ import {
 
 import { useEgyptianGovernorates } from "@/app/hooks/useLookups";
 import { findLookupItem } from "@/app/types/lookup.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { lookupName } from "@/app/types/lookup.types";
 
 interface RegionSelectProps {
   // The governorate the user is on. The API takes an integer, but what the
@@ -36,6 +38,7 @@ export default function RegionSelect({
   open,
   onOpenChange,
 }: RegionSelectProps) {
+  const { t } = useI18n();
   const { data: governorates, isPending, isError } = useEgyptianGovernorates();
   const unavailable = disabled || isPending || isError;
 
@@ -43,7 +46,7 @@ export default function RegionSelect({
 
   return (
     <div className="space-y-2">
-      <label className="text-sm font-medium">المحافظة</label>
+      <label className="text-sm font-medium">{t("المحافظة", "Governorate")}</label>
 
       <Select
         value={selected ? String(selected.value) : ""}
@@ -55,21 +58,24 @@ export default function RegionSelect({
           onOpenChange: (next: boolean) => onOpenChange?.(next),
         })}
       >
-        <SelectTrigger className=" h-12 w-full rounded-xl border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 text-right text-base shadow-none transition-all  hover:border-blue-400  focus:border-blue-500  focus:ring-2  focus:ring-blue-100 dark:focus:ring-blue-500/30  data-[placeholder]:text-gray-400 disabled:cursor-not-allowed disabled:opacity-50">
+        <SelectTrigger className=" h-12 w-full rounded-xl border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 text-start text-base shadow-none transition-all  hover:border-blue-400  focus:border-blue-500  focus:ring-2  focus:ring-blue-100 dark:focus:ring-blue-500/30  data-[placeholder]:text-gray-400 disabled:cursor-not-allowed disabled:opacity-50">
           {/* The label is passed in rather than left to the trigger: the
               items only exist while the list is open, so a value restored
               from the user's profile would otherwise show as its number. */}
           <SelectValue
             placeholder={
-              isPending ? "جاري تحميل المحافظات..." : isError ? "تعذر تحميل المحافظات" : "اختر المحافظة"
+              isPending
+                ? t("جاري تحميل المحافظات...", "Loading governorates...")
+                : isError
+                  ? t("تعذر تحميل المحافظات", "Couldn't load the governorates")
+                  : t("اختر المحافظة", "Choose your governorate")
             }
           >
-            {selected ? selected.nameAr || selected.nameEn : null}
+            {selected ? lookupName(selected) : null}
           </SelectValue>
         </SelectTrigger>
 
         <SelectContent
-          dir="rtl"
           side="bottom"
           align="start"
           sideOffset={8}
@@ -80,9 +86,9 @@ export default function RegionSelect({
               key={governorate.value}
               value={String(governorate.value)}
               hideIndicator
-              className="cursor-pointer rounded-lg text-right py-3 px-3 transition-colors focus:bg-blue-50 dark:focus:bg-blue-500/10 focus:text-blue-700 dark:focus:text-blue-300 data-[selected]:bg-blue-100 data-[selected]:font-semibold data-[selected]:text-blue-700 dark:data-[selected]:bg-blue-500/20 dark:data-[selected]:text-blue-300"
+              className="cursor-pointer rounded-lg text-start py-3 px-3 transition-colors focus:bg-blue-50 dark:focus:bg-blue-500/10 focus:text-blue-700 dark:focus:text-blue-300 data-[selected]:bg-blue-100 data-[selected]:font-semibold data-[selected]:text-blue-700 dark:data-[selected]:bg-blue-500/20 dark:data-[selected]:text-blue-300"
             >
-              {governorate.nameAr || governorate.nameEn}
+              {lookupName(governorate)}
             </SelectItem>
           ))}
         </SelectContent>

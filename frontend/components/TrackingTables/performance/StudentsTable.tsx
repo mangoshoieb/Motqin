@@ -10,6 +10,8 @@ import { ExamStats, PerformanceFlag, Standing, StudentPerformance } from "@/app/
 import { inputClass } from "../ui";
 import { StandingPick } from "./cards";
 import { STANDING_STYLE, num, pct, signed } from "./format";
+import { lookupName } from "@/app/types/lookup.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 type SortKey = "rank" | "name" | "average" | "trend" | "change";
 
@@ -36,11 +38,12 @@ export function StudentsTable({
   filter: StudentFilter;
   onFilter: (filter: StudentFilter) => void;
 }) {
+  const { t } = useI18n();
   const { standings, flags } = usePerformanceFlags();
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "rank", desc: false });
   const multiExam = exams.length > 1;
-  const standingName = (key: Standing) => standings.find((s) => s.key === key)?.nameAr ?? key;
-  const flagName = (key: PerformanceFlag) => flags.find((f) => f.key === key)?.nameAr ?? key;
+  const standingName = (key: Standing) => lookupName(standings.find((s) => s.key === key)) || key;
+  const flagName = (key: PerformanceFlag) => lookupName(flags.find((f) => f.key === key)) || key;
   const examIndex = (columnId: string) => exams.findIndex((e) => e.columnId === columnId);
 
   const presentFlags = useMemo(
@@ -103,14 +106,14 @@ export function StudentsTable({
     <section className="flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="me-auto font-bold text-zinc-900 dark:text-zinc-100">
-          المتعلمون <span className="font-normal text-zinc-500">({formatNumber(rows.length)})</span>
+          {t("المتعلمون", "Learners")} <span className="font-normal text-zinc-500">({formatNumber(rows.length)})</span>
         </h2>
         <div className="relative w-full sm:w-56">
           <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-zinc-400" />
           <input
             value={filter.search}
             onChange={(e) => onFilter({ ...filter, search: e.target.value })}
-            placeholder="ابحث باسم المتعلم"
+            placeholder={t("ابحث باسم المتعلم", "Search by learner name")}
             className={cn(inputClass, "py-2 ps-9")}
           />
         </div>
@@ -119,13 +122,13 @@ export function StudentsTable({
           onChange={(e) =>
             onFilter({ ...filter, pick: e.target.value ? { standing: e.target.value as Standing } : null })
           }
-          aria-label="المستوى"
+          aria-label={t("المستوى", "Level")}
           className={cn(inputClass, "w-auto py-2")}
         >
-          <option value="">كل المستويات</option>
+          <option value="">{t("كل المستويات", "All levels")}</option>
           {standings.map((s) => (
             <option key={s.key} value={s.key}>
-              {s.nameAr}
+              {lookupName(s)}
             </option>
           ))}
         </select>
@@ -133,13 +136,13 @@ export function StudentsTable({
           <select
             value={filter.flag}
             onChange={(e) => onFilter({ ...filter, flag: e.target.value as PerformanceFlag | "" })}
-            aria-label="ملاحظة"
+            aria-label={t("ملاحظة", "Note")}
             className={cn(inputClass, "w-auto py-2")}
           >
-            <option value="">كل الملاحظات</option>
+            <option value="">{t("كل الملاحظات", "All notes")}</option>
             {presentFlags.map((f) => (
               <option key={f.key} value={f.key}>
-                {f.nameAr}
+                {lookupName(f)}
               </option>
             ))}
           </select>
@@ -151,7 +154,7 @@ export function StudentsTable({
           {filter.pick && (
             <span className={cn("rounded-full px-2.5 py-1 font-semibold", STANDING_STYLE[filter.pick.standing].chip)}>
               {standingName(filter.pick.standing)}
-              {pickedExam ? ` في ${pickedExam.name}` : ""}
+              {pickedExam ? t(` في ${pickedExam.name}`, ` in ${pickedExam.name}`) : ""}
             </span>
           )}
           <button
@@ -159,7 +162,7 @@ export function StudentsTable({
             onClick={() => onFilter({ pick: null, flag: "", search: "" })}
             className="inline-flex items-center gap-1 font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           >
-            <X size={13} /> مسح التصفية
+            <X size={13} /> {t("مسح التصفية", "Clear the filter")}
           </button>
         </div>
       )}
@@ -169,10 +172,10 @@ export function StudentsTable({
           <thead>
             <tr className="text-start">
               <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                {sortHeader("الترتيب", "rank")}
+                {sortHeader(t("الترتيب", "Rank"), "rank")}
               </th>
               <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                {sortHeader("المتعلم", "name")}
+                {sortHeader(t("المتعلم", "Learner"), "name")}
               </th>
               {exams.map((exam) => (
                 <th key={exam.columnId} className="border-b border-zinc-200 px-2 py-2 text-start text-xs font-bold text-zinc-500 dark:border-zinc-800">
@@ -180,18 +183,18 @@ export function StudentsTable({
                 </th>
               ))}
               <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                {sortHeader("المعدل", "average")}
+                {sortHeader(t("المعدل", "Average"), "average")}
               </th>
               <th className="border-b border-zinc-200 px-2 py-2 text-start text-xs font-bold text-zinc-500 dark:border-zinc-800">
-                المستوى
+                {t("المستوى", "Level")}
               </th>
               {multiExam && (
                 <>
                   <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                    {sortHeader("الاتجاه", "trend")}
+                    {sortHeader(t("الاتجاه", "Trend"), "trend")}
                   </th>
                   <th className="border-b border-zinc-200 px-2 py-2 text-start dark:border-zinc-800">
-                    {sortHeader("منذ أول امتحان", "change")}
+                    {sortHeader(t("منذ أول امتحان", "Since the first exam"), "change")}
                   </th>
                 </>
               )}
@@ -210,7 +213,7 @@ export function StudentsTable({
                             "text-[11px] font-semibold",
                             student.rankChange > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-orange-700 dark:text-orange-400",
                           )}
-                          title={student.rankChange > 0 ? "تقدّم في الترتيب" : "تراجع في الترتيب"}
+                          title={student.rankChange > 0 ? t("تقدّم في الترتيب", "Moved up in rank") : t("تراجع في الترتيب", "Moved down in rank")}
                         >
                           {student.rankChange > 0 ? "▲" : "▼"} {formatNumber(Math.abs(student.rankChange))}
                         </span>
@@ -224,14 +227,14 @@ export function StudentsTable({
                   <p className="font-semibold text-zinc-900 dark:text-zinc-100">
                     {student.name}
                     {student.absent > 0 && (
-                      <span className="ms-2 text-xs font-normal text-zinc-500">غياب {formatNumber(student.absent)}</span>
+                      <span className="ms-2 text-xs font-normal text-zinc-500">{t(`غياب ${formatNumber(student.absent)}`, `${formatNumber(student.absent)} absent`)}</span>
                     )}
                   </p>
                   {(student.flags.length > 0 || (multiExam && student.stdDev != null && student.stdDev < 5)) && (
                     <div className="mt-1 flex flex-wrap gap-1">
                       {multiExam && student.stdDev != null && student.stdDev < 5 && (
                         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-                          ثابت
+                          {t("ثابت", "Steady")}
                         </span>
                       )}
                       {student.flags.map((flag) => (
@@ -260,7 +263,7 @@ export function StudentsTable({
                         <span className="text-zinc-400">—</span>
                       ) : score.absent ? (
                         <span className="rounded-md bg-zinc-200 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
-                          غائب
+                          {t("غائب", "Absent")}
                         </span>
                       ) : (
                         <span
@@ -305,7 +308,7 @@ export function StudentsTable({
                           )}
                         >
                           {student.trend > 0 ? "▲ " : student.trend < 0 ? "▼ " : ""}
-                          {signed(student.trend)} نقطة لكل امتحان
+                          {signed(student.trend)} {t("نقطة لكل امتحان", "points per exam")}
                         </span>
                       )}
                     </td>
@@ -323,7 +326,7 @@ export function StudentsTable({
                                 : "text-zinc-500",
                           )}
                         >
-                          {signed(student.change)} نقطة
+                          {signed(student.change)} {t("نقطة", "points")}
                         </span>
                       )}
                     </td>
@@ -334,7 +337,7 @@ export function StudentsTable({
             {rows.length === 0 && (
               <tr>
                 <td colSpan={exams.length + (multiExam ? 6 : 4)} className="px-4 py-10 text-center text-sm text-zinc-500">
-                  لا يوجد متعلمون يطابقون التصفية.
+                  {t("لا يوجد متعلمون يطابقون التصفية.", "No learners match the filter.")}
                 </td>
               </tr>
             )}

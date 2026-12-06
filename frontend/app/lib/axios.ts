@@ -2,9 +2,12 @@ import axios, { AxiosResponse } from "axios";
 import { toast } from "sonner";
 import { API_ROUTES } from "@/app/constants/planner.constants";
 import { authStorage } from "./auth-storage";
+import { apiData } from "./api-envelope";
 import { getApiErrorMessage, getApiErrorStatus, getAuthGateError, getPlanLimitError } from "./api-error";
 import { useAuthGate } from "./auth-gate.store";
 import { useGuestStore } from "./guest.store";
+import { tx } from "./i18n";
+import { noteSuccessCode } from "./success-toast";
 
 // Catch-all toast for every failed API call — 400/401/403/500/network/etc.
 // Shows whatever message the backend sent back (or a generic Arabic
@@ -162,10 +165,15 @@ const requestNewTokens = async (refreshToken: string) => {
   // Confirmed directly against the Swagger UI on 2026-07-11.
   const accessToken = authStorage.getAccessToken();
 
-  const { data } = await axios.post(`${baseUrl}/auth/refresh-token`, {
-    token: accessToken,
-    refreshToken,
-  });
+  // Flat before Dec 2026, inside { success, data } since: apiData reads both.
+  const data = apiData<{ token?: string; refreshToken?: string }>(
+    (
+      await axios.post(`${baseUrl}/auth/refresh-token`, {
+        token: accessToken,
+        refreshToken,
+      })
+    ).data,
+  );
 
   const newAccessToken = data.token;
   const newRefreshToken = data.refreshToken;
@@ -272,9 +280,12 @@ const readGuestHeaders = (response: AxiosResponse) => {
   const openSignup = () => useAuthGate.getState().open({ kind: "save_progress" });
 
   if (reminder === "last_free_use") {
-    toast.warning("هذه آخر محاولة مجانية لك", {
-      description: "أنشئ حسابك المجاني لتكمل بلا حدود، وكل ما أنجزته يبقى معك.",
-      action: { label: "إنشاء حساب", onClick: openSignup },
+    toast.warning(tx("هذه آخر محاولة مجانية لك", "This is your last free try"), {
+      description: tx(
+        "أنشئ حسابك المجاني لتكمل بلا حدود، وكل ما أنجزته يبقى معك.",
+        "Create your free account to carry on without limits; everything you've done stays with you.",
+      ),
+      action: { label: tx("إنشاء حساب", "Sign up"), onClick: openSignup },
     });
   } else if (
     reminder === "save_your_data" &&
@@ -283,9 +294,12 @@ const readGuestHeaders = (response: AxiosResponse) => {
   ) {
     // Once per visit — it comes back on every subject/lesson/question write.
     sessionStorage.setItem(SAVE_DATA_REMINDED_KEY, "1");
-    toast.info("احفظ ما أنجزته", {
-      description: "أنت تستخدم متقن كزائر. أنشئ حساباً حتى لا تضيع بياناتك.",
-      action: { label: "إنشاء حساب", onClick: openSignup },
+    toast.info(tx("احفظ ما أنجزته", "Save your work"), {
+      description: tx(
+        "أنت تستخدم متقن كزائر. أنشئ حساباً حتى لا تضيع بياناتك.",
+        "You're using Motqin as a guest. Create an account so your data isn't lost.",
+      ),
+      action: { label: tx("إنشاء حساب", "Sign up"), onClick: openSignup },
     });
   }
 };
@@ -342,6 +356,12 @@ const openAuthGateFor = (error: unknown) => {
 axiosInstance.interceptors.response.use(
   (response) => {
     readGuestHeaders(response);
+    // { success: true, data, code: "goal_deleted" }: a confirmation the user
+    // should see. Noted for toastSuccess; the body is left as it came.
+    const body = response.data as { success?: unknown; code?: unknown } | null;
+    if (body && typeof body === "object" && body.success === true && typeof body.code === "string" && body.code) {
+      noteSuccessCode(body.code);
+    }
     return response;
   },
   async (error) => {

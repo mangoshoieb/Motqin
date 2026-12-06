@@ -14,6 +14,7 @@ import {
 import { CellValue, FilterOp, RowFilter } from "@/app/types/tracking-table.types";
 import { Popover, Segmented, inputClass, primaryButton } from "../ui";
 import { choiceChipClass } from "./Cell";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // "Show only students where <field> <op> <value>". One condition per chip;
 // the server ANDs them together.
@@ -26,6 +27,7 @@ export function FilterPopover({
   trigger: ReactElement;
   onAdd: (filter: RowFilter) => void;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [fieldId, setFieldId] = useState(fields[0]?.id ?? "name");
   const field = fields.find((f) => f.id === fieldId) ?? fields[0];
@@ -75,7 +77,7 @@ export function FilterPopover({
   return (
     <Popover open={open} onOpenChange={setOpen} trigger={trigger} className="w-72 p-3">
       <div className="flex flex-col gap-2.5">
-        <p className="text-xs font-bold text-zinc-500">عرض المتعلمين حيث</p>
+        <p className="text-xs font-bold text-zinc-500">{t("عرض المتعلمين حيث", "Show learners where")}</p>
         <select value={fieldId} onChange={(e) => changeField(e.target.value)} className={cn(inputClass, "py-2")}>
           {fields.map((f) => (
             <option key={f.id} value={f.id}>
@@ -97,8 +99,8 @@ export function FilterPopover({
               value={flag}
               onChange={setFlag}
               options={[
-                { value: "true", label: "نعم" },
-                { value: "false", label: "لا" },
+                { value: "true", label: t("نعم", "Yes") },
+                { value: "false", label: t("لا", "No") },
               ]}
             />
           ) : type === "Choice" ? (
@@ -136,20 +138,20 @@ export function FilterPopover({
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && apply()}
-                placeholder="القيمة"
+                placeholder={t("القيمة", "Value")}
                 className={cn(inputClass, "py-2 disabled:opacity-40")}
               />
               {type === "Exam" && (op === "eq" || op === "neq") && (
                 <label className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
                   <input type="checkbox" checked={absent} onChange={(e) => setAbsent(e.target.checked)} />
-                  غائب
+                  {t("غائب", "Absent")}
                 </label>
               )}
             </div>
           ))}
 
         <button type="button" onClick={apply} disabled={!ready} className={cn(primaryButton, "py-2")}>
-          تطبيق
+          {t("تطبيق", "Apply")}
         </button>
       </div>
     </Popover>

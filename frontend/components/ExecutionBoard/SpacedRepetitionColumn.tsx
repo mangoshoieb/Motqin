@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { AlertCircle, BrainCircuit, CalendarClock, CheckCircle2, FlaskConical, Repeat } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { ReviewGroup, ReviewItem, useSpacedRepetitionPlans } from "@/app/hooks/useSpacedRepetitionPlans";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 interface SpacedRepetitionColumnProps {
   date: string; // YYYY-MM-DD, the board's day
@@ -13,15 +15,15 @@ interface SpacedRepetitionColumnProps {
 
 const GROUP_BADGE: Record<ReviewGroup, { label: string; className: string }> = {
   missed: {
-    label: "فائتة",
+    get label() { return tx("فائتة", "Missed"); },
     className: "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300",
   },
   coming: {
-    label: "قادمة",
+    get label() { return tx("قادمة", "Upcoming"); },
     className: "bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
   },
   completed: {
-    label: "مكتملة",
+    get label() { return tx("مكتملة", "Done"); },
     className: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
   },
 };
@@ -40,48 +42,49 @@ const SAMPLE_REVIEWS: ReviewItem[] = [
     id: -1,
     subjectId: 0,
     lessonId: 0,
-    category: "أساسيات",
+    category: "أساسيات", // i18n-ok (sample data)
     repetitionNumber: 2,
     group: "missed",
-    subjectName: "الكيمياء",
-    lessonTitle: "الحمض والقاعدة",
+    subjectName: "الكيمياء", // i18n-ok (sample data)
+    lessonTitle: "الحمض والقاعدة", // i18n-ok (sample data)
     lastScore: { correct: 4, total: 10 },
   },
   {
     id: -2,
     subjectId: 0,
     lessonId: 0,
-    category: "معلومات مهمة",
+    category: "معلومات مهمة", // i18n-ok (sample data)
     repetitionNumber: 1,
     group: "coming",
-    subjectName: "الفيزياء",
-    lessonTitle: "قوانين نيوتن",
+    subjectName: "الفيزياء", // i18n-ok (sample data)
+    lessonTitle: "قوانين نيوتن", // i18n-ok (sample data)
     lastScore: { correct: 7, total: 10 },
   },
   {
     id: -3,
     subjectId: 0,
     lessonId: 0,
-    category: "معلومات إضافية",
+    category: "معلومات إضافية", // i18n-ok (sample data)
     repetitionNumber: 3,
     group: "coming",
-    subjectName: "الأحياء",
-    lessonTitle: "الخلية",
+    subjectName: "الأحياء", // i18n-ok (sample data)
+    lessonTitle: "الخلية", // i18n-ok (sample data)
   },
   {
     id: -4,
     subjectId: 0,
     lessonId: 0,
-    category: "أساسيات",
+    category: "أساسيات", // i18n-ok (sample data)
     repetitionNumber: 4,
     group: "completed",
-    subjectName: "الكيمياء",
-    lessonTitle: "الروابط الكيميائية",
+    subjectName: "الكيمياء", // i18n-ok (sample data)
+    lessonTitle: "الروابط الكيميائية", // i18n-ok (sample data)
     lastScore: { correct: 9, total: 10 },
   },
 ];
 
 function ReviewCard({ item, onStart }: { item: ReviewItem; onStart: (item: ReviewItem) => void }) {
+  const { t } = useI18n();
   const badge = GROUP_BADGE[item.group];
   const done = item.group === "completed";
 
@@ -95,7 +98,7 @@ function ReviewCard({ item, onStart }: { item: ReviewItem; onStart: (item: Revie
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <p className={cn("truncate text-sm font-medium", done && "text-zinc-500 line-through opacity-60")}>
-            {item.lessonTitle ?? `الدرس #${item.lessonId}`}
+            {item.lessonTitle ?? t(`الدرس #${item.lessonId}`, `Lesson #${item.lessonId}`)}
           </p>
           <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
             {item.subjectName ? `${item.subjectName} · ` : ""}
@@ -110,12 +113,12 @@ function ReviewCard({ item, onStart }: { item: ReviewItem; onStart: (item: Revie
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-500 dark:text-zinc-400">
         <span className="flex items-center gap-1">
           <Repeat size={12} />
-          التكرار #{item.repetitionNumber}
+          {t("التكرار", "Repetition")} #{item.repetitionNumber}
         </span>
         {item.lastScore && (
           <span className="flex items-center gap-1 tabular-nums">
             <CheckCircle2 size={12} />
-            آخر نتيجة: {item.lastScore.correct}/{item.lastScore.total}
+            {t("آخر نتيجة:", "Last score:")} {item.lastScore.correct}/{item.lastScore.total}
           </span>
         )}
       </div>
@@ -129,7 +132,7 @@ function ReviewCard({ item, onStart }: { item: ReviewItem; onStart: (item: Revie
             item.group === "missed" ? "bg-red-600 dark:bg-red-700 hover:bg-red-700 dark:hover:bg-red-800" : "bg-blue-600 dark:bg-blue-700 hover:bg-blue-700 dark:hover:bg-blue-800",
           )}
         >
-          ابدأ المراجعة
+          {t("ابدأ المراجعة", "Start the review")}
         </button>
       )}
     </div>
@@ -140,6 +143,7 @@ function ReviewCard({ item, onStart }: { item: ReviewItem; onStart: (item: Revie
 // GET /spaced-repetition/plans/filter. It stays in place when there are
 // none, with a note saying so, so the board keeps the same two-column shape.
 export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) => {
+  const { t } = useI18n();
   const router = useRouter();
   const { items, isLoading, isError } = useSpacedRepetitionPlans(date);
   const [showSample, setShowSample] = useState(false);
@@ -150,7 +154,7 @@ export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) =>
 
   const startReview = (item: ReviewItem) => {
     if (sample) {
-      toast.info("هذه بيانات تجريبية للعرض فقط");
+      toast.info(t("هذه بيانات تجريبية للعرض فقط", "This is sample data for display only"));
       return;
     }
     router.push(
@@ -163,11 +167,11 @@ export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) =>
       <div className="flex min-h-10 items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-lg font-bold text-zinc-900 dark:text-zinc-100">
           <BrainCircuit size={20} className="text-violet-500 dark:text-violet-400" />
-          المراجعات المتباعدة
+          {t("المراجعات المتباعدة", "Spaced reviews")}
         </h2>
         {reviews.length > 0 && (
           <span className="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-semibold text-violet-700 dark:bg-violet-950/40 dark:text-violet-300">
-            {pending > 0 ? `${pending} متبقية` : "اكتملت كلها"}
+            {pending > 0 ? t(`${pending} متبقية`, `${pending} left`) : t("اكتملت كلها", "All done")}
           </span>
         )}
       </div>
@@ -175,16 +179,16 @@ export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) =>
       {sample && (
         <div className="flex items-center gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
           <FlaskConical size={14} className="shrink-0" />
-          <span className="flex-1">بيانات تجريبية للعرض فقط (وضع التطوير)</span>
+          <span className="flex-1">{t("بيانات تجريبية للعرض فقط (وضع التطوير)", "Sample data for display only (development mode)")}</span>
           <button type="button" onClick={() => setShowSample(false)} className="font-semibold hover:underline">
-            إخفاء
+            {t("إخفاء", "Hide")}
           </button>
         </div>
       )}
 
       {isLoading ? (
         <p className="rounded-lg bg-white p-5 text-sm text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
-          جاري تحميل المراجعات...
+          {t("جاري تحميل المراجعات...", "Loading reviews...")}
         </p>
       ) : reviews.length > 0 ? (
         <div className="flex flex-col gap-3">
@@ -197,16 +201,16 @@ export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) =>
           {isError ? (
             <>
               <AlertCircle size={24} className="text-red-500 dark:text-red-400" />
-              <p className="text-sm text-zinc-600 dark:text-zinc-300">تعذر تحميل المراجعات</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">{t("تعذر تحميل المراجعات", "Couldn't load the reviews")}</p>
             </>
           ) : (
             <>
               <CalendarClock size={24} className="text-zinc-400" />
               <p className="text-sm font-medium text-zinc-700 dark:text-zinc-200">
-                لا توجد مراجعات متباعدة لهذا اليوم
+                {t("لا توجد مراجعات متباعدة لهذا اليوم", "No spaced reviews for this day")}
               </p>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                ستظهر هنا الدروس المستحقة للمراجعة عند حلول موعدها
+                {t("ستظهر هنا الدروس المستحقة للمراجعة عند حلول موعدها", "Lessons due for review show here when their time comes")}
               </p>
             </>
           )}
@@ -217,7 +221,7 @@ export const SpacedRepetitionColumn = ({ date }: SpacedRepetitionColumnProps) =>
               className="mt-2 flex items-center gap-1 rounded-md border border-amber-300 px-2 py-1 text-[11px] font-semibold text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-300 dark:hover:bg-amber-950/40"
             >
               <FlaskConical size={12} />
-              عرض بيانات تجريبية
+              {t("عرض بيانات تجريبية", "Show sample data")}
             </button>
           )}
         </div>

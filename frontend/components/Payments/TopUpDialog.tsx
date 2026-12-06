@@ -10,12 +10,14 @@ import { momentMs } from "@/app/lib/date";
 import { RECHARGE_MIN, RECHARGE_PRESETS } from "@/app/constants/payment.constants";
 import { useRecharge, useStartRecharge } from "@/app/hooks/usePayments";
 import { Modal, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const CHECKOUT_LIFETIME_MS = 60 * 60_000;
 
 // Up to two decimals, Arabic digits accepted.
 const parseAmount = (text: string) => {
-  const normalized = text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[٫,]/g, ".").trim();
+  const normalized = text.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/[٫,]/g, ".").trim(); // i18n-ok
   if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
   return Number(normalized);
 };
@@ -32,6 +34,7 @@ export function TopUpDialog({
   onClose: () => void;
   onPaid?: () => void;
 }) {
+  const { t } = useI18n();
   const [text, setText] = useState(initialAmount && initialAmount >= RECHARGE_MIN ? String(initialAmount) : "100");
   const [error, setError] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<{ reference: string; url: string; startedAt: number } | null>(null);
@@ -76,7 +79,10 @@ export function TopUpDialog({
     if (recharge?.status !== "Succeeded" || reported.current) return;
     reported.current = true;
     popupRef.current?.close();
-    toast.success(`تم شحن محفظتك بمبلغ ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`);
+    toastSuccess(
+      `تم شحن محفظتك بمبلغ ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`, // i18n-ok
+      `Your wallet was topped up with ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`,
+    );
     onPaid?.();
   }, [recharge, onPaid]);
 
@@ -87,48 +93,54 @@ export function TopUpDialog({
 
   if (checkout) {
     return (
-      <Modal title="شحن المحفظة" onClose={onClose}>
+      <Modal title={t("شحن المحفظة", "Top up the wallet")} onClose={onClose}>
         <div className="flex flex-col items-center gap-3 py-4 text-center">
           {status === "Succeeded" ? (
             <>
               <CheckCircle2 size={52} className="text-emerald-500 dark:text-emerald-400" />
               <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                تم شحن محفظتك بمبلغ {formatEgp(recharge?.receivedAmount ?? recharge?.requestedAmount ?? 0)}
+                {t(
+                  `تم شحن محفظتك بمبلغ ${formatEgp(recharge?.receivedAmount ?? recharge?.requestedAmount ?? 0)}`,
+                  `Your wallet was topped up with ${formatEgp(recharge?.receivedAmount ?? recharge?.requestedAmount ?? 0)}`,
+                )}
               </p>
               <button type="button" onClick={onClose} className={cn(primaryButton, "mt-2 w-full")}>
-                تم
+                {t("تم", "Done")}
               </button>
             </>
           ) : status === "Failed" || status === "Expired" ? (
             <>
               <XCircle size={52} className="text-rose-500 dark:text-rose-400" />
               <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                {status === "Failed" ? "لم تتم عملية الدفع" : "انتهت مهلة الدفع"}
+                {status === "Failed" ? t("لم تتم عملية الدفع", "The payment didn't go through") : t("انتهت مهلة الدفع", "The payment timed out")}
               </p>
-              <p className="text-sm text-zinc-500">لم يُخصم شيء من رصيدك. يمكنك المحاولة مرة أخرى.</p>
+              <p className="text-sm text-zinc-500">{t("لم يُخصم شيء من رصيدك. يمكنك المحاولة مرة أخرى.", "Nothing was taken from your balance. You can try again.")}</p>
               <button type="button" onClick={retry} className={cn(primaryButton, "mt-2 w-full")}>
-                <RotateCcw size={16} /> حاول مرة أخرى
+                <RotateCcw size={16} /> {t("حاول مرة أخرى", "Try again")}
               </button>
             </>
           ) : (
             <>
               <Loader2 size={44} className="animate-spin text-blue-600 dark:text-blue-400" />
-              <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">جارٍ تأكيد الدفع…</p>
+              <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("جارٍ تأكيد الدفع…", "Confirming the payment…")}</p>
               <p className="max-w-sm text-sm leading-6 text-zinc-500">
                 {waitedLong
-                  ? "سنضيف المبلغ لمحفظتك فور تأكيده. يمكنك إغلاق هذه النافذة والرجوع لاحقًا."
-                  : "أكمل الدفع في صفحة Paymob التي فُتحت في نافذة جديدة، ثم ارجع هنا. لا تعتمد على رسالة النجاح في صفحة الدفع، الرصيد يُضاف فقط بعد تأكيد Paymob."}
+                  ? t("سنضيف المبلغ لمحفظتك فور تأكيده. يمكنك إغلاق هذه النافذة والرجوع لاحقًا.", "We'll add the amount to your wallet once it's confirmed. You can close this window and come back later.")
+                  : t("أكمل الدفع في صفحة Paymob التي فُتحت في نافذة جديدة، ثم ارجع هنا. لا تعتمد على رسالة النجاح في صفحة الدفع، الرصيد يُضاف فقط بعد تأكيد Paymob.", "Finish paying on the Paymob page that opened in a new window, then come back here. Don't rely on the success message on the payment page; the balance is added only once Paymob confirms.")}
               </p>
               <div className="mt-2 flex w-full flex-col gap-2 sm:flex-row">
                 <a href={checkout.url} target="_blank" rel="noopener noreferrer" className={cn(secondaryButton, "flex-1")}>
-                  <ExternalLink size={16} /> فتح صفحة الدفع
+                  <ExternalLink size={16} /> {t("فتح صفحة الدفع", "Open the payment page")}
                 </a>
                 <button type="button" onClick={() => void refetch()} disabled={isFetching} className={cn(secondaryButton, "flex-1")}>
-                  {isFetching ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />} تحقق الآن
+                  {isFetching ? <Loader2 size={16} className="animate-spin" /> : <RotateCcw size={16} />} {t("تحقق الآن", "Check now")}
                 </button>
               </div>
               <p className="text-xs text-zinc-400">
-                يمكنك إغلاق هذه النافذة؛ ستجد العملية في سجل المحفظة بحالة &quot;جاري المعالجة&quot;.
+                {t(
+                  'يمكنك إغلاق هذه النافذة؛ ستجد العملية في سجل المحفظة بحالة "جاري المعالجة".',
+                  'You can close this window; you\'ll find the transaction in the wallet history as "Processing".',
+                )}
               </p>
             </>
           )}
@@ -139,17 +151,17 @@ export function TopUpDialog({
 
   return (
     <Modal
-      title="شحن المحفظة"
-      description="تُدفع الباقات من رصيد المحفظة."
+      title={t("شحن المحفظة", "Top up the wallet")}
+      description={t("تُدفع الباقات من رصيد المحفظة.", "Plans are paid from the wallet balance.")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={() => void begin()} disabled={!valid || start.isPending} className={cn(primaryButton, "flex-1")}>
             {start.isPending ? <Loader2 size={16} className="animate-spin" /> : null}
-            {valid ? `متابعة للدفع · ${formatEgp(amount!)}` : "متابعة للدفع"}
+            {valid ? t(`متابعة للدفع · ${formatEgp(amount!)}`, `Continue to payment · ${formatEgp(amount!)}`) : t("متابعة للدفع", "Continue to payment")}
           </button>
         </>
       }
@@ -174,7 +186,7 @@ export function TopUpDialog({
         </div>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">المبلغ (ج.م)</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("المبلغ (ج.م)", "Amount (EGP)")}</span>
           <input
             dir="ltr"
             inputMode="decimal"
@@ -184,7 +196,7 @@ export function TopUpDialog({
             className={cn(inputClass, "text-center text-lg font-bold")}
           />
           {!valid && text.trim() !== "" && (
-            <span className="text-xs text-rose-600 dark:text-rose-400">أقل مبلغ للشحن {RECHARGE_MIN} ج.م، وبحد أقصى رقمين بعد العلامة العشرية.</span>
+            <span className="text-xs text-rose-600 dark:text-rose-400">{t(`أقل مبلغ للشحن ${RECHARGE_MIN} ج.م، وبحد أقصى رقمين بعد العلامة العشرية.`, `The smallest top-up is EGP ${RECHARGE_MIN}, with at most two decimal places.`)}</span>
           )}
         </label>
 
@@ -194,26 +206,26 @@ export function TopUpDialog({
           <div className="flex items-center gap-3 rounded-2xl border border-blue-600 bg-blue-50 px-4 py-3 dark:bg-blue-500/10">
             <CreditCard size={20} className="shrink-0 text-blue-600 dark:text-blue-400" />
             <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">بطاقة بنكية</p>
-              <p className="text-xs text-zinc-500">فيزا أو ماستركارد</p>
+              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("بطاقة بنكية", "Bank card")}</p>
+              <p className="text-xs text-zinc-500">{t("فيزا أو ماستركارد", "Visa or Mastercard")}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-blue-600 bg-blue-50 px-4 py-3 dark:bg-blue-500/10">
             <Smartphone size={20} className="shrink-0 text-blue-600 dark:text-blue-400" />
             <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">محافظ الموبايل</p>
-              <p className="text-xs text-zinc-500">فودافون كاش وغيرها</p>
+              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("محافظ الموبايل", "Mobile wallets")}</p>
+              <p className="text-xs text-zinc-500">{t("فودافون كاش وغيرها", "Vodafone Cash and others")}</p>
             </div>
           </div>
           <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 px-4 py-3 opacity-60 dark:border-zinc-700">
             <Store size={20} className="shrink-0 text-zinc-500" />
             <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">فوري</p>
-              <p className="text-xs text-zinc-500">قريبًا</p>
+              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("فوري", "Fawry")}</p>
+              <p className="text-xs text-zinc-500">{t("قريبًا", "Soon")}</p>
             </div>
           </div>
         </div>
-        <p className="-mt-3 text-xs text-zinc-500">تختار طريقة الدفع في صفحة Paymob.</p>
+        <p className="-mt-3 text-xs text-zinc-500">{t("تختار طريقة الدفع في صفحة Paymob.", "You choose the payment method on the Paymob page.")}</p>
 
         {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       </div>

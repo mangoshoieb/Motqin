@@ -75,6 +75,8 @@ import { CoreFieldsDialog } from "@/components/TrackingTables/board/CoreFieldsDi
 import { RenameTableDialog } from "@/components/TrackingTables/CreateTableDialog";
 import { ReportDialog } from "@/components/TrackingTables/reports/ReportDialog";
 import { Dropdown, ghostButton, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type DialogState =
   | { kind: "column"; column?: TrackingColumn }
@@ -92,6 +94,7 @@ const rowBody = (row: TrackingRow): SaveRowBody => ({
 });
 
 export default function TrackingTableBoardPage() {
+  const { t } = useI18n();
   const { groupId } = useParams<{ groupId: string }>();
   const router = useRouter();
   const view = useTableView(groupId);
@@ -179,9 +182,9 @@ export default function TrackingTableBoardPage() {
   const tableMenu = [
     ...(gridPermissions.editTables
       ? [
-          { label: "تغيير الاسم", Icon: Pencil, onSelect: () => setDialog({ kind: "rename" }) },
+          { label: t("تغيير الاسم", "Rename"), Icon: Pencil, onSelect: () => setDialog({ kind: "rename" }) },
           {
-            label: "الاسم والأرقام من عمود",
+            label: t("الاسم والأرقام من عمود", "Name and numbers from a column"),
             Icon: Wand2,
             disabled: columns.length === 0,
             onSelect: () => setDialog({ kind: "coreFields" }),
@@ -191,7 +194,7 @@ export default function TrackingTableBoardPage() {
     ...(can("DeleteTables")
       ? [
           {
-            label: "حذف الجدول",
+            label: t("حذف الجدول", "Delete table"),
             Icon: Trash2,
             danger: true,
             separatorBefore: gridPermissions.editTables,
@@ -213,8 +216,8 @@ export default function TrackingTableBoardPage() {
     deleteRows.mutate(rowIds, {
       onSuccess: () => {
         setSelected(new Set());
-        toast.success(rowIds.length === 1 ? "تم حذف المتعلم" : `تم حذف ${formatNumber(rowIds.length)} متعلمين`, {
-          action: { label: "تراجع", onClick: () => restoreRows.mutate(rowIds) },
+        toastSuccess(rowIds.length === 1 ? "تم حذف المتعلم" : `تم حذف ${formatNumber(rowIds.length)} متعلمين`, rowIds.length === 1 ? "Learner deleted" : `Deleted ${formatNumber(rowIds.length)} learners`, { // i18n-ok
+          action: { label: t("تراجع", "Undo"), onClick: () => restoreRows.mutate(rowIds) },
         });
       },
     });
@@ -222,16 +225,16 @@ export default function TrackingTableBoardPage() {
   const removeColumn = (column: TrackingColumn) =>
     setDialog({
       kind: "confirm",
-      title: `حذف عمود "${column.name}"؟`,
-      message: "يختفي العمود وقيمه من الجدول. يمكنك التراجع مباشرة بعد الحذف.",
-      confirmLabel: "حذف العمود",
+      title: t(`حذف عمود "${column.name}"؟`, `Delete the "${column.name}" column?`),
+      message: t("يختفي العمود وقيمه من الجدول. يمكنك التراجع مباشرة بعد الحذف.", "The column and its values leave the table. You can undo right after deleting."),
+      confirmLabel: t("حذف العمود", "Delete column"),
       onConfirm: () =>
         deleteColumn.mutate(column.id, {
           onSuccess: () => {
             setFilters((prev) => prev.filter((f) => f.field !== column.id));
             setSort((prev) => (prev?.field === column.id ? null : prev));
-            toast.success(`تم حذف "${column.name}"`, {
-              action: { label: "تراجع", onClick: () => restoreColumn.mutate(column.id) },
+            toastSuccess(`تم حذف "${column.name}"`, `Deleted "${column.name}"`, { // i18n-ok
+              action: { label: t("تراجع", "Undo"), onClick: () => restoreColumn.mutate(column.id) },
             });
           },
         }),
@@ -256,14 +259,14 @@ export default function TrackingTableBoardPage() {
   const removeTable = () =>
     setDialog({
       kind: "confirm",
-      title: "حذف الجدول؟",
-      message: "سيُنقل الجدول وكل متعلميه إلى المحذوفات، ولا يضيع شيء.",
-      confirmLabel: "حذف الجدول",
+      title: t("حذف الجدول؟", "Delete the table?"),
+      message: t("سيُنقل الجدول وكل متعلميه إلى المحذوفات، ولا يضيع شيء.", "The table and all its learners move to deleted items, and nothing is lost."),
+      confirmLabel: t("حذف الجدول", "Delete table"),
       onConfirm: () =>
         deleteTable.mutate(groupId, {
           onSuccess: () => {
-            toast.success(`تم حذف "${table?.groupName ?? ""}"`, {
-              action: { label: "تراجع", onClick: () => restoreTable.mutate(groupId) },
+            toastSuccess(`تم حذف "${table?.groupName ?? ""}"`, `Deleted "${table?.groupName ?? ""}"`, { // i18n-ok
+              action: { label: t("تراجع", "Undo"), onClick: () => restoreTable.mutate(groupId) },
             });
             router.push("/tracking-tables");
           },
@@ -290,13 +293,13 @@ export default function TrackingTableBoardPage() {
     return (
       <div className="mx-auto max-w-md px-4 py-24 text-center">
         <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-          {missing ? "الجدول غير موجود" : "تعذر تحميل الجدول"}
+          {missing ? t("الجدول غير موجود", "Table not found") : t("تعذر تحميل الجدول", "Couldn't load the table")}
         </h1>
         <p className="mt-2 text-sm text-zinc-500">
-          {missing ? "ربما حُذف أو الرابط غير صحيح." : "تحقق من اتصالك ثم أعد المحاولة."}
+          {missing ? t("ربما حُذف أو الرابط غير صحيح.", "It may have been deleted, or the link is wrong.") : t("تحقق من اتصالك ثم أعد المحاولة.", "Check your connection and try again.")}
         </p>
         <Link href="/tracking-tables" className={cn(primaryButton, "mt-6")}>
-          كل الجداول
+          {t("كل الجداول", "All tables")}
         </Link>
       </div>
     );
@@ -309,7 +312,7 @@ export default function TrackingTableBoardPage() {
         href="/tracking-tables"
         className="inline-flex items-center gap-1 text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
       >
-        <ChevronRight size={16} /> جداول المتابعة
+        <ChevronRight size={16} /> {t("جداول المتابعة", "Tracking tables")}
       </Link>
 
       <header className="mt-3 flex flex-wrap items-center gap-4">
@@ -337,8 +340,8 @@ export default function TrackingTableBoardPage() {
             <Skeleton className="h-8 w-56" />
           )}
           <p className="mt-0.5 text-sm text-zinc-500">
-            {!isOwner && summary?.teacher ? `جدول ${summary.teacher.name} · ` : ""}
-            {formatNumber(total)} متعلم · {formatNumber(columns.length)} عمود
+            {!isOwner && summary?.teacher ? t(`جدول ${summary.teacher.name} · `, `${summary.teacher.name}'s table · `) : ""}
+            {t(`${formatNumber(total)} متعلم · ${formatNumber(columns.length)} عمود`, `${formatNumber(total)} learners · ${formatNumber(columns.length)} columns`)}
           </p>
         </div>
 
@@ -350,31 +353,31 @@ export default function TrackingTableBoardPage() {
               disabled={total === 0}
               className={cn(primaryButton, "bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-700 dark:hover:bg-emerald-800")}
             >
-              <Send size={17} /> إرسال تقرير
+              <Send size={17} /> {t("إرسال تقرير", "Send report")}
             </button>
           )}
           {hasExams && (
             <Link href={`/tracking-tables/${groupId}/performance`} className={secondaryButton}>
-              <BarChart3 size={17} /> <span className="hidden sm:inline">تقرير الأداء</span>
+              <BarChart3 size={17} /> <span className="hidden sm:inline">{t("تقرير الأداء", "Performance report")}</span>
             </Link>
           )}
           {can("Export") && (
             <button type="button" onClick={exportExcel} disabled={exportTable.isPending || total === 0} className={secondaryButton}>
               {exportTable.isPending ? <Loader2 size={17} className="animate-spin" /> : <Download size={17} />}
-              <span className="hidden sm:inline">تصدير Excel</span>
+              <span className="hidden sm:inline">{t("تصدير Excel", "Export to Excel")}</span>
             </button>
           )}
           <AppearancePopover groupId={groupId} fields={allFields} />
           {gridPermissions.editTables && (
             <button type="button" onClick={() => setDialog({ kind: "column" })} className={secondaryButton}>
-              <Plus size={17} /> <span className="hidden sm:inline">عمود</span>
+              <Plus size={17} /> <span className="hidden sm:inline">{t("عمود", "Column")}</span>
             </button>
           )}
           {tableMenu.length > 0 && (
             <Dropdown
               align="end"
               trigger={
-                <button type="button" aria-label="المزيد" className={cn(secondaryButton, "px-2.5")}>
+                <button type="button" aria-label={t("المزيد", "More")} className={cn(secondaryButton, "px-2.5")}>
                   <MoreHorizontal size={18} />
                 </button>
               }
@@ -391,7 +394,7 @@ export default function TrackingTableBoardPage() {
           <input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="ابحث بالاسم أو الرقم أو أي نص"
+            placeholder={t("ابحث بالاسم أو الرقم أو أي نص", "Search by name, number or any text")}
             className={cn(inputClass, "py-2 ps-9")}
           />
         </div>
@@ -404,7 +407,7 @@ export default function TrackingTableBoardPage() {
           }}
           trigger={
             <button type="button" className={cn(ghostButton, "border border-dashed border-zinc-300 dark:border-zinc-700")}>
-              <Filter size={15} /> تصفية
+              <Filter size={15} /> {t("تصفية", "Filter")}
             </button>
           }
         />
@@ -417,7 +420,7 @@ export default function TrackingTableBoardPage() {
             {describeFilter(filter, fieldById(filter.field))}
             <button
               type="button"
-              aria-label="إزالة التصفية"
+              aria-label={t("إزالة التصفية", "Remove filter")}
               onClick={() => {
                 setFilters((prev) => prev.filter((_, j) => j !== i));
                 setPage(1);
@@ -433,7 +436,7 @@ export default function TrackingTableBoardPage() {
           <span className="inline-flex items-center gap-1 rounded-full bg-zinc-200 py-1 pe-1 ps-3 text-xs font-semibold text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
             {sort.desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />}
             {fieldById(sort.field)?.label ?? sort.field}
-            <button type="button" aria-label="إلغاء الترتيب" onClick={() => setSort(null)} className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10">
+            <button type="button" aria-label={t("إلغاء الترتيب", "Clear sorting")} onClick={() => setSort(null)} className="rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10">
               <X size={13} />
             </button>
           </span>
@@ -449,7 +452,7 @@ export default function TrackingTableBoardPage() {
             }}
             className="text-xs font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           >
-            مسح الكل
+            {t("مسح الكل", "Clear all")}
           </button>
         )}
 
@@ -491,14 +494,14 @@ export default function TrackingTableBoardPage() {
       {pageCount > 1 && (
         <div className="mt-4 flex items-center justify-center gap-3 text-sm text-zinc-600 dark:text-zinc-400">
           <button type="button" onClick={() => setPage((p) => p - 1)} disabled={page <= 1} className={ghostButton}>
-            <ChevronRight size={16} /> السابق
+            <ChevronRight size={16} /> {t("السابق", "Previous")}
           </button>
           <span className="tabular-nums">
-            {formatNumber((page - 1) * ROWS_PAGE_SIZE + 1)}–{formatNumber(Math.min(page * ROWS_PAGE_SIZE, total))} من{" "}
+            {formatNumber((page - 1) * ROWS_PAGE_SIZE + 1)}–{formatNumber(Math.min(page * ROWS_PAGE_SIZE, total))} {t("من", "of")}{" "}
             {formatNumber(total)}
           </span>
           <button type="button" onClick={() => setPage((p) => p + 1)} disabled={page >= pageCount} className={ghostButton}>
-            التالي <ChevronLeft size={16} />
+            {t("التالي", "Next")} <ChevronLeft size={16} />
           </button>
         </div>
       )}
@@ -516,13 +519,13 @@ export default function TrackingTableBoardPage() {
           const targets = rows.filter((r) => selected.has(r.id));
           setDialog({
             kind: "confirm",
-            title: `مسح "${column.name}"؟`,
-            message: `ستُمسح قيمة هذا العمود عند ${formatNumber(targets.length)} متعلم.`,
-            confirmLabel: "مسح",
+            title: t(`مسح "${column.name}"؟`, `Clear "${column.name}"?`),
+            message: t(`ستُمسح قيمة هذا العمود عند ${formatNumber(targets.length)} متعلم.`, `This column's value will be cleared for ${formatNumber(targets.length)} learners.`),
+            confirmLabel: t("مسح", "Clear"),
             onConfirm: () =>
               clearColumn.mutate(
                 { rows: targets, columnId: column.id },
-                { onSuccess: () => toast.success(`تم مسح "${column.name}"`) },
+                { onSuccess: () => toastSuccess(`تم مسح "${column.name}"`, `Cleared "${column.name}"`) },
               ),
           });
         }}
@@ -557,7 +560,7 @@ export default function TrackingTableBoardPage() {
           title={dialog.title}
           message={dialog.message}
           confirmLabel={dialog.confirmLabel}
-          cancelLabel="إلغاء"
+          cancelLabel={t("إلغاء", "Cancel")}
           onCancel={() => setDialog(null)}
           onConfirm={() => {
             dialog.onConfirm();

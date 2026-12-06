@@ -23,17 +23,21 @@ import {
 } from "@/components/Settings/Motqin/IntervalsEditor";
 import { UnsavedChangesDialog } from "@/components/Settings/UnsavedChangesDialog";
 import { ConfirmDialog } from "@/components/ExecutionBoard/ConfirmDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx, isEnglish } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const DEFAULT_KEY = "default";
 const subjectKey = (subjectId: number) => `subject:${subjectId}`;
 
-const listLabel = (intervals: number[]) => intervals.join("، ");
+const listLabel = (intervals: number[]) => intervals.join(tx("، ", ", "));
 
 const formatReviewCount = (count: number) => {
-  if (count === 1) return "مراجعة واحدة";
-  if (count === 2) return "مراجعتان";
-  if (count >= 3 && count <= 10) return `${count} مراجعات`;
-  return `${count} مراجعة`;
+  if (isEnglish()) return count === 1 ? "1 review" : `${count} reviews`;
+  if (count === 1) return "مراجعة واحدة"; // i18n-ok
+  if (count === 2) return "مراجعتان"; // i18n-ok
+  if (count >= 3 && count <= 10) return `${count} مراجعات`; // i18n-ok
+  return `${count} مراجعة`; // i18n-ok
 };
 
 // What a pending confirmation would undo.
@@ -74,17 +78,18 @@ function CardActions({
   onUndo: () => void;
   children?: React.ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
       <button
         type="button"
         onClick={onSave}
         disabled={locked || !dirty || !!error || saving}
-        title={locked ? "باقتك لا تشمل الفترات المخصصة" : !dirty ? "لا توجد تغييرات لحفظها" : error ?? undefined}
+        title={locked ? t("باقتك لا تشمل الفترات المخصصة", "Your plan doesn't include custom intervals") : !dirty ? t("لا توجد تغييرات لحفظها", "No changes to save") : error ?? undefined}
         className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Save size={15} />
-        {saving ? "جاري الحفظ..." : "حفظ"}
+        {saving ? t("جاري الحفظ...", "Saving...") : t("حفظ", "Save")}
       </button>
       {dirty && (
         <button
@@ -94,7 +99,7 @@ function CardActions({
           className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-4 py-2 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
           <Undo2 size={15} />
-          تراجع
+          {t("تراجع", "Undo")}
         </button>
       )}
       {error && dirty && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
@@ -104,6 +109,7 @@ function CardActions({
 }
 
 const MotqinSettingsPage = () => {
+  const { t } = useI18n();
   const { data, isLoading, isError, refetch } = useRepetitionIntervals();
   const { data: allSubjects } = useGetSubjects();
 
@@ -164,10 +170,10 @@ const MotqinSettingsPage = () => {
     try {
       await setDefault.mutateAsync(intervals);
       dropEdit(DEFAULT_KEY);
-      toast.success("تم حفظ الفترات الافتراضية");
+      toastSuccess("تم حفظ الفترات الافتراضية", "Default intervals saved");
       return true;
     } catch (error) {
-      toastApiError("تعذر حفظ الفترات الافتراضية", error);
+      toastApiError(t("تعذر حفظ الفترات الافتراضية", "Couldn't save the default intervals"), error);
       return false;
     } finally {
       setBusyKey(null);
@@ -183,10 +189,10 @@ const MotqinSettingsPage = () => {
       await setSubject.mutateAsync({ subjectId, subjectName, intervals });
       dropEdit(key);
       setAdded((prev) => prev.filter((a) => a.subjectId !== subjectId));
-      toast.success(`تم حفظ فترات ${subjectName}`);
+      toastSuccess(`تم حفظ فترات ${subjectName}`, `Saved ${subjectName}'s intervals`);
       return true;
     } catch (error) {
-      toastApiError(`تعذر حفظ فترات ${subjectName}`, error);
+      toastApiError(t(`تعذر حفظ فترات ${subjectName}`, `Couldn't save ${subjectName}'s intervals`), error);
       return false;
     } finally {
       setBusyKey(null);
@@ -215,9 +221,9 @@ const MotqinSettingsPage = () => {
       try {
         await clearDefault.mutateAsync();
         dropEdit(DEFAULT_KEY);
-        toast.success("عادت الفترات الافتراضية إلى إعداد النظام");
+        toastSuccess("عادت الفترات الافتراضية إلى إعداد النظام", "Default intervals are back to the system setting");
       } catch (error) {
-        toastApiError("تعذر استعادة إعداد النظام", error);
+        toastApiError(t("تعذر استعادة إعداد النظام", "Couldn't restore the system setting"), error);
       } finally {
         setBusyKey(null);
       }
@@ -229,9 +235,9 @@ const MotqinSettingsPage = () => {
     try {
       await clearSubject.mutateAsync(reset.subjectId);
       dropEdit(key);
-      toast.success(`أصبحت ${reset.subjectName} تتبع الفترات الافتراضية`);
+      toastSuccess(`أصبحت ${reset.subjectName} تتبع الفترات الافتراضية`, `${reset.subjectName} now follows the default intervals`);
     } catch (error) {
-      toastApiError("تعذر إزالة التخصيص", error);
+      toastApiError(t("تعذر إزالة التخصيص", "Couldn't remove the custom intervals"), error);
     } finally {
       setBusyKey(null);
     }
@@ -252,20 +258,20 @@ const MotqinSettingsPage = () => {
   };
 
   if (isLoading) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">جاري التحميل...</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("جاري التحميل...", "Loading...")}</p>;
   }
 
   if (isError || !data) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-sm text-red-600 dark:text-red-400">تعذر تحميل تفضيلات متقن</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{t("تعذر تحميل تفضيلات متقن", "Couldn't load Motqin preferences")}</p>
         <button
           type="button"
           onClick={() => void refetch()}
           className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
         >
           <RotateCcw size={14} />
-          إعادة المحاولة
+          {t("إعادة المحاولة", "Try again")}
         </button>
       </div>
     );
@@ -295,24 +301,24 @@ const MotqinSettingsPage = () => {
         <ConfirmDialog
           title={
             pendingReset.kind === "default"
-              ? "استعادة إعداد النظام؟"
-              : `إزالة الفترات الخاصة بـ ${pendingReset.subjectName}؟`
+              ? t("استعادة إعداد النظام؟", "Restore the system setting?")
+              : t(`إزالة الفترات الخاصة بـ ${pendingReset.subjectName}؟`, `Remove ${pendingReset.subjectName}'s own intervals?`)
           }
           description={
             pendingReset.kind === "default"
-              ? `ستُحذف فتراتك الافتراضية، وتتبع موادك إعداد النظام (${listLabel(data.systemIntervals)} يوم).`
-              : `ستعود ${pendingReset.subjectName} إلى الفترات الافتراضية (${listLabel(effectiveDefault)} يوم).`
+              ? t(`ستُحذف فتراتك الافتراضية، وتتبع موادك إعداد النظام (${listLabel(data.systemIntervals)} يوم).`, `Your default intervals will be deleted, and your subjects will follow the system setting (${listLabel(data.systemIntervals)} days).`)
+              : t(`ستعود ${pendingReset.subjectName} إلى الفترات الافتراضية (${listLabel(effectiveDefault)} يوم).`, `${pendingReset.subjectName} will go back to the default intervals (${listLabel(effectiveDefault)} days).`)
           }
-          confirmLabel={pendingReset.kind === "default" ? "استعادة" : "إزالة"}
+          confirmLabel={pendingReset.kind === "default" ? t("استعادة", "Restore") : t("إزالة", "Remove")}
           onConfirm={() => void confirmReset()}
           onClose={() => setPendingReset(null)}
         />
       )}
 
       <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">تفضيلات متقن</h1>
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t("تفضيلات متقن", "Motqin preferences")}</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          تحكّم في مواعيد مراجعة دروسك بالتكرار المتباعد.
+          {t("تحكّم في مواعيد مراجعة دروسك بالتكرار المتباعد.", "Control when your lessons come up for spaced-repetition review.")}
         </p>
       </div>
 
@@ -321,12 +327,16 @@ const MotqinSettingsPage = () => {
         <Info size={18} className="mt-0.5 shrink-0" />
         <div className="flex flex-col gap-1 leading-relaxed">
           <p>
-            بعد أن تذاكر درسًا، يجدول متقن له مراجعات على فترات تتباعد تدريجيًا. كل فترة هي عدد الأيام قبل
-            المراجعة التالية، وعدد الفترات هو عدد المراجعات (حتى {maxRepetitions}).
+            {t(
+              `بعد أن تذاكر درسًا، يجدول متقن له مراجعات على فترات تتباعد تدريجيًا. كل فترة هي عدد الأيام قبل المراجعة التالية، وعدد الفترات هو عدد المراجعات (حتى ${maxRepetitions}).`,
+              `After you study a lesson, Motqin schedules reviews for it at gradually growing intervals. Each interval is the number of days before the next review, and the number of intervals is the number of reviews (up to ${maxRepetitions}).`,
+            )}
           </p>
           <p className="text-xs text-blue-800/80 dark:text-blue-300/80">
-            لكل مادة: فتراتها الخاصة إن وُجدت، وإلا فترات الإعداد الافتراضي، وإلا إعداد النظام (
-            {listLabel(data.systemIntervals)} يوم).
+            {t(
+              `لكل مادة: فتراتها الخاصة إن وُجدت، وإلا فترات الإعداد الافتراضي، وإلا إعداد النظام (${listLabel(data.systemIntervals)} يوم).`,
+              `For each subject: its own intervals if it has them, otherwise the default intervals, otherwise the system setting (${listLabel(data.systemIntervals)} days).`,
+            )}
           </p>
         </div>
       </div>
@@ -335,17 +345,19 @@ const MotqinSettingsPage = () => {
         <div className="flex flex-wrap items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
           <Lock size={18} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1 leading-relaxed">
-            <p className="font-semibold">باقتك الحالية لا تشمل الفترات المخصصة</p>
+            <p className="font-semibold">{t("باقتك الحالية لا تشمل الفترات المخصصة", "Your current plan doesn't include custom intervals")}</p>
             <p className="mt-0.5">
-              لذلك تُطبَّق فترات النظام ({listLabel(data.systemIntervals)} يوم) على كل موادك. فتراتك
-              المحفوظة تبقى كما هي، وتعود للعمل عند الترقية.
+              {t(
+                `لذلك تُطبَّق فترات النظام (${listLabel(data.systemIntervals)} يوم) على كل موادك. فتراتك المحفوظة تبقى كما هي، وتعود للعمل عند الترقية.`,
+                `So the system intervals (${listLabel(data.systemIntervals)} days) apply to all your subjects. Your saved intervals stay as they are and work again when you upgrade.`,
+              )}
             </p>
           </div>
           <Link
             href="/subscription"
             className="shrink-0 rounded-full bg-amber-600 dark:bg-amber-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-amber-700 dark:hover:bg-amber-800"
           >
-            عرض الباقات
+            {t("عرض الباقات", "See plans")}
           </Link>
         </div>
       )}
@@ -358,14 +370,14 @@ const MotqinSettingsPage = () => {
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-bold text-zinc-900 dark:text-zinc-100">الفترات الافتراضية</h2>
-              {hasOwnDefault ? <Badge tone="custom">مخصصة</Badge> : <Badge tone="system">إعداد النظام</Badge>}
-              {locked && hasOwnDefault && <Badge tone="inactive">غير مطبّقة</Badge>}
+              <h2 className="font-bold text-zinc-900 dark:text-zinc-100">{t("الفترات الافتراضية", "Default intervals")}</h2>
+              {hasOwnDefault ? <Badge tone="custom">{t("مخصصة", "Custom")}</Badge> : <Badge tone="system">{t("إعداد النظام", "System setting")}</Badge>}
+              {locked && hasOwnDefault && <Badge tone="inactive">{t("غير مطبّقة", "Not applied")}</Badge>}
             </div>
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
               {hasOwnDefault
-                ? "تنطبق على كل المواد التي ليس لها فترات خاصة."
-                : "لم تحدد فترات بعد، فتتبع موادك إعداد النظام. عدّلها واحفظ لتصبح إعدادك الافتراضي."}
+                ? t("تنطبق على كل المواد التي ليس لها فترات خاصة.", "Applies to every subject without its own intervals.")
+                : t("لم تحدد فترات بعد، فتتبع موادك إعداد النظام. عدّلها واحفظ لتصبح إعدادك الافتراضي.", "You haven't set intervals yet, so your subjects follow the system setting. Edit and save them to make them your default.")}
             </p>
           </div>
         </div>
@@ -393,7 +405,7 @@ const MotqinSettingsPage = () => {
               className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             >
               <RotateCcw size={14} />
-              استعادة إعداد النظام
+              {t("استعادة إعداد النظام", "Restore the system setting")}
             </button>
           )}
         </CardActions>
@@ -406,9 +418,9 @@ const MotqinSettingsPage = () => {
             <Layers size={20} />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 className="font-bold text-zinc-900 dark:text-zinc-100">فترات خاصة بمادة</h2>
+            <h2 className="font-bold text-zinc-900 dark:text-zinc-100">{t("فترات خاصة بمادة", "Intervals for one subject")}</h2>
             <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-              لمادة تحتاج مراجعة أكثر أو أقل من غيرها — تحل محل الفترات الافتراضية لهذه المادة فقط.
+              {t("لمادة تحتاج مراجعة أكثر أو أقل من غيرها — تحل محل الفترات الافتراضية لهذه المادة فقط.", "For a subject that needs more or less review than others — replaces the default intervals for that subject only.")}
             </p>
           </div>
 
@@ -418,11 +430,11 @@ const MotqinSettingsPage = () => {
               value={pickedSubject}
               onChange={(event) => setPickedSubject(event.target.value)}
               disabled={locked || customizable.length === 0}
-              aria-label="اختر مادة"
+              aria-label={t("اختر مادة", "Choose a subject")}
               className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 disabled:opacity-60 sm:w-48 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100"
             >
               <option value="">
-                {customizable.length === 0 ? "كل موادك مخصصة" : "اختر مادة..."}
+                {customizable.length === 0 ? t("كل موادك مخصصة", "All your subjects are custom") : t("اختر مادة...", "Choose a subject...")}
               </option>
               {customizable.map((subject) => (
                 <option key={subject.subjectID} value={subject.subjectID}>
@@ -437,14 +449,14 @@ const MotqinSettingsPage = () => {
               className="flex shrink-0 items-center gap-1 rounded-lg bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
             >
               <Plus size={15} />
-              إضافة
+              {t("إضافة", "Add")}
             </button>
           </div>
         </div>
 
         {subjectCards.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-            كل موادك تتبع الفترات الافتراضية. اختر مادة لتحدد لها فترات خاصة.
+            {t("كل موادك تتبع الفترات الافتراضية. اختر مادة لتحدد لها فترات خاصة.", "All your subjects follow the default intervals. Choose a subject to give it its own intervals.")}
           </p>
         ) : (
           <div className="flex flex-col gap-4">
@@ -463,12 +475,12 @@ const MotqinSettingsPage = () => {
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-zinc-900 dark:text-zinc-100">{card.subjectName}</h3>
-                    {locked && !card.isNew && <Badge tone="inactive">غير مطبّقة</Badge>}
+                    {locked && !card.isNew && <Badge tone="inactive">{t("غير مطبّقة", "Not applied")}</Badge>}
                     {card.isNew ? (
-                      <Badge tone="new">جديدة — لم تُحفظ بعد</Badge>
+                      <Badge tone="new">{t("جديدة — لم تُحفظ بعد", "New — not saved yet")}</Badge>
                     ) : (
                       <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                        {formatReviewCount(value.length)} · آخرها بعد {formatDayCount(value.reduce((sum, gap) => sum + gap, 0))} من المذاكرة
+                        {formatReviewCount(value.length)} · {t(`آخرها بعد ${formatDayCount(value.reduce((sum, gap) => sum + gap, 0))} من المذاكرة`, `the last one ${formatDayCount(value.reduce((sum, gap) => sum + gap, 0))} after studying`)}
                       </span>
                     )}
                   </div>
@@ -502,7 +514,7 @@ const MotqinSettingsPage = () => {
                         className="flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                       >
                         <Trash2 size={14} />
-                        إزالة التخصيص
+                        {t("إزالة التخصيص", "Remove custom intervals")}
                       </button>
                     )}
                   </CardActions>

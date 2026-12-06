@@ -13,6 +13,7 @@ import {
 } from "@/app/lib/payments";
 import { Bundle, BundleFeature, BundleGroup } from "@/app/types/payment.types";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // The plan's groups (or its features grouped by main feature, for plans
 // without groups), limited to the audience's features (ownKeys: the Free
@@ -46,6 +47,7 @@ export function GroupCard({
   isLast: boolean;
   onToggle: (on: boolean) => void;
 }) {
+  const { t } = useI18n();
   return (
     <section
       className={cn(
@@ -65,9 +67,9 @@ export function GroupCard({
                 isOn ? "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
               )}
             >
-              −{group.discountPercent}٪{group.saving ? ` · وفّر ${formatMoney(group.saving)} ج.م` : ""}
+              −{group.discountPercent}%{group.saving ? t(` · وفّر ${formatMoney(group.saving)} ج.م`, ` · save EGP ${formatMoney(group.saving)}`) : ""}
             </span>
-            <span title={isLast ? "اترك ميزة رئيسية واحدة على الأقل" : undefined}>
+            <span title={isLast ? t("اترك ميزة رئيسية واحدة على الأقل", "Keep at least one main feature") : undefined}>
               <Switch
                 checked={isOn}
                 disabled={isLast}
@@ -79,7 +81,7 @@ export function GroupCard({
           </>
         ) : (
           <span className="flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
-            <Lock size={12} /> مضمّنة دائمًا
+            <Lock size={12} /> {t("مضمّنة دائمًا", "Always included")}
           </span>
         )}
       </div>
@@ -104,9 +106,9 @@ export function GroupCard({
                 ) : (
                   <>
                     {" · "}
-                    <b className="text-amber-700 dark:text-amber-400">{left ?? "غير متاح"}</b>
-                    {value && <span className="text-zinc-400"> بدلًا من {value}</span>}
-                    {feature.type === "Access" && on && <span className="text-zinc-400"> بدلًا من متاح</span>}
+                    <b className="text-amber-700 dark:text-amber-400">{left ?? t("غير متاح", "Not available")}</b>
+                    {value && <span className="text-zinc-400"> {t("بدلًا من", "instead of")} {value}</span>}
+                    {feature.type === "Access" && on && <span className="text-zinc-400"> {t("بدلًا من متاح", "instead of available")}</span>}
                   </>
                 )}
                 {isOn && on && rate && <span className="block text-xs text-zinc-500">{rate}</span>}

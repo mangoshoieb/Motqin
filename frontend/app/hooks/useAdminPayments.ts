@@ -12,6 +12,7 @@ import {
   UserRole,
   VoucherBatchBody,
 } from "@/app/types/payment.types";
+import { tx } from "@/app/lib/i18n";
 
 export const ADMIN_KEYS = {
   bundles: ["admin", "bundles"] as const,
@@ -65,7 +66,7 @@ export const useDeactivateBundle = () => {
   return useMutation({
     mutationFn: api.deactivateBundle,
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر إيقاف بيع الباقة", error),
+    onError: (error) => toastApiError(tx("تعذر إيقاف بيع الباقة", "Couldn't stop selling the plan"), error),
   });
 };
 
@@ -156,7 +157,7 @@ export const useRevokeAdmin = () => {
   return useMutation({
     mutationFn: api.revokeAdmin,
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر إزالة صلاحية المدير", error),
+    onError: (error) => toastApiError(tx("تعذر إزالة صلاحية المدير", "Couldn't remove the admin role"), error),
   });
 };
 

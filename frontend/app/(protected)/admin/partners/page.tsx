@@ -13,6 +13,8 @@ import { Partner, PartnerType, SavePartnerBody } from "@/app/types/payment.types
 import { AdminHeader, Chip, ErrorBox, Field } from "@/components/Admin/AdminHeader";
 import { PartnerReportView, rangeDates, type SalesRange } from "@/components/Payments/PartnerReportView";
 import { Dropdown, Modal, Segmented, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type DialogState =
   | { kind: "edit"; partner?: Partner }
@@ -29,6 +31,7 @@ const bodyOf = (p: Partner): SavePartnerBody => ({
 });
 
 export default function AdminPartnersPage() {
+  const { t } = useI18n();
   const { data: partners, isLoading } = useAdminPartners();
   const save = useSavePartner();
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -37,19 +40,20 @@ export default function AdminPartnersPage() {
     save.mutate(
       { id: partner.id, body: { ...bodyOf(partner), isActive: !partner.isActive } },
       {
-        onSuccess: () => toast.success(partner.isActive ? "تم إيقاف الشريك" : "تم تفعيل الشريك"),
-        onError: (error) => toastApiError("تعذر تغيير حالة الشريك", error),
+        onSuccess: () =>
+          partner.isActive ? toastSuccess("تم إيقاف الشريك", "Partner turned off") : toastSuccess("تم تفعيل الشريك", "Partner turned on"),
+        onError: (error) => toastApiError(t("تعذر تغيير حالة الشريك", "Couldn't change the partner status"), error),
       },
     );
 
   return (
     <div>
       <AdminHeader
-        title="الشركاء"
-        subtitle="مدرسون وسناتر يبيعون متقن ويحصلون على عمولة من مبيعاتهم بكوبوناتهم أو باقاتهم."
+        title={t("الشركاء", "Partners")}
+        subtitle={t("مدرسون وسناتر يبيعون متقن ويحصلون على عمولة من مبيعاتهم بكوبوناتهم أو باقاتهم.", "Teachers and centers who sell Motqin and earn a commission on sales made with their coupons or plans.")}
         actions={
           <button type="button" onClick={() => setDialog({ kind: "edit" })} className={primaryButton}>
-            <Plus size={17} /> شريك جديد
+            <Plus size={17} /> {t("شريك جديد", "New partner")}
           </button>
         }
       />
@@ -58,12 +62,12 @@ export default function AdminPartnersPage() {
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className="border-b border-zinc-100 text-xs text-zinc-500 dark:border-zinc-800">
-              <th className="px-5 py-3 text-start font-semibold">الشريك</th>
-              <th className="px-3 py-3 text-start font-semibold">النوع</th>
-              <th className="px-3 py-3 text-start font-semibold">الهاتف</th>
-              <th className="px-3 py-3 text-start font-semibold">العمولة</th>
-              <th className="px-3 py-3 text-start font-semibold">الحساب</th>
-              <th className="px-3 py-3 text-start font-semibold">الحالة</th>
+              <th className="px-5 py-3 text-start font-semibold">{t("الشريك", "Partner")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("النوع", "Type")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الهاتف", "Phone")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("العمولة", "Commission")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الحساب", "Account")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الحالة", "Status")}</th>
               <th className="w-12" />
             </tr>
           </thead>
@@ -80,28 +84,28 @@ export default function AdminPartnersPage() {
               <tr key={p.id} className={cn(!p.isActive && "opacity-60")}>
                 <td className="px-5 py-3 font-semibold text-zinc-900 dark:text-zinc-100">
                   {p.name} <span className="text-xs font-normal text-zinc-400">#{p.id}</span>
-                  <p className="text-[11px] font-normal text-zinc-400">أُضيف {formatMoment(p.createdAt, "shortDate")}</p>
+                  <p className="text-[11px] font-normal text-zinc-400">{t("أُضيف", "Added")} {formatMoment(p.createdAt, "shortDate")}</p>
                 </td>
-                <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300">{p.type === "Center" ? "سنتر" : "مدرس"}</td>
+                <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300">{p.type === "Center" ? t("سنتر", "Center") : t("مدرس", "Teacher")}</td>
                 <td className="px-3 py-3 tabular-nums" dir="ltr">
                   {p.contactPhone ?? "—"}
                 </td>
-                <td className="px-3 py-3 font-bold tabular-nums">{formatMoney(p.commissionPercent)}٪</td>
-                <td className="px-3 py-3">{p.linkedUserId ? <Chip tone="blue">مربوط</Chip> : <Chip>غير مربوط</Chip>}</td>
-                <td className="px-3 py-3">{p.isActive ? <Chip tone="green">نشط</Chip> : <Chip>موقوف</Chip>}</td>
+                <td className="px-3 py-3 font-bold tabular-nums">{formatMoney(p.commissionPercent)}%</td>
+                <td className="px-3 py-3">{p.linkedUserId ? <Chip tone="blue">{t("مربوط", "Linked")}</Chip> : <Chip>{t("غير مربوط", "Not linked")}</Chip>}</td>
+                <td className="px-3 py-3">{p.isActive ? <Chip tone="green">{t("نشط", "Active")}</Chip> : <Chip>{t("موقوف", "Off")}</Chip>}</td>
                 <td className="px-3 py-3">
                   <Dropdown
                     align="end"
                     trigger={
-                      <button type="button" aria-label="خيارات" className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
+                      <button type="button" aria-label={t("خيارات", "Options")} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
                         <MoreHorizontal size={18} />
                       </button>
                     }
                     items={[
-                      { label: "تقرير المبيعات", Icon: BarChart3, onSelect: () => setDialog({ kind: "report", partner: p }) },
-                      { label: "تعديل", Icon: Pencil, onSelect: () => setDialog({ kind: "edit", partner: p }) },
-                      { label: p.linkedUserId ? "تغيير الحساب المربوط" : "ربط حساب", Icon: Link2, onSelect: () => setDialog({ kind: "link", partner: p }) },
-                      { label: p.isActive ? "إيقاف" : "تفعيل", Icon: Power, danger: p.isActive, separatorBefore: true, onSelect: () => toggle(p) },
+                      { label: t("تقرير المبيعات", "Sales report"), Icon: BarChart3, onSelect: () => setDialog({ kind: "report", partner: p }) },
+                      { label: t("تعديل", "Edit"), Icon: Pencil, onSelect: () => setDialog({ kind: "edit", partner: p }) },
+                      { label: p.linkedUserId ? t("تغيير الحساب المربوط", "Change linked account") : t("ربط حساب", "Link account"), Icon: Link2, onSelect: () => setDialog({ kind: "link", partner: p }) },
+                      { label: p.isActive ? t("إيقاف", "Turn off") : t("تفعيل", "Turn on"), Icon: Power, danger: p.isActive, separatorBefore: true, onSelect: () => toggle(p) },
                     ]}
                   />
                 </td>
@@ -110,7 +114,7 @@ export default function AdminPartnersPage() {
             {!isLoading && partners?.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-zinc-500">
-                  لا يوجد شركاء بعد.
+                  {t("لا يوجد شركاء بعد.", "No partners yet.")}
                 </td>
               </tr>
             )}
@@ -126,6 +130,7 @@ export default function AdminPartnersPage() {
 }
 
 function PartnerDialog({ partner, onClose }: { partner?: Partner; onClose: () => void }) {
+  const { t } = useI18n();
   const [name, setName] = useState(partner?.name ?? "");
   const [type, setType] = useState<PartnerType>(partner?.type ?? "Teacher");
   const [phone, setPhone] = useState(partner?.contactPhone ?? "");
@@ -137,9 +142,9 @@ function PartnerDialog({ partner, onClose }: { partner?: Partner; onClose: () =>
   const commissionNum = Number(commission);
   const problem =
     name.trim().length < 2
-      ? "الاسم من 2 إلى 150 حرفًا"
+      ? t("الاسم من 2 إلى 150 حرفًا", "The name is 2 to 150 characters")
       : !(commission.trim() !== "" && commissionNum >= 0 && commissionNum <= 100)
-        ? "العمولة من 0 إلى 100٪"
+        ? t("العمولة من 0 إلى 100٪", "The commission is 0 to 100%")
         : null;
 
   const submit = () => {
@@ -152,7 +157,8 @@ function PartnerDialog({ partner, onClose }: { partner?: Partner; onClose: () =>
       },
       {
         onSuccess: () => {
-          toast.success(partner ? "تم حفظ الشريك. النسبة الجديدة تنطبق على المبيعات القادمة فقط." : "تم إنشاء الشريك");
+          if (partner) toastSuccess("تم حفظ الشريك. النسبة الجديدة تنطبق على المبيعات القادمة فقط.", "Partner saved. The new rate applies to future sales only.");
+          else toastSuccess("تم إنشاء الشريك", "Partner created");
           onClose();
         },
         onError: (err) => setError(getApiErrorMessage(err)),
@@ -162,43 +168,43 @@ function PartnerDialog({ partner, onClose }: { partner?: Partner; onClose: () =>
 
   return (
     <Modal
-      title={partner ? `تعديل ${partner.name}` : "شريك جديد"}
-      description={partner ? undefined : "الشريك سجل أولاً؛ ربط حسابه في متقن خطوة بعدها."}
+      title={partner ? t(`تعديل ${partner.name}`, `Edit ${partner.name}`) : t("شريك جديد", "New partner")}
+      description={partner ? undefined : t("الشريك سجل أولاً؛ ربط حسابه في متقن خطوة بعدها.", "The partner is a record first; linking their Motqin account is a later step.")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={submit} disabled={!!problem || save.isPending} className={cn(primaryButton, "flex-1")}>
-            {save.isPending ? "جارٍ الحفظ..." : "حفظ"}
+            {save.isPending ? t("جارٍ الحفظ...", "Saving...") : t("حفظ", "Save")}
           </button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="الاسم">
+        <Field label={t("الاسم", "Name")}>
           <input dir="auto" value={name} maxLength={150} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="النوع">
+        <Field label={t("النوع", "Type")}>
           <Segmented<PartnerType>
             value={type}
             onChange={setType}
             options={[
-              { value: "Teacher", label: "مدرس" },
-              { value: "Center", label: "سنتر" },
+              { value: "Teacher", label: t("مدرس", "Teacher") },
+              { value: "Center", label: t("سنتر", "Center") },
             ]}
           />
         </Field>
-        <Field label="هاتف التواصل (اختياري)">
+        <Field label={t("هاتف التواصل (اختياري)", "Contact phone (optional)")}>
           <input dir="ltr" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} className={inputClass} />
         </Field>
-        <Field label="العمولة (٪)" hint={partner ? "النسبة الجديدة تنطبق على المبيعات القادمة فقط." : undefined}>
+        <Field label={t("العمولة (٪)", "Commission (%)")} hint={partner ? t("النسبة الجديدة تنطبق على المبيعات القادمة فقط.", "The new rate applies to future sales only.") : undefined}>
           <input dir="ltr" inputMode="decimal" value={commission} onChange={(e) => setCommission(e.target.value)} className={inputClass} />
         </Field>
         <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
           <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
-          نشط (الشريك الموقوف لا يحصل على عمولة من المبيعات الجديدة)
+          {t("نشط (الشريك الموقوف لا يحصل على عمولة من المبيعات الجديدة)", "Active (a stopped partner gets no commission on new sales)")}
         </label>
         {problem && <p className="text-sm text-amber-700 dark:text-amber-400">{problem}</p>}
         {error && <ErrorBox message={error} />}
@@ -208,6 +214,7 @@ function PartnerDialog({ partner, onClose }: { partner?: Partner; onClose: () =>
 }
 
 function LinkDialog({ partner, onClose }: { partner: Partner; onClose: () => void }) {
+  const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [error, setError] = useState<string | null>(null);
   const link = useLinkPartnerUser();
@@ -219,7 +226,7 @@ function LinkDialog({ partner, onClose }: { partner: Partner; onClose: () => voi
       { id: partner.id, phoneNumber: phone.trim() },
       {
         onSuccess: () => {
-          toast.success("تم ربط الحساب");
+          toastSuccess("تم ربط الحساب", "Account linked");
           onClose();
         },
         onError: (err) => setError(getApiErrorMessage(err)),
@@ -229,26 +236,26 @@ function LinkDialog({ partner, onClose }: { partner: Partner; onClose: () => voi
 
   return (
     <Modal
-      title={`ربط حساب ${partner.name}`}
-      description="ليفتح الشريك لوحة مبيعاته من حسابه."
+      title={t(`ربط حساب ${partner.name}`, `Link ${partner.name}'s account`)}
+      description={t("ليفتح الشريك لوحة مبيعاته من حسابه.", "So the partner can open their sales dashboard from their account.")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={submit} disabled={!phone.trim() || link.isPending} className={cn(primaryButton, "flex-1")}>
-            {link.isPending ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />} ربط
+            {link.isPending ? <Loader2 size={16} className="animate-spin" /> : <UserCheck size={16} />} {t("ربط", "Link")}
           </button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="رقم هاتف الحساب" hint="حساب مسجل في متقن (ليس زائرًا).">
+        <Field label={t("رقم هاتف الحساب", "Account phone number")} hint={t("حساب مسجل في متقن (ليس زائرًا).", "A registered Motqin account (not a guest).")}>
           <input dir="ltr" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="01xxxxxxxxx" className={inputClass} />
         </Field>
         <p className="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-          سيصبح هذا الحساب حساب مدرس إذا كان دوره أقل من ذلك. حسابات المديرين تحتفظ بدورها.
+          {t("سيصبح هذا الحساب حساب مدرس إذا كان دوره أقل من ذلك. حسابات المديرين تحتفظ بدورها.", "This account becomes a teacher account if its role is lower. Admin accounts keep their role.")}
         </p>
         {error && <ErrorBox message={error} />}
       </div>
@@ -257,12 +264,13 @@ function LinkDialog({ partner, onClose }: { partner: Partner; onClose: () => voi
 }
 
 function ReportDialog({ partner, onClose }: { partner: Partner; onClose: () => void }) {
+  const { t } = useI18n();
   const [range, setRange] = useState<SalesRange>("month");
   const { from, to } = rangeDates(range);
   const { data: report, isFetching } = usePartnerReport(partner.id, from, to);
 
   return (
-    <Modal title={`مبيعات ${partner.name}`} onClose={onClose} className="max-w-5xl">
+    <Modal title={t(`مبيعات ${partner.name}`, `${partner.name}'s sales`)} onClose={onClose} className="max-w-5xl">
       {report ? (
         <PartnerReportView report={report} range={range} onRangeChange={setRange} loading={isFetching} />
       ) : (

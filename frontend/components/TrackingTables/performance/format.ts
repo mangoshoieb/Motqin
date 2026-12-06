@@ -1,5 +1,6 @@
 import { formatNumber } from "@/app/lib/tracking-table";
 import { Standing } from "@/app/types/tracking-table.types";
+import { tx } from "@/app/lib/i18n";
 
 // The report's numbers arrive rounded to 1 decimal — add % and don't round
 // again. Any null reads "—".
@@ -13,9 +14,9 @@ export const signed = (value: number) =>
 // The class spread as a word, per the guide: the number goes in a tooltip.
 export const spreadWord = (stdDev: number | null | undefined) => {
   if (stdDev == null) return "—";
-  if (stdDev < 10) return "متقارب";
-  if (stdDev <= 20) return "متوسط التفاوت";
-  return "متفاوت جداً";
+  if (stdDev < 10) return tx("متقارب", "Close together");
+  if (stdDev <= 20) return tx("متوسط التفاوت", "Somewhat spread");
+  return tx("متفاوت جداً", "Widely spread");
 };
 
 // Diverging, from the warm pole through a neutral midpoint to the cool one

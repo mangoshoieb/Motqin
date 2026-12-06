@@ -9,13 +9,14 @@ import { cn } from "@/app/lib/utils";
 import { useRestartRepetition } from "@/app/hooks/useRestartRepetition";
 import { getApiErrorMessage } from "@/app/lib/api-error";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface StartQuizButtonProps {
   lessonId: string;
   category: string;
   quizHref: string;
   // Some questions of this category are already finished — the main action
-  // then continues ("أكمل") rather than starts ("ابدأ").
+  // then continues (t("أكمل", "Continue")) rather than starts (t("ابدأ", "Start")).
   hasProgress: boolean;
   disabled?: boolean;
 }
@@ -30,13 +31,14 @@ export const StartQuizButton = ({
   hasProgress,
   disabled = false,
 }: StartQuizButtonProps) => {
+  const { t } = useI18n();
   const router = useRouter();
   const restart = useRestartRepetition(lessonId);
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmRestart, setConfirmRestart] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const mainLabel = hasProgress ? "أكمل" : "ابدأ";
+  const mainLabel = hasProgress ? t("أكمل", "Continue") : t("ابدأ", "Start");
 
   // Close on a click outside or Escape.
   useEffect(() => {
@@ -78,7 +80,7 @@ export const StartQuizButton = ({
           aria-disabled={disabled}
           className="flex items-center px-6 py-3 transition hover:bg-blue-700 dark:hover:bg-blue-500"
         >
-          {busy ? "جاري إعادة الضبط..." : mainLabel}
+          {busy ? t("جاري إعادة الضبط...", "Resetting...") : mainLabel}
         </Link>
         <span className="w-px bg-white/30" aria-hidden />
         <button
@@ -86,7 +88,7 @@ export const StartQuizButton = ({
           onClick={() => setMenuOpen((open) => !open)}
           aria-haspopup="menu"
           aria-expanded={menuOpen}
-          aria-label="خيارات البدء"
+          aria-label={t("خيارات البدء", "Start options")}
           className="flex items-center px-3 transition hover:bg-blue-700 dark:hover:bg-blue-500"
         >
           <ChevronDown className={cn("size-4 transition-transform", menuOpen && "rotate-180")} />
@@ -108,7 +110,7 @@ export const StartQuizButton = ({
             <span>
               <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{mainLabel}</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                {hasProgress ? "تابع من حيث توقفت" : "ابدأ معلومات هذه الفئة"}
+                {hasProgress ? t("تابع من حيث توقفت", "Pick up where you left off") : t("ابدأ معلومات هذه الفئة", "Start this category's facts")}
               </span>
             </span>
           </Link>
@@ -119,13 +121,13 @@ export const StartQuizButton = ({
               setMenuOpen(false);
               setConfirmRestart(true);
             }}
-            className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-right transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
+            className="flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-start transition hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
             <RotateCcw className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span>
-              <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">البدء من جديد</span>
+              <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("البدء من جديد", "Start over")}</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                تعود كل معلومات هذه الفئة إلى غير مكتملة
+                {t("تعود كل معلومات هذه الفئة إلى غير مكتملة", "Every fact in this category goes back to not done")}
               </span>
             </span>
           </button>
@@ -134,10 +136,10 @@ export const StartQuizButton = ({
 
       {confirmRestart && (
         <ConfirmDialog
-          title="البدء من جديد؟"
-          message="ستعود كل المعلومات التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ من أولها. موعد مراجعتك القادمة لن يتغير."
-          confirmLabel="ابدأ من جديد"
-          cancelLabel="إلغاء"
+          title={t("البدء من جديد؟", "Start over?")}
+          message={t("ستعود كل المعلومات التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ من أولها. موعد مراجعتك القادمة لن يتغير.", "Every fact you finished in this category goes back to not done and you start from the beginning. Your next review date won't change.")}
+          confirmLabel={t("ابدأ من جديد", "Start over")}
+          cancelLabel={t("إلغاء", "Cancel")}
           onConfirm={handleRestart}
           onCancel={() => setConfirmRestart(false)}
         />

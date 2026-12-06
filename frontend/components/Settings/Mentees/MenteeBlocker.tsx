@@ -11,6 +11,9 @@ import {
   parseUtc,
 } from "@/app/lib/distraction-blocker";
 import { MenteeDetail } from "@/app/types/mentorship.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { lookupName } from "@/app/types/lookup.types";
 
 type Blocker = NonNullable<MenteeDetail["blocker"]>;
 
@@ -24,13 +27,14 @@ const SettingLine = ({ label, on }: { label: string; on: boolean }) => (
       )}
     >
       {on ? <Check size={14} /> : <Minus size={14} />}
-      {on ? "مفعّل" : "متوقف"}
+      {on ? tx("مفعّل", "On") : tx("متوقف", "Off")}
     </span>
   </li>
 );
 
 // The student's blocker as the mentor may see it: read-only.
 export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
+  const { t } = useI18n();
   const { data: weekDaysData } = useWeekDays();
   const weekDays = weekDaysData?.length ? weekDaysData : WEEK_DAYS_FALLBACK;
   const { settings, schedules, lock } = blocker;
@@ -52,27 +56,27 @@ export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
         >
           {unlocked ? <LockOpen size={14} /> : <Lock size={14} />}
           {unlocked
-            ? `الإعدادات مفتوحة للتعديل حتى ${formatClock(unlockedUntil)}`
-            : "الإعدادات مقفلة، وتغييرها يحتاج رمزًا من حامل القفل"}
+            ? t(`الإعدادات مفتوحة للتعديل حتى ${formatClock(unlockedUntil)}`, `Settings are open for editing until ${formatClock(unlockedUntil)}`)
+            : t("الإعدادات مقفلة، وتغييرها يحتاج رمزًا من حامل القفل", "Settings are locked; changing them needs a code from the lock holder")}
         </p>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <div>
-          <h3 className="mb-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">الإعدادات</h3>
+          <h3 className="mb-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("الإعدادات", "Settings")}</h3>
           <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            <SettingLine label="الحجب أثناء جلسات المذاكرة" on={settings.blockDuringStudySessions} />
+            <SettingLine label={t("الحجب أثناء جلسات المذاكرة", "Blocking during study sessions")} on={settings.blockDuringStudySessions} />
             {settings.blockDuringStudySessions && (
-              <SettingLine label="رفع الحجب في الاستراحات" on={settings.unblockDuringBreaks} />
+              <SettingLine label={t("رفع الحجب في الاستراحات", "Lifting the block in breaks")} on={settings.unblockDuringBreaks} />
             )}
-            <SettingLine label="بدء حجب الخطة تلقائيًا" on={settings.autoStartPlanBlock} />
+            <SettingLine label={t("بدء حجب الخطة تلقائيًا", "Starting plan blocking automatically")} on={settings.autoStartPlanBlock} />
           </ul>
 
           <h3 className="mb-2 mt-4 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            المواقع المحجوبة ({settings.blockedWebsites.length})
+            {t("المواقع المحجوبة", "Blocked sites")} ({settings.blockedWebsites.length})
           </h3>
           {settings.blockedWebsites.length === 0 ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">لا شيء.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("لا شيء.", "Nothing.")}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {settings.blockedWebsites.map((site) => (
@@ -88,10 +92,10 @@ export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
           )}
 
           <h3 className="mb-2 mt-4 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            التطبيقات المسموحة ({settings.allowedApps.length})
+            {t("التطبيقات المسموحة", "Allowed apps")} ({settings.allowedApps.length})
           </h3>
           {settings.allowedApps.length === 0 ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">كل التطبيقات تُحجب أثناء الحجب.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("كل التطبيقات تُحجب أثناء الحجب.", "Every app is blocked while blocking is on.")}</p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
               {settings.allowedApps.map((appId) => (
@@ -109,10 +113,10 @@ export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
 
         <div>
           <h3 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            جداول الحجب ({schedules.length})
+            {t("جداول الحجب", "Blocking schedules")} ({schedules.length})
           </h3>
           {schedules.length === 0 ? (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">لا توجد جداول.</p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("لا توجد جداول.", "No schedules.")}</p>
           ) : (
             <ul className="flex flex-col gap-2">
               {schedules.map((schedule) => {
@@ -128,14 +132,14 @@ export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
                     <p className="flex items-center gap-2 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                       {isPlan ? <ListChecks size={15} /> : <Clock size={15} />}
                       {isPlan
-                        ? "حتى إنهاء خطة اليوم"
+                        ? t("حتى إنهاء خطة اليوم", "Until today's plan is done")
                         : `${formatTimeOfDay(schedule.startTime)} — ${formatTimeOfDay(schedule.endTime)}`}
                       {!isPlan && crossesMidnight(schedule.startTime, schedule.endTime) && (
-                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">(لليوم التالي)</span>
+                        <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">{t("(لليوم التالي)", "(next day)")}</span>
                       )}
                       {!schedule.isEnabled && (
                         <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                          متوقف
+                          {t("متوقف", "Off")}
                         </span>
                       )}
                     </p>
@@ -150,7 +154,7 @@ export const MenteeBlocker = ({ blocker }: { blocker: Blocker }) => {
                               : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-500",
                           )}
                         >
-                          {day.nameAr}
+                          {lookupName(day)}
                         </span>
                       ))}
                     </div>

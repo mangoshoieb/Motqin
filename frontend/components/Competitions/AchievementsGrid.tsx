@@ -4,6 +4,7 @@ import { Lock } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { ACHIEVEMENT_CATEGORY_LABELS } from "@/app/constants/competition.constants";
 import { Achievement, AchievementCategory } from "@/app/types/competition.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const CATEGORY_ORDER: AchievementCategory[] = [
   "discipline",
@@ -20,16 +21,17 @@ interface AchievementsGridProps {
 // rank, never a badge — which is what keeps a student from disappearing after
 // one relegation.
 export const AchievementsGrid = ({ achievements }: AchievementsGridProps) => {
+  const { t } = useI18n();
   const unlocked = achievements.filter((a) => a.unlockedAt !== null).length;
 
   return (
-    <section className="space-y-6" dir="rtl">
+    <section className="space-y-6">
       <div className="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h3 className="font-bold text-zinc-900 dark:text-zinc-100">إنجازاتي</h3>
+            <h3 className="font-bold text-zinc-900 dark:text-zinc-100">{t("إنجازاتي", "My achievements")}</h3>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              الشارات دائمة — لا تفقدها مهما تغيّر ترتيبك في الدوري
+              {t("الشارات دائمة — لا تفقدها مهما تغيّر ترتيبك في الدوري", "Badges are for keeps — you won't lose them however your league rank changes")}
             </p>
           </div>
 

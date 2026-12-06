@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { tx } from "@/app/lib/i18n";
 
 // Title row of an admin screen, with its main actions on the left.
 export function AdminHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
@@ -39,7 +40,7 @@ export function ErrorBox({ message, extra }: { message: string; extra?: string[]
   return (
     <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-200">
       <p className="font-semibold">{message}</p>
-      {extra && extra.length > 0 && <p className="mt-1 text-xs opacity-80">{extra.join("، ")}</p>}
+      {extra && extra.length > 0 && <p className="mt-1 text-xs opacity-80">{extra.join(tx("، ", ", "))}</p>}
     </div>
   );
 }

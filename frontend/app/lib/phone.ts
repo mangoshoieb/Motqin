@@ -1,7 +1,8 @@
+import { tx } from "@/app/lib/i18n";
 const toLatinDigits = (input: string) =>
   input
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)) // i18n-ok: Arabic digits
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)); // i18n-ok
 
 // An Egyptian mobile in its local form (01XXXXXXXXX), from 01…, +20…, 0020…,
 // spaces and Arabic digits; null for anything else.
@@ -18,7 +19,7 @@ export function normalizeEgyptianPhone(input: string): string | null {
 
 export const EGYPT_DIAL_CODE = 20;
 
-export const PHONE_REQUIRED_MESSAGE = "أدخل رقم الهاتف";
+export const phoneRequiredMessage = () => tx("أدخل رقم الهاتف", "Enter your phone number");
 
 // The phone fields' value: the picked country's dial code and the number.
 export interface PhoneValue {

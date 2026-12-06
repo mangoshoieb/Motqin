@@ -35,6 +35,7 @@ import { useAddRow } from "@/app/hooks/useTrackingTables";
 import { CellValue, ColumnType, RowSort, TrackingColumn, TrackingRow } from "@/app/types/tracking-table.types";
 import { Dropdown, type MenuEntry } from "../ui";
 import { Cell } from "./Cell";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const WIDTHS: Record<ColumnType | "Phone" | "Name", string> = {
   Name: "min-w-40 sm:min-w-56",
@@ -98,6 +99,7 @@ export interface GridPermissions {
 const ALL_ALLOWED: GridPermissions = { editTables: true, addRows: true, editRows: true, deleteRows: true };
 
 export function Grid(props: GridProps) {
+  const { t } = useI18n();
   const { fields, rows, view, selected, loading } = props;
   const can = props.permissions ?? ALL_ALLOWED;
   const density = TABLE_DENSITIES[view.density];
@@ -121,7 +123,7 @@ export function Grid(props: GridProps) {
                   checked={allSelected}
                   indeterminate={someSelected}
                   onChange={props.onToggleAll}
-                  label="تحديد الكل"
+                  label={t("تحديد الكل", "Select all")}
                   accent={color.text}
                 />
               </th>
@@ -163,10 +165,10 @@ export function Grid(props: GridProps) {
                   <button
                     type="button"
                     onClick={props.onAddColumn}
-                    title="إضافة عمود"
+                    title={t("إضافة عمود", "Add a column")}
                     className="flex h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-zinc-500 transition hover:bg-zinc-200/70 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                   >
-                    <Plus size={16} /> عمود
+                    <Plus size={16} /> {t("عمود", "Column")}
                   </button>
                 )}
               </th>
@@ -191,7 +193,7 @@ export function Grid(props: GridProps) {
                         <Checkbox
                           checked={isSelected}
                           onChange={() => props.onToggleRow(row.id)}
-                          label={`تحديد ${row.fullName}`}
+                          label={t(`تحديد ${row.fullName}`, `Select ${row.fullName}`)}
                           accent={color.text}
                         />
                       </td>
@@ -214,7 +216,7 @@ export function Grid(props: GridProps) {
                                 <Cell row={row} field={field} readOnly={!can.editRows} onSave={(v) => props.onSaveCell(row, field, v)} />
                               </div>
                               {row.noParentMessages && (
-                                <span title="ولي الأمر لا يستقبل رسائل">
+                                <span title={t("ولي الأمر لا يستقبل رسائل", "The parent doesn't get messages")}>
                                   <BellOff size={14} className="shrink-0 text-amber-500 dark:text-amber-400" />
                                 </span>
                               )}
@@ -234,10 +236,10 @@ export function Grid(props: GridProps) {
               <tr>
                 <td colSpan={fields.length + 2} className="px-6 py-12 text-center text-sm text-zinc-500">
                   {props.filtered
-                    ? "لا يوجد متعلمون يطابقون البحث أو التصفية."
+                    ? t("لا يوجد متعلمون يطابقون البحث أو التصفية.", "No learners match the search or filter.")
                     : can.addRows
-                      ? "لا يوجد متعلمون بعد. أضف أول متعلم من الصف بالأسفل."
-                      : "لا يوجد متعلمون بعد."}
+                      ? t("لا يوجد متعلمون بعد. أضف أول متعلم من الصف بالأسفل.", "No learners yet. Add the first one from the row below.")
+                      : t("لا يوجد متعلمون بعد.", "No learners yet.")}
                 </td>
               </tr>
             )}
@@ -308,6 +310,7 @@ function HeaderCell({
   onDragEnd?: () => void;
   onDrop?: () => void;
 }) {
+  const { t } = useI18n();
   const sorted = sort?.field === field.id ? sort : null;
   // Sorting and hiding are the viewer's own; changing columns needs EditTables.
   const column = field.kind === "column" && (permissions ?? ALL_ALLOWED).editTables ? field.column : null;
@@ -316,27 +319,27 @@ function HeaderCell({
 
   const items: MenuEntry[] = [
     {
-      label: "ترتيب تصاعدي",
+      label: t("ترتيب تصاعدي", "Sort ascending"),
       Icon: ArrowUp,
       active: sorted?.desc === false,
       onSelect: () => onSort({ field: field.id, desc: false }),
     },
     {
-      label: "ترتيب تنازلي",
+      label: t("ترتيب تنازلي", "Sort descending"),
       Icon: ArrowDown,
       active: sorted?.desc === true,
       onSelect: () => onSort({ field: field.id, desc: true }),
     },
   ];
-  if (sorted) items.push({ label: "إلغاء الترتيب", onSelect: () => onSort(null) });
+  if (sorted) items.push({ label: t("إلغاء الترتيب", "Clear sorting"), onSelect: () => onSort(null) });
   if (column) {
-    items.push({ label: "تعديل العمود", Icon: Pencil, separatorBefore: true, onSelect: () => onEditColumn(column) });
+    items.push({ label: t("تعديل العمود", "Edit the column"), Icon: Pencil, separatorBefore: true, onSelect: () => onEditColumn(column) });
   }
   if (field.id !== "name") {
-    items.push({ label: "إخفاء من العرض", Icon: EyeOff, separatorBefore: !column, onSelect: () => onHideField(field.id) });
+    items.push({ label: t("إخفاء من العرض", "Hide from view"), Icon: EyeOff, separatorBefore: !column, onSelect: () => onHideField(field.id) });
   }
   if (column) {
-    items.push({ label: "حذف العمود", Icon: Trash2, danger: true, onSelect: () => onDeleteColumn(column) });
+    items.push({ label: t("حذف العمود", "Delete the column"), Icon: Trash2, danger: true, onSelect: () => onDeleteColumn(column) });
   }
 
   return (
@@ -364,7 +367,7 @@ function HeaderCell({
         items={items}
         header={
           examMax ? (
-            <p className="px-3 pb-1 pt-1.5 text-xs text-zinc-500">من {formatNumber(examMax)} درجة</p>
+            <p className="px-3 pb-1 pt-1.5 text-xs text-zinc-500">{t(`من ${formatNumber(examMax)} درجة`, `Out of ${formatNumber(examMax)}`)}</p>
           ) : undefined
         }
         trigger={
@@ -399,17 +402,18 @@ function RowMenu({
   onDeleteRow,
   permissions,
 }: GridProps & { row: TrackingRow }) {
+  const { t } = useI18n();
   const can = permissions ?? ALL_ALLOWED;
   const items: MenuEntry[] = [];
   if (can.editRows) {
     items.push(
       row.noParentMessages
-        ? { label: "تفعيل رسائل ولي الأمر", Icon: BellRing, onSelect: () => onToggleMessages(row) }
-        : { label: "إيقاف رسائل ولي الأمر", Icon: BellOff, onSelect: () => onToggleMessages(row) },
+        ? { label: t("تفعيل رسائل ولي الأمر", "Turn on parent messages"), Icon: BellRing, onSelect: () => onToggleMessages(row) }
+        : { label: t("إيقاف رسائل ولي الأمر", "Turn off parent messages"), Icon: BellOff, onSelect: () => onToggleMessages(row) },
     );
   }
   if (can.deleteRows) {
-    items.push({ label: "حذف المتعلم", Icon: Trash2, danger: true, separatorBefore: items.length > 0, onSelect: () => onDeleteRow(row) });
+    items.push({ label: t("حذف المتعلم", "Delete the learner"), Icon: Trash2, danger: true, separatorBefore: items.length > 0, onSelect: () => onDeleteRow(row) });
   }
   if (items.length === 0) return null;
 
@@ -419,7 +423,7 @@ function RowMenu({
       trigger={
         <button
           type="button"
-          aria-label="خيارات المتعلم"
+          aria-label={t("خيارات المتعلم", "Learner options")}
           className="shrink-0 rounded-md p-1 text-zinc-400 opacity-0 transition hover:bg-zinc-200 hover:text-zinc-700 focus:opacity-100 group-hover/row:opacity-100 data-[popup-open]:opacity-100 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
         >
           <MoreHorizontal size={16} />
@@ -441,6 +445,7 @@ function AddStudentRow({
   fields: GridField[];
   density: (typeof TABLE_DENSITIES)[keyof typeof TABLE_DENSITIES];
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState({ name: "", studentPhone: "", parentPhone: "" });
   const nameRef = useRef<HTMLInputElement>(null);
@@ -486,7 +491,7 @@ function AddStudentRow({
             onClick={() => setOpen(true)}
             className="sticky start-0 flex h-11 items-center gap-2 px-4 text-sm font-semibold text-zinc-500 transition hover:text-blue-600 dark:hover:text-blue-300"
           >
-            <Plus size={16} /> إضافة متعلم
+            <Plus size={16} /> {t("إضافة متعلم", "Add a learner")}
           </button>
         </td>
       </tr>
@@ -515,7 +520,7 @@ function AddStudentRow({
               dir={field.id === "name" ? "auto" : "ltr"}
               inputMode={field.id === "name" ? undefined : "tel"}
               maxLength={field.id === "name" ? TRACKING_LIMITS.STUDENT_NAME : 20}
-              placeholder={field.id === "name" ? "اسم المتعلم ثم Enter" : "01xxxxxxxxx"}
+              placeholder={field.id === "name" ? t("اسم المتعلم ثم Enter", "Learner name, then Enter") : "01xxxxxxxxx"}
               value={draft[field.id]}
               onChange={(e) => setDraft((prev) => ({ ...prev, [field.id]: e.target.value }))}
               onKeyDown={onKeyDown}
@@ -532,14 +537,14 @@ function AddStudentRow({
             disabled={!draft.name.trim() || addRow.isPending}
             className="rounded-lg bg-blue-600 dark:bg-blue-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-50"
           >
-            {addRow.isPending ? "..." : "إضافة"}
+            {addRow.isPending ? "..." : t("إضافة", "Add")}
           </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
             className="rounded-lg px-2 py-1.5 text-xs font-semibold text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800"
           >
-            إغلاق
+            {t("إغلاق", "Close")}
           </button>
         </div>
       </td>
@@ -559,6 +564,7 @@ function SummaryRow({
   total: number;
   cellClass: string;
 }) {
+  const { t } = useI18n();
   const partial = total > rows.length;
   return (
     <tfoot>
@@ -568,15 +574,15 @@ function SummaryRow({
           let primary = "";
           let secondary: string | undefined;
           if (index === 0) {
-            primary = partial ? "ملخص الصفحة" : "الملخص";
-            secondary = `${formatNumber(rows.length)} متعلم`;
+            primary = partial ? t("ملخص الصفحة", "Page summary") : t("الملخص", "Summary");
+            secondary = t(`${formatNumber(rows.length)} متعلم`, `${formatNumber(rows.length)} learners`);
           } else if (field.kind === "column") {
             const summary = summarizeColumn(field.column, rows);
             primary = summary?.primary ?? "";
             secondary = summary?.secondary;
           } else {
             const count = rows.filter((r) => r[field.id as "studentPhone" | "parentPhone"]).length;
-            primary = `مسجل ${formatNumber(count)} / ${formatNumber(rows.length)}`;
+            primary = t(`مسجل ${formatNumber(count)} / ${formatNumber(rows.length)}`, `Entered ${formatNumber(count)} / ${formatNumber(rows.length)}`);
           }
           return (
             <td

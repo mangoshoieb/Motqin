@@ -16,6 +16,7 @@ import {
   PerformanceFlagsLookup,
   ReportMessageStatus,
 } from "../types/tracking-table.types";
+import { tx } from "@/app/lib/i18n";
 
 const BASE = "/tracking-tables";
 
@@ -73,36 +74,36 @@ export const MAX_ASSISTANTS = 10;
 // GET /lookups/assistant-permissions as the guide gives it, in display order —
 // used until the lookup answers (it isn't on every server yet).
 export const ASSISTANT_PERMISSIONS_FALLBACK: AssistantPermissionItem[] = [
-  { value: 1, key: "CreateTables", nameAr: "إنشاء جداول", nameEn: "Create tables" },
-  { value: 2, key: "EditTables", nameAr: "تعديل الجداول والأعمدة", nameEn: "Edit tables and columns" },
-  { value: 4, key: "AddRows", nameAr: "إضافة متعلمين", nameEn: "Add students" },
-  { value: 8, key: "EditRows", nameAr: "تعديل بيانات المتعلمين", nameEn: "Edit students" },
-  { value: 16, key: "DeleteRows", nameAr: "حذف المتعلمين", nameEn: "Delete students" },
-  { value: 32, key: "DeleteTables", nameAr: "حذف الجداول", nameEn: "Delete tables" },
-  { value: 64, key: "Import", nameAr: "استيراد من Excel", nameEn: "Import from Excel" },
-  { value: 128, key: "Export", nameAr: "تصدير إلى Excel", nameEn: "Export to Excel" },
-  { value: 256, key: "PrepareReports", nameAr: "تجهيز تقارير أولياء الأمور", nameEn: "Prepare parent reports" },
-  { value: 512, key: "SendReports", nameAr: "إرسال التقارير", nameEn: "Send reports" },
+  { value: 1, key: "CreateTables", nameAr: "إنشاء جداول", nameEn: "Create tables" }, // i18n-ok (lookup fallback)
+  { value: 2, key: "EditTables", nameAr: "تعديل الجداول والأعمدة", nameEn: "Edit tables and columns" }, // i18n-ok (lookup fallback)
+  { value: 4, key: "AddRows", nameAr: "إضافة متعلمين", nameEn: "Add learners" }, // i18n-ok (lookup fallback)
+  { value: 8, key: "EditRows", nameAr: "تعديل بيانات المتعلمين", nameEn: "Edit learners" }, // i18n-ok (lookup fallback)
+  { value: 16, key: "DeleteRows", nameAr: "حذف المتعلمين", nameEn: "Delete learners" }, // i18n-ok (lookup fallback)
+  { value: 32, key: "DeleteTables", nameAr: "حذف الجداول", nameEn: "Delete tables" }, // i18n-ok (lookup fallback)
+  { value: 64, key: "Import", nameAr: "استيراد من Excel", nameEn: "Import from Excel" }, // i18n-ok (lookup fallback)
+  { value: 128, key: "Export", nameAr: "تصدير إلى Excel", nameEn: "Export to Excel" }, // i18n-ok (lookup fallback)
+  { value: 256, key: "PrepareReports", nameAr: "تجهيز تقارير أولياء الأمور", nameEn: "Prepare parent reports" }, // i18n-ok (lookup fallback)
+  { value: 512, key: "SendReports", nameAr: "إرسال التقارير", nameEn: "Send reports" }, // i18n-ok (lookup fallback)
 ];
 
 export const COLUMN_TYPES: Record<
   ColumnType,
   { label: string; hint: string; Icon: LucideIcon }
 > = {
-  Text: { label: "نص", hint: "ملاحظة قصيرة حتى 500 حرف", Icon: Type },
-  Number: { label: "رقم", hint: "حضور، واجبات، أي عدد", Icon: Hash },
-  Date: { label: "تاريخ", hint: "موعد تسليم أو حصة", Icon: CalendarDays },
-  YesNo: { label: "نعم / لا", hint: "سلّم الواجب؟ حضر؟", Icon: ToggleRight },
-  Choice: { label: "اختيار", hint: "قائمة تحددها: ممتاز، جيد...", Icon: ListChecks },
-  Exam: { label: "امتحان", hint: "درجة من الدرجة النهائية أو غائب", Icon: GraduationCap },
+  Text: { get label() { return tx("نص", "Text"); }, get hint() { return tx("ملاحظة قصيرة حتى 500 حرف", "A short note up to 500 characters"); }, Icon: Type },
+  Number: { get label() { return tx("رقم", "Number"); }, get hint() { return tx("حضور، واجبات، أي عدد", "Attendance, homework, any number"); }, Icon: Hash },
+  Date: { get label() { return tx("تاريخ", "Date"); }, get hint() { return tx("موعد تسليم أو حصة", "A due date or class"); }, Icon: CalendarDays },
+  YesNo: { get label() { return tx("نعم / لا", "Yes / No"); }, get hint() { return tx("سلّم الواجب؟ حضر؟", "Handed in? Attended?"); }, Icon: ToggleRight },
+  Choice: { get label() { return tx("اختيار", "Choice"); }, get hint() { return tx("قائمة تحددها: ممتاز، جيد...", "A list you set: excellent, good..."); }, Icon: ListChecks },
+  Exam: { get label() { return tx("امتحان", "Exam"); }, get hint() { return tx("درجة من الدرجة النهائية أو غائب", "A mark out of the full mark, or absent"); }, Icon: GraduationCap },
 };
 
 export const COLUMN_TYPE_ORDER: ColumnType[] = ["Exam", "Number", "YesNo", "Choice", "Date", "Text"];
 
 export const CORE_FIELD_LABELS: Record<CoreField, string> = {
-  name: "اسم المتعلم",
-  studentPhone: "رقم المتعلم",
-  parentPhone: "رقم ولي الأمر",
+  get name() { return tx("اسم المتعلم", "Learner name"); },
+  get studentPhone() { return tx("رقم المتعلم", "Learner phone"); },
+  get parentPhone() { return tx("رقم ولي الأمر", "Parent phone"); },
 };
 
 export const CORE_FIELDS: CoreField[] = ["name", "studentPhone", "parentPhone"];
@@ -110,23 +111,23 @@ export const CORE_FIELDS: CoreField[] = ["name", "studentPhone", "parentPhone"];
 export const ABSENT = "absent";
 
 export const FILTER_OP_LABELS: Record<FilterOp, string> = {
-  eq: "يساوي",
-  neq: "لا يساوي",
-  contains: "يحتوي على",
-  gt: "أكبر من",
-  gte: "أكبر من أو يساوي",
-  lt: "أقل من",
-  lte: "أقل من أو يساوي",
-  empty: "فارغ",
-  notEmpty: "غير فارغ",
-  in: "أحد",
+  get eq() { return tx("يساوي", "Equals"); },
+  get neq() { return tx("لا يساوي", "Doesn't equal"); },
+  get contains() { return tx("يحتوي على", "Contains"); },
+  get gt() { return tx("أكبر من", "Greater than"); },
+  get gte() { return tx("أكبر من أو يساوي", "Greater than or equal"); },
+  get lt() { return tx("أقل من", "Less than"); },
+  get lte() { return tx("أقل من أو يساوي", "Less than or equal"); },
+  get empty() { return tx("فارغ", "Empty"); },
+  get notEmpty() { return tx("غير فارغ", "Not empty"); },
+  get in() { return tx("أحد", "Any of"); },
 };
 
 // Same ops, worded for dates.
 export const DATE_OP_LABELS: Partial<Record<FilterOp, string>> = {
-  eq: "في يوم",
-  gt: "بعد",
-  lt: "قبل",
+  get eq() { return tx("في يوم", "On"); },
+  get gt() { return tx("بعد", "After"); },
+  get lt() { return tx("قبل", "Before"); },
 };
 
 // The whole-table look: one accent color and one row size, kept per table in
@@ -146,7 +147,7 @@ export const TABLE_COLORS: Record<
   { label: string; swatch: string; gradient: string; soft: string; text: string; ring: string }
 > = {
   blue: {
-    label: "أزرق",
+    get label() { return tx("أزرق", "Blue"); },
     swatch: "bg-blue-500 dark:bg-blue-700",
     gradient: "from-blue-500 dark:from-blue-700 to-indigo-600 dark:to-indigo-800",
     soft: "bg-blue-50 dark:bg-blue-950/40",
@@ -154,7 +155,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-blue-500",
   },
   violet: {
-    label: "بنفسجي",
+    get label() { return tx("بنفسجي", "Violet"); },
     swatch: "bg-violet-500 dark:bg-violet-700",
     gradient: "from-violet-500 dark:from-violet-700 to-purple-600 dark:to-purple-800",
     soft: "bg-violet-50 dark:bg-violet-950/40",
@@ -162,7 +163,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-violet-500",
   },
   emerald: {
-    label: "أخضر",
+    get label() { return tx("أخضر", "Green"); },
     swatch: "bg-emerald-500 dark:bg-emerald-700",
     gradient: "from-emerald-500 dark:from-emerald-700 to-teal-600 dark:to-teal-800",
     soft: "bg-emerald-50 dark:bg-emerald-950/40",
@@ -170,7 +171,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-emerald-500",
   },
   amber: {
-    label: "ذهبي",
+    get label() { return tx("ذهبي", "Gold"); },
     swatch: "bg-amber-500 dark:bg-amber-700",
     gradient: "from-amber-400 dark:from-amber-600 to-orange-500 dark:to-orange-700",
     soft: "bg-amber-50 dark:bg-amber-950/40",
@@ -178,7 +179,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-amber-500",
   },
   rose: {
-    label: "وردي",
+    get label() { return tx("وردي", "Pink"); },
     swatch: "bg-rose-500 dark:bg-rose-700",
     gradient: "from-rose-500 dark:from-rose-700 to-pink-600 dark:to-pink-800",
     soft: "bg-rose-50 dark:bg-rose-950/40",
@@ -186,7 +187,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-rose-500",
   },
   cyan: {
-    label: "سماوي",
+    get label() { return tx("سماوي", "Sky"); },
     swatch: "bg-cyan-500 dark:bg-cyan-700",
     gradient: "from-cyan-500 dark:from-cyan-700 to-sky-600 dark:to-sky-800",
     soft: "bg-cyan-50 dark:bg-cyan-950/40",
@@ -194,7 +195,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-cyan-500",
   },
   orange: {
-    label: "برتقالي",
+    get label() { return tx("برتقالي", "Orange"); },
     swatch: "bg-orange-500 dark:bg-orange-700",
     gradient: "from-orange-500 dark:from-orange-700 to-red-500 dark:to-red-700",
     soft: "bg-orange-50 dark:bg-orange-950/40",
@@ -202,7 +203,7 @@ export const TABLE_COLORS: Record<
     ring: "ring-orange-500",
   },
   slate: {
-    label: "رمادي",
+    get label() { return tx("رمادي", "Gray"); },
     swatch: "bg-slate-500",
     gradient: "from-slate-500 to-zinc-700",
     soft: "bg-slate-100 dark:bg-slate-800/60",
@@ -219,9 +220,9 @@ export const TABLE_DENSITIES: Record<
   TableDensity,
   { label: string; row: string; cell: string; text: string }
 > = {
-  compact: { label: "صغير", row: "h-9", cell: "px-2.5", text: "text-xs" },
-  normal: { label: "متوسط", row: "h-12", cell: "px-3.5", text: "text-sm" },
-  roomy: { label: "كبير", row: "h-16", cell: "px-4", text: "text-[15px]" },
+  compact: { get label() { return tx("صغير", "Small"); }, row: "h-9", cell: "px-2.5", text: "text-xs" },
+  normal: { get label() { return tx("متوسط", "Medium"); }, row: "h-12", cell: "px-3.5", text: "text-sm" },
+  roomy: { get label() { return tx("كبير", "Large"); }, row: "h-16", cell: "px-4", text: "text-[15px]" },
 };
 
 export const TABLE_DENSITY_ORDER: TableDensity[] = ["compact", "normal", "roomy"];
@@ -243,30 +244,30 @@ export const CHOICE_CHIP_COLORS = [
 // Where a template blank can take its text from (besides a column id or
 // "text:..." fixed text).
 export const REPORT_BLANK_SOURCES = [
-  { value: "studentName", label: "اسم المتعلم" },
-  { value: "groupName", label: "اسم المجموعة" },
-  { value: "teacherName", label: "اسم المعلم" },
+  { value: "studentName", get label() { return tx("اسم المتعلم", "Learner name"); } },
+  { value: "groupName", get label() { return tx("اسم المجموعة", "Group name"); } },
+  { value: "teacherName", get label() { return tx("اسم المعلم", "Teacher name"); } },
 ];
 
 export const REPORT_TEXT_PREFIX = "text:";
 
 export const SKIP_REASON_LABELS: Record<string, string> = {
-  no_parent_phone: "لا يوجد رقم ولي أمر",
-  no_messages: "ولي الأمر لا يستقبل رسائل",
-  empty_value: "خانة فارغة",
+  get no_parent_phone() { return tx("لا يوجد رقم ولي أمر", "No parent phone"); },
+  get no_messages() { return tx("ولي الأمر لا يستقبل رسائل", "The parent doesn't receive messages"); },
+  get empty_value() { return tx("خانة فارغة", "Empty cell"); },
 };
 
 export const REPORT_STATUS_META: Record<
   ReportMessageStatus,
   { label: string; className: string }
 > = {
-  Draft: { label: "مسودة", className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
-  Queued: { label: "في الانتظار", className: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300" },
-  Sending: { label: "جارٍ الإرسال", className: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
-  Sent: { label: "تم الإرسال", className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
-  Failed: { label: "فشل", className: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
-  Skipped: { label: "تم التخطي", className: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
-  Cancelled: { label: "أُلغي", className: "bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" },
+  Draft: { get label() { return tx("مسودة", "Draft"); }, className: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300" },
+  Queued: { get label() { return tx("في الانتظار", "Queued"); }, className: "bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300" },
+  Sending: { get label() { return tx("جارٍ الإرسال", "Sending"); }, className: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
+  Sent: { get label() { return tx("تم الإرسال", "Sent"); }, className: "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300" },
+  Failed: { get label() { return tx("فشل", "Failed"); }, className: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
+  Skipped: { get label() { return tx("تم التخطي", "Skipped"); }, className: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300" },
+  Cancelled: { get label() { return tx("أُلغي", "Cancelled"); }, className: "bg-zinc-200 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300" },
 };
 
 // --- Performance report ----------------------------------------------------
@@ -275,21 +276,21 @@ export const REPORT_STATUS_META: Record<
 // lookup answers.
 export const PERFORMANCE_FLAGS_FALLBACK: PerformanceFlagsLookup = {
   standings: [
-    { key: "above", nameAr: "فوق المتوسط", nameEn: "Above average" },
-    { key: "average", nameAr: "متوسط", nameEn: "Average" },
-    { key: "below", nameAr: "تحت المتوسط", nameEn: "Below average" },
+    { key: "above", nameAr: "فوق المتوسط", nameEn: "Above average" }, // i18n-ok (lookup fallback)
+    { key: "average", nameAr: "متوسط", nameEn: "Average" }, // i18n-ok (lookup fallback)
+    { key: "below", nameAr: "تحت المتوسط", nameEn: "Below average" }, // i18n-ok (lookup fallback)
   ],
   flags: [
-    { key: "fell_from_full_mark", nameAr: "تراجع بعد الدرجة النهائية", nameEn: "Fell after a full mark" },
-    { key: "dropped_below_average", nameAr: "نزل تحت المتوسط", nameEn: "Dropped below average" },
-    { key: "rose_above_average", nameAr: "صعد فوق المتوسط", nameEn: "Rose above average" },
-    { key: "big_drop", nameAr: "هبوط كبير", nameEn: "Big drop" },
-    { key: "improving", nameAr: "في تحسن", nameEn: "Improving" },
-    { key: "declining", nameAr: "في تراجع", nameEn: "Declining" },
-    { key: "always_below", nameAr: "دائماً تحت المتوسط", nameEn: "Always below average" },
-    { key: "inconsistent", nameAr: "مستوى غير ثابت", nameEn: "Inconsistent" },
-    { key: "often_absent", nameAr: "كثير الغياب", nameEn: "Often absent" },
-    { key: "missing_scores", nameAr: "درجات غير مسجلة", nameEn: "Missing scores" },
+    { key: "fell_from_full_mark", nameAr: "تراجع بعد الدرجة النهائية", nameEn: "Fell after a full mark" }, // i18n-ok (lookup fallback)
+    { key: "dropped_below_average", nameAr: "نزل تحت المتوسط", nameEn: "Dropped below average" }, // i18n-ok (lookup fallback)
+    { key: "rose_above_average", nameAr: "صعد فوق المتوسط", nameEn: "Rose above average" }, // i18n-ok (lookup fallback)
+    { key: "big_drop", nameAr: "هبوط كبير", nameEn: "Big drop" }, // i18n-ok (lookup fallback)
+    { key: "improving", nameAr: "في تحسن", nameEn: "Improving" }, // i18n-ok (lookup fallback)
+    { key: "declining", nameAr: "في تراجع", nameEn: "Declining" }, // i18n-ok (lookup fallback)
+    { key: "always_below", nameAr: "دائماً تحت المتوسط", nameEn: "Always below average" }, // i18n-ok (lookup fallback)
+    { key: "inconsistent", nameAr: "مستوى غير ثابت", nameEn: "Inconsistent" }, // i18n-ok (lookup fallback)
+    { key: "often_absent", nameAr: "كثير الغياب", nameEn: "Often absent" }, // i18n-ok (lookup fallback)
+    { key: "missing_scores", nameAr: "درجات غير مسجلة", nameEn: "Missing scores" }, // i18n-ok (lookup fallback)
   ],
 };
 

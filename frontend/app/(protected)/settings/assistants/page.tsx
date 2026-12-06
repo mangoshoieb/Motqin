@@ -16,10 +16,13 @@ import { ConfirmDialog } from "@/components/ExecutionBoard/ConfirmDialog";
 import { SignUpToUse } from "@/components/Settings/Mentors/SignUpToUse";
 import { PermissionChips, SharedTables } from "@/components/Settings/Assistants/AssistantBits";
 import { AssistantFormDialog } from "@/components/Settings/Assistants/AssistantFormDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // The teacher's side: who helps with the tracking tables, what each may do,
 // and on which tables.
 const AssistantsSettingsPage = () => {
+  const { t } = useI18n();
   const authKind = useAuthKind();
   const { isTeacher, isLoading: accessLoading } = useTrackingAccess();
   const { data: assistants, isLoading, isError, error, refetch } = useAssistants(isTeacher);
@@ -29,18 +32,18 @@ const AssistantsSettingsPage = () => {
   const [removing, setRemoving] = useState<TrackingAssistant | null>(null);
 
   if (authKind === "guest") {
-    return <SignUpToUse title="مساعدو الجداول" message="أنشئ حسابًا لتستخدم جداول المتابعة." />;
+    return <SignUpToUse title={t("مساعدو الجداول", "Table assistants")} message={t("أنشئ حسابًا لتستخدم جداول المتابعة.", "Create an account to use tracking tables.")} />;
   }
 
   if (authKind === "none" || accessLoading || (isTeacher && isLoading)) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">جاري التحميل...</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("جاري التحميل...", "Loading...")}</p>;
   }
 
   if (!isTeacher) {
     return (
       <div className="rounded-2xl border border-zinc-200 bg-white p-10 text-center dark:border-zinc-800 dark:bg-zinc-900">
-        <h1 className="mb-2 text-xl font-bold text-zinc-900 dark:text-zinc-100">مساعدو الجداول</h1>
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">إضافة المساعدين متاحة لحسابات المعلمين فقط.</p>
+        <h1 className="mb-2 text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("مساعدو الجداول", "Table assistants")}</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("إضافة المساعدين متاحة لحسابات المعلمين فقط.", "Adding assistants is for teacher accounts only.")}</p>
       </div>
     );
   }
@@ -51,7 +54,7 @@ const AssistantsSettingsPage = () => {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <p className="text-sm text-red-600 dark:text-red-400">
-          {notYet ? "إضافة المساعدين غير متاحة على الخادم بعد." : "تعذر تحميل المساعدين"}
+          {notYet ? t("إضافة المساعدين غير متاحة على الخادم بعد.", "Adding assistants isn't on the server yet.") : t("تعذر تحميل المساعدين", "Couldn't load the assistants")}
         </p>
         {!notYet && (
           <button
@@ -60,7 +63,7 @@ const AssistantsSettingsPage = () => {
             className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
           >
             <RotateCcw size={14} />
-            إعادة المحاولة
+            {t("إعادة المحاولة", "Try again")}
           </button>
         )}
       </div>
@@ -74,7 +77,7 @@ const AssistantsSettingsPage = () => {
     setRemoving(null);
     if (!assistant) return;
     removeAssistant.mutate(assistant.id, {
-      onSuccess: () => toast.success(`تمت إزالة ${assistant.name} من المساعدين`),
+      onSuccess: () => toastSuccess(`تمت إزالة ${assistant.name} من المساعدين`, `${assistant.name} removed from your assistants`),
     });
   };
 
@@ -91,9 +94,9 @@ const AssistantsSettingsPage = () => {
       )}
       {removing && (
         <ConfirmDialog
-          title={`إزالة ${removing.name} من المساعدين؟`}
-          description="يُلغى الوصول إلى كل الجداول المشاركة فورًا. ما أُضيف أو عُدّل من قبل يبقى في الجداول."
-          confirmLabel="إزالة"
+          title={t(`إزالة ${removing.name} من المساعدين؟`, `Remove ${removing.name} from your assistants?`)}
+          description={t("يُلغى الوصول إلى كل الجداول المشاركة فورًا. ما أُضيف أو عُدّل من قبل يبقى في الجداول.", "Access to every shared table ends right away. What they added or edited stays in the tables.")}
+          confirmLabel={t("إزالة", "Remove")}
           onConfirm={confirmRemove}
           onClose={() => setRemoving(null)}
         />
@@ -101,28 +104,34 @@ const AssistantsSettingsPage = () => {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">مساعدو الجداول</h1>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t("مساعدو الجداول", "Table assistants")}</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            من يساعدك في <Link href="/tracking-tables" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">جداول المتابعة</Link>، وما يمكن لكل مساعد فعله.
+            {t("من يساعدك في", "Who helps you with")}{" "}
+            <Link href="/tracking-tables" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+              {t("جداول المتابعة", "tracking tables")}
+            </Link>
+            {t("، وما يمكن لكل مساعد فعله.", ", and what each assistant can do.")}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setEditing("new")}
           disabled={atLimit}
-          title={atLimit ? `الحد الأقصى ${MAX_ASSISTANTS} مساعدين` : undefined}
+          title={atLimit ? t(`الحد الأقصى ${MAX_ASSISTANTS} مساعدين`, `At most ${MAX_ASSISTANTS} assistants`) : undefined}
           className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <UserPlus size={16} />
-          إضافة مساعد
+          {t("إضافة مساعد", "Add an assistant")}
         </button>
       </div>
 
       <div className="flex gap-3 rounded-2xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-blue-900 dark:border-blue-900/50 dark:bg-blue-950/30 dark:text-blue-200">
         <Info size={18} className="mt-0.5 shrink-0" />
         <p className="leading-relaxed">
-          الجداول تبقى جداولك: حدودها واسمك في التقارير وباقة الرسائل كلها لك. أي تغيير في الصلاحيات يسري على
-          المساعد من طلبه التالي.
+          {t(
+            "الجداول تبقى جداولك: حدودها واسمك في التقارير وباقة الرسائل كلها لك. أي تغيير في الصلاحيات يسري على المساعد من طلبه التالي.",
+            "The tables stay yours: their limits, your name on reports and the message plan are all yours. Any permission change applies to the assistant from their next request.",
+          )}
         </p>
       </div>
 
@@ -130,7 +139,7 @@ const AssistantsSettingsPage = () => {
         <div className="flex items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 font-bold text-zinc-900 dark:text-zinc-100">
             <UsersRound size={18} className="text-blue-600 dark:text-blue-400" />
-            مساعدوك
+            {t("مساعدوك", "Your assistants")}
           </h2>
           <span className="text-xs text-zinc-500 dark:text-zinc-400">
             {assistants.length} / {MAX_ASSISTANTS}
@@ -139,7 +148,7 @@ const AssistantsSettingsPage = () => {
 
         {assistants.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-8 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-            لا يوجد مساعدون بعد. أضف زميلًا أو سكرتيرًا برقم هاتفه ليساعدك في رصد الدرجات والحضور.
+            {t("لا يوجد مساعدون بعد. أضف زميلًا أو سكرتيرًا برقم هاتفه ليساعدك في رصد الدرجات والحضور.", "No assistants yet. Add a colleague or a secretary by phone number to help you record scores and attendance.")}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -152,7 +161,7 @@ const AssistantsSettingsPage = () => {
                   <UserAvatar name={assistant.name} size={42} />
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-zinc-900 dark:text-zinc-100">{assistant.name}</p>
-                    <p dir="ltr" className="text-right text-xs text-zinc-500 dark:text-zinc-400">
+                    <p dir="ltr" className="text-start text-xs text-zinc-500 dark:text-zinc-400">
                       {assistant.phoneNumber}
                     </p>
                   </div>
@@ -163,16 +172,16 @@ const AssistantsSettingsPage = () => {
                       className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                     >
                       <Pencil size={13} />
-                      الصلاحيات
+                      {t("الصلاحيات", "Permissions")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setRemoving(assistant)}
-                      aria-label={`إزالة ${assistant.name}`}
+                      aria-label={t(`إزالة ${assistant.name}`, `Remove ${assistant.name}`)}
                       className="flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
                     >
                       <UserMinus size={13} />
-                      إزالة
+                      {t("إزالة", "Remove")}
                     </button>
                   </div>
                 </div>

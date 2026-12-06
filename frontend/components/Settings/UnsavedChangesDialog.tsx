@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
+import { tx } from "@/app/lib/i18n";
 
 interface UnsavedChangesDialogProps {
   // Save first, then leave — hidden while a save is already running.
@@ -18,7 +19,6 @@ export const UnsavedChangesDialog = ({
   isSaving = false,
 }: UnsavedChangesDialogProps) => (
   <div
-    dir="rtl"
     role="dialog"
     aria-modal="true"
     onClick={onStay}
@@ -34,10 +34,10 @@ export const UnsavedChangesDialog = ({
         </span>
         <div className="min-w-0">
           <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
-            لديك تغييرات غير محفوظة
+            {tx("لديك تغييرات غير محفوظة", "You have unsaved changes")}
           </h2>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            إذا خرجت الآن ستفقد التعديلات التي أجريتها على التفضيلات. هل تريد حفظها أولًا؟
+            {tx("إذا خرجت الآن ستفقد التعديلات التي أجريتها على التفضيلات. هل تريد حفظها أولًا؟", "If you leave now you'll lose the changes you made to your preferences. Save them first?")}
           </p>
         </div>
       </div>
@@ -48,7 +48,7 @@ export const UnsavedChangesDialog = ({
           onClick={onStay}
           className="rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          البقاء هنا
+          {tx("البقاء هنا", "Stay here")}
         </button>
         <button
           type="button"
@@ -56,7 +56,7 @@ export const UnsavedChangesDialog = ({
           disabled={isSaving}
           className="rounded-lg px-4 py-2 text-sm font-semibold text-red-600 dark:text-red-400 transition hover:bg-red-50 disabled:opacity-60 dark:hover:bg-red-950/30"
         >
-          الخروج دون حفظ
+          {tx("الخروج دون حفظ", "Leave without saving")}
         </button>
         <button
           type="button"
@@ -65,7 +65,7 @@ export const UnsavedChangesDialog = ({
           disabled={isSaving}
           className="rounded-lg bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSaving ? "جاري الحفظ..." : "حفظ ثم الخروج"}
+          {isSaving ? tx("جاري الحفظ...", "Saving...") : tx("حفظ ثم الخروج", "Save and leave")}
         </button>
       </div>
     </div>

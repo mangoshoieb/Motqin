@@ -5,6 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useCountries } from "@/app/hooks/useLookups";
 import { cleanPhoneInput, EGYPT_DIAL_CODE, PhoneValue } from "@/app/lib/phone";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
+import { lookupName } from "@/app/types/lookup.types";
 
 // 🇪🇬 from "EG". Windows shows the two letters instead, which reads fine.
 const flagOf = (code?: string | null) =>
@@ -28,13 +30,14 @@ interface PhoneFieldProps {
  * (app/lib/phone.ts).
  */
 export default function PhoneField({
-  label = "رقم الهاتف",
+  label,
   value,
   onChange,
   error,
   disabled,
   autoFocus,
 }: PhoneFieldProps) {
+  const { t } = useI18n();
   const { data: countries } = useCountries();
   // Several countries share +1 (and the list may grow), so the picker keys
   // on the country while the value keeps only its code.
@@ -45,7 +48,7 @@ export default function PhoneField({
 
   // The picked country's own example (phoneExample from the lookup).
   const placeholder =
-    selected?.phoneExample || (value.dialCode === EGYPT_DIAL_CODE ? "01001234567" : "رقم الموبايل");
+    selected?.phoneExample || (value.dialCode === EGYPT_DIAL_CODE ? "01001234567" : t("رقم الموبايل", "Mobile number"));
   const inputId = useId();
 
   return (
@@ -64,11 +67,11 @@ export default function PhoneField({
         <label
           htmlFor={inputId}
           className={cn(
-            "absolute -top-2.5 right-4 bg-white px-1.5 text-xs font-semibold tracking-wide dark:bg-zinc-900",
+            "absolute -top-2.5 start-4 bg-white px-1.5 text-xs font-semibold tracking-wide dark:bg-zinc-900",
             error ? "text-red-500 dark:text-red-400" : "text-gray-500 dark:text-zinc-400",
           )}
         >
-          {label}
+          {label ?? t("رقم الهاتف", "Phone number")}
         </label>
 
         <div dir="ltr" className="flex h-full w-full items-center">
@@ -81,16 +84,15 @@ export default function PhoneField({
             disabled={disabled || !withCodes.length}
           >
             <SelectTrigger
-              aria-label="رمز الدولة"
-              title={selected ? selected.nameAr || selected.nameEn : undefined}
-              className="h-full shrink-0 gap-1 rounded-none rounded-l-2xl border-0 bg-transparent pl-4 pr-2 text-base font-semibold text-gray-900 shadow-none ring-0 focus:ring-0 focus-visible:ring-0 dark:bg-transparent dark:text-zinc-100"
+              aria-label={t("رمز الدولة", "Country code")}
+              title={selected ? lookupName(selected) : undefined}
+              className="h-full shrink-0 gap-1 rounded-none rounded-e-2xl border-0 bg-transparent pe-4 ps-2 text-base font-semibold text-gray-900 shadow-none ring-0 focus:ring-0 focus-visible:ring-0 dark:bg-transparent dark:text-zinc-100"
             >
               <SelectValue>
                 <span dir="ltr">+{value.dialCode}</span>
               </SelectValue>
             </SelectTrigger>
             <SelectContent
-              dir="rtl"
               side="bottom"
               align="start"
               alignItemWithTrigger={false}
@@ -105,7 +107,7 @@ export default function PhoneField({
                 >
                   <span className="flex w-full items-center gap-2">
                     <span>{flagOf(country.code)}</span>
-                    <span className="flex-1 text-right">{country.nameAr || country.nameEn}</span>
+                    <span className="flex-1 text-start">{lookupName(country)}</span>
                     <span dir="ltr" className="text-xs text-gray-500 dark:text-zinc-400">
                       +{country.dialCode}
                     </span>
@@ -129,7 +131,7 @@ export default function PhoneField({
             // Only digits and a leading "+" (a number typed with its own code).
             onChange={(event) => onChange({ ...value, number: cleanPhoneInput(event.target.value) })}
             aria-invalid={!!error}
-            className="h-full min-w-0 flex-1 rounded-r-2xl bg-transparent px-3 text-base text-gray-900 outline-none placeholder:text-gray-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            className="h-full min-w-0 flex-1 rounded-s-2xl bg-transparent px-3 text-base text-gray-900 outline-none placeholder:text-gray-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
           />
         </div>
       </div>

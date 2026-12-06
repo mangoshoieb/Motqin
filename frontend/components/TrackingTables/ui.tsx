@@ -5,6 +5,7 @@ import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { X, type LucideIcon } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Small building blocks shared by the tracking-table screens. Popovers and
 // menus render in a portal, so the grid's scroll box doesn't clip them.
@@ -44,6 +45,7 @@ export function Modal({
   footer?: ReactNode;
   className?: string;
 }) {
+  const { t } = useI18n();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
@@ -56,7 +58,6 @@ export function Modal({
       onMouseDown={onClose}
     >
       <div
-        dir="rtl"
         role="dialog"
         aria-modal="true"
         onMouseDown={(event) => event.stopPropagation()}
@@ -72,7 +73,7 @@ export function Modal({
               <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
             )}
           </div>
-          <button type="button" onClick={onClose} className={cn(ghostButton, "-me-2 p-1.5")} aria-label="إغلاق">
+          <button type="button" onClick={onClose} className={cn(ghostButton, "-me-2 p-1.5")} aria-label={t("إغلاق", "Close")}>
             <X size={18} />
           </button>
         </div>
@@ -109,7 +110,7 @@ export function Popover({
       <PopoverPrimitive.Trigger render={trigger} />
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Positioner side={side} align={align} sideOffset={6} className="z-[110]">
-          <PopoverPrimitive.Popup dir="rtl" className={cn(popupClass, className)}>
+          <PopoverPrimitive.Popup className={cn(popupClass, className)}>
             {children}
           </PopoverPrimitive.Popup>
         </PopoverPrimitive.Positioner>
@@ -144,7 +145,7 @@ export function Dropdown({
       <MenuPrimitive.Trigger render={trigger} />
       <MenuPrimitive.Portal>
         <MenuPrimitive.Positioner align={align} sideOffset={6} className="z-[110]">
-          <MenuPrimitive.Popup dir="rtl" className={cn(popupClass, "min-w-52")}>
+          <MenuPrimitive.Popup className={cn(popupClass, "min-w-52")}>
             {header}
             {items.map((item) => (
               <div key={item.label}>

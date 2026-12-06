@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Segmented control for switching between the week board and today's
 // execution board — self-contained (looks up "today" from weekData) so it
 // renders identically wherever it's used.
 export const PlannerViewSwitch = () => {
+  const { t } = useI18n();
   const pathname = usePathname();
   const isExecution = pathname.startsWith("/planner/execution");
   const todayIndex = new Date().getDay() + 1;
@@ -23,7 +25,7 @@ export const PlannerViewSwitch = () => {
             : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
         )}
       >
-        خطة الأسبوع
+        {t("خطة الأسبوع", "Week plan")}
       </Link>
       <Link
         href={`/planner/execution/${todayIndex}?week=0`}
@@ -34,7 +36,7 @@ export const PlannerViewSwitch = () => {
             : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200"
         )}
       >
-        خطة اليوم
+        {t("خطة اليوم", "Day plan")}
       </Link>
     </div>
   );

@@ -3,13 +3,14 @@
 import { Check } from "lucide-react";
 
 import { cn } from "@/app/lib/utils";
+import { tx } from "@/app/lib/i18n";
 
 export type PlannerStep = 1 | 2 | 3;
 
 export const plannerSteps: { step: PlannerStep; label: string; hint: string }[] = [
-  { step: 1, label: "التفضيلات", hint: "نومك وساعات دراستك" },
-  { step: 2, label: "الأوقات المشغولة", hint: "ارتباطات الأسبوع القادم" },
-  { step: 3, label: "الأهداف", hint: "ما تريد إنجازه" },
+  { step: 1, get label() { return tx("التفضيلات", "Preferences"); }, get hint() { return tx("نومك وساعات دراستك", "Your sleep and study hours"); } },
+  { step: 2, get label() { return tx("الأوقات المشغولة", "Busy times"); }, get hint() { return tx("ارتباطات الأسبوع القادم", "Next week's commitments"); } },
+  { step: 3, get label() { return tx("الأهداف", "Goals"); }, get hint() { return tx("ما تريد إنجازه", "What you want to achieve"); } },
 ];
 
 interface PlannerStepperProps {
@@ -33,7 +34,6 @@ export default function PlannerStepper({
 }: PlannerStepperProps) {
   return (
     <ol
-      dir="rtl"
       className="mt-6 flex items-start gap-1 rounded-2xl border border-zinc-200 bg-white px-4 py-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 sm:gap-2 sm:px-6"
     >
       {plannerSteps.map(({ step, label, hint }, index) => {

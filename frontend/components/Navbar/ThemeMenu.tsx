@@ -3,30 +3,33 @@
 import Link from "next/link";
 import { Monitor, Moon, Sun, Check, SlidersHorizontal } from "lucide-react";
 import { useTheme } from "next-themes";
+import { tx } from "@/app/lib/i18n";
 
+import { useI18n } from "@/app/hooks/useI18n";
 const themes = [
   {
     value: "light",
-    label: "فاتح",
+    get label() { return tx("فاتح", "Light"); },
     icon: Sun,
   },
   {
     value: "dark",
-    label: "داكن",
+    get label() { return tx("داكن", "Dark"); },
     icon: Moon,
   },
   {
     value: "system",
-    label: "مطابقة النظام",
+    get label() { return tx("مطابقة النظام", "Match system"); },
     icon: Monitor,
   },
 ] as const;
 
 export default function ThemeSubMenu() {
   const { theme, setTheme } = useTheme();
+  const { t } = useI18n();
 
   return (
-    <div className="absolute left-full top-0 ml-1 w-42 sm:w-56 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+    <div className="absolute end-full top-0 me-1 w-42 sm:w-56 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
       <div className="py-2">
         {themes.map((item) => {
           const Icon = item.icon;
@@ -58,7 +61,7 @@ export default function ThemeSubMenu() {
         className="flex items-center gap-3 border-t border-zinc-200 px-3 py-2.5 text-sm text-zinc-600 transition hover:bg-zinc-100 sm:px-4 sm:py-3 dark:border-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800"
       >
         <SlidersHorizontal size={16} />
-        <span>خيارات المظهر</span>
+        <span>{t("خيارات المظهر", "Appearance options")}</span>
       </Link>
     </div>
   );

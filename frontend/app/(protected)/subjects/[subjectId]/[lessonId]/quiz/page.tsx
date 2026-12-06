@@ -17,9 +17,12 @@ import { FeedbackBanner } from "@/components/FeedbackBanner";
 import { SessionSummary } from "@/components/SessionSummary";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LessonProgressBar } from "@/components/LessonProgressBar";
+import { toCategoryKey } from "@/app/constants/question.constants";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // onNextRound: start over with the round's next batch of questions.
 const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
+  const { t } = useI18n();
   const params = useParams();
   const searchParams = useSearchParams();
 
@@ -34,7 +37,9 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   // No type filter any more — the algorithm decides MCQ vs fill-in-the-blank
   // from each question's score, so letting the student pin one would break the
   // graduation rule.
-  const category = searchParams.get("category") ?? undefined;
+  // A key since Dec 2026; links made before carry the Arabic name.
+  const rawCategory = searchParams.get("category");
+  const category = toCategoryKey(rawCategory) ?? rawCategory ?? undefined;
 
   const {
     isLoading,
@@ -75,10 +80,10 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
 
   const endConfirmation = confirmEnd && (
     <ConfirmDialog
-      title="إنهاء الجلسة الآن؟"
-      message="لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في المعلومات التي لم تُتقنها، ويُحفظ فقط ما أتقنته."
-      confirmLabel="إنهاء الجلسة"
-      cancelLabel="متابعة الجلسة"
+      title={t("إنهاء الجلسة الآن؟", "End the session now?")}
+      message={t("لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في المعلومات التي لم تُتقنها، ويُحفظ فقط ما أتقنته.", "You haven't finished the session. If you end it now, your progress on facts you haven't mastered won't be saved; only what you mastered is.")}
+      confirmLabel={t("إنهاء الجلسة", "End the session")}
+      cancelLabel={t("متابعة الجلسة", "Continue the session")}
       onConfirm={() => {
         setConfirmEnd(false);
         endSession();
@@ -89,8 +94,8 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
 
   if (error) {
     return (
-      <div dir="rtl" className="p-10 text-red-600 dark:text-red-400">
-        حدث خطأ أثناء تحميل الأسئلة
+      <div className="p-10 text-red-600 dark:text-red-400">
+        {t("حدث خطأ أثناء تحميل الأسئلة", "Something went wrong while loading the questions")}
       </div>
     );
   }
@@ -98,21 +103,21 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   // The backend has no unfinished questions left in this repetition.
   if (isRepetitionDone) {
     return (
-      <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950 flex items-center justify-center px-6">
+      <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 flex items-center justify-center px-6">
         <div className="w-full max-w-md flex flex-col items-center gap-3 rounded-3xl bg-white border border-zinc-200 p-8 text-center dark:bg-zinc-900 dark:border-zinc-800">
           <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
             <CheckCircle2 className="size-7" />
           </span>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">أحسنت! أنهيت كل المعلومات</h1>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("أحسنت! أنهيت كل المعلومات", "Well done! You finished every fact")}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            لا توجد معلومات متبقية في هذه الفئة لهذه المراجعة.
+            {t("لا توجد معلومات متبقية في هذه الفئة لهذه المراجعة.", "No facts are left in this category for this review.")}
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link
               href={lessonHref}
               className="px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold transition hover:bg-blue-700 dark:hover:bg-blue-800"
             >
-              العودة إلى الدرس
+              {t("العودة إلى الدرس", "Back to the lesson")}
             </Link>
             {category && (
               <button
@@ -126,7 +131,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-zinc-200 text-zinc-700 font-medium transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 <RotateCcw className="size-4" />
-                {restart.isPending ? "جاري إعادة الضبط..." : "البدء من جديد"}
+                {restart.isPending ? t("جاري إعادة الضبط...", "Resetting...") : t("البدء من جديد", "Start over")}
               </button>
             )}
           </div>
@@ -137,15 +142,15 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
 
   if (isLoading || !currentCard) {
     return (
-      <div dir="rtl" className="p-10 text-zinc-500 dark:text-zinc-400">
-        جاري تحميل الأسئلة...
+      <div className="p-10 text-zinc-500 dark:text-zinc-400">
+        {t("جاري تحميل الأسئلة...", "Loading the questions...")}
       </div>
     );
   }
 
   if (currentCard.type === "summary") {
     return (
-      <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950 flex flex-col items-center px-6 py-12">
+      <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 flex flex-col items-center px-6 py-12">
         {/* A block summary is mid-session, so the escape hatch stays. */}
         {!currentCard.isLastBlock && (
           <div className="w-full max-w-xl flex justify-end mb-4">
@@ -154,7 +159,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
               onClick={requestEnd}
               className="text-sm text-zinc-500 cursor-pointer hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 transition"
             >
-              إنهاء الجلسة
+              {t("إنهاء الجلسة", "End the session")}
             </button>
           </div>
         )}
@@ -179,7 +184,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   };
 
   return (
-    <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-10 py-12">
+    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-10 py-12">
       <div className="mx-auto flex flex-col items-center">
         <div className="w-full flex flex-col items-center">
           {/* Taken before its due day: finishing still completes the
@@ -189,14 +194,20 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
               <CalendarClock className="mt-0.5 size-4 shrink-0" />
               <p className="flex-1 leading-relaxed">
                 {timing.dueDate
-                  ? `هذه المراجعة موعدها ${formatReviewDate(timing.dueDate)}، وإنهاؤها الآن لن يُحسب حتى ذلك اليوم.`
-                  : "هذه المراجعة لم يحن موعدها بعد، وإنهاؤها الآن لن يُحسب حتى ذلك اليوم."}{" "}
-                يمكنك المتابعة للتدرّب.
+                  ? t(
+                      `هذه المراجعة موعدها ${formatReviewDate(timing.dueDate)}، وإنهاؤها الآن لن يُحسب حتى ذلك اليوم.`,
+                      `This review is due ${formatReviewDate(timing.dueDate)}; finishing it now won't count until that day.`,
+                    )
+                  : t(
+                      "هذه المراجعة لم يحن موعدها بعد، وإنهاؤها الآن لن يُحسب حتى ذلك اليوم.",
+                      "This review isn't due yet; finishing it now won't count until that day.",
+                    )}{" "}
+                {t("يمكنك المتابعة للتدرّب.", "You can keep going to practice.")}
               </p>
               <button
                 type="button"
                 onClick={() => setEarlyNoteClosed(true)}
-                aria-label="إغلاق"
+                aria-label={t("إغلاق", "Close")}
                 className="rounded-full p-0.5 text-amber-700 transition hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
               >
                 <X className="size-4" />
@@ -212,7 +223,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
               onClick={requestEnd}
               className="text-sm text-zinc-500 cursor-pointer hover:text-red-600 dark:text-zinc-400 dark:hover:text-red-400 transition"
             >
-              إنهاء الجلسة
+              {t("إنهاء الجلسة", "End the session")}
             </button>
           </div>
 
@@ -237,7 +248,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
                 onClick={continueCard}
                 className="px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-500 transition"
               >
-                متابعة
+                {t("متابعة", "Continue")}
               </button>
             ) : (
               <button
@@ -246,7 +257,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
                 disabled={!answer.trim()}
                 className="px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-500 transition disabled:opacity-40"
               >
-                إرسال الإجابة
+                {t("إرسال الإجابة", "Submit the answer")}
               </button>
             )}
           </div>
@@ -260,14 +271,15 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
 };
 
 const QuizPage = () => {
+  const { t } = useI18n();
   // Bumped to start the round's next batch in a fresh session.
   const [round, setRound] = useState(0);
 
   return (
     <Suspense
       fallback={
-        <div dir="rtl" className="p-10 text-zinc-500 dark:text-zinc-400">
-          جاري تحميل الاختبار...
+        <div className="p-10 text-zinc-500 dark:text-zinc-400">
+          {t("جاري تحميل الاختبار...", "Loading the quiz...")}
         </div>
       }
     >

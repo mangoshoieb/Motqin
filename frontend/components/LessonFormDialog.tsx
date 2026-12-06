@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import type { CustomLessonPayload } from "@/app/services/lesson.service";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Same bounds the backend puts on CreateCustomizedLessonDto /
 // UpdateCustomizedLessonDto.title.
@@ -31,6 +32,7 @@ export const LessonFormDialog = ({
   onSubmit,
   onCancel,
 }: LessonFormDialogProps) => {
+  const { t } = useI18n();
   const [lessonTitle, setLessonTitle] = useState(initialLesson?.title ?? "");
 
   const trimmed = lessonTitle.trim();
@@ -60,26 +62,25 @@ export const LessonFormDialog = ({
       <form
         onSubmit={handleSubmit}
         onClick={(event) => event.stopPropagation()}
-        dir="rtl"
         onKeyDown={(event) => event.key === "Escape" && onCancel()}
         className="w-full max-w-md flex flex-col gap-4 rounded-3xl bg-white border border-zinc-200 p-6 dark:bg-zinc-900 dark:border-zinc-800"
       >
         <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>
 
         <label className={labelClass}>
-          عنوان الدرس
+          {t("عنوان الدرس", "Lesson title")}
           <input
             autoFocus
             dir="auto"
             value={lessonTitle}
             maxLength={MAX_LENGTH}
             onChange={(event) => setLessonTitle(event.target.value)}
-            placeholder="مثال: الحمض والقاعدة"
+            placeholder={t("مثال: الحمض والقاعدة", "e.g. Acids and bases")}
             className={inputClass}
           />
           {lessonTitle.length > 0 && tooShort && (
             <span className="mt-1 block text-xs font-normal text-red-600 dark:text-red-400">
-              يجب أن يتكون العنوان من حرفين على الأقل.
+              {t("يجب أن يتكون العنوان من حرفين على الأقل.", "The title must be at least 2 characters.")}
             </span>
           )}
         </label>
@@ -90,14 +91,14 @@ export const LessonFormDialog = ({
             onClick={onCancel}
             className="flex-1 px-5 py-2.5 rounded-full border border-zinc-200 text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button
             type="submit"
             disabled={tooShort || isPending}
             className="flex-1 px-5 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isPending ? "جاري الحفظ..." : submitLabel}
+            {isPending ? t("جاري الحفظ...", "Saving...") : submitLabel}
           </button>
         </div>
       </form>

@@ -13,11 +13,13 @@ import { useEffect } from "react";
 import { useAuth } from "./context/auth.context";
 import { authStorage } from "@/app/lib/auth-storage";
 import { useAuthGate } from "@/app/lib/auth-gate.store";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Once per visit, so coming back to the home page doesn't re-nag.
 const WELCOME_SHOWN_KEY = "motqin:welcomeShown";
 
 export default function Home() {
+  const { t } = useI18n();
   const { isAuthenticated, isGuest, user } = useAuth();
   // Teachers get their own home: groups, students, plan usage. Only the
   // "Teacher" role — admins and support keep the student home.
@@ -65,15 +67,15 @@ export default function Home() {
               height={50}
               priority
             />
-            <h1 className="text-4xl font-bold mr-5 text-blue-900 dark:text-blue-200">.أتقن تركيزك. أتقن مستقبلك</h1>
-            <div className="min-w-[30vw] mr-5 flex gap-15 items-end justify-end">
+            <h1 className="text-4xl font-bold ms-5 text-blue-900 dark:text-blue-200">{t(".أتقن تركيزك. أتقن مستقبلك", "Master your focus. Master your future.")}</h1>
+            <div className="min-w-[30vw] ms-5 flex gap-15 items-end justify-end">
               <CustomButton
-              title="دليل"
+              title={t("دليل", "Daleel")}
               className="w-[10vw] text-2xl"
               variant="outline"
               />
               <CustomButton
-              title="أبدأ الان"
+              title={t("أبدأ الان", "Start now")}
               className="w-[10vw] text-2xl"
               variant="primary"
               onClick={() => openGate({ kind: "welcome" })}

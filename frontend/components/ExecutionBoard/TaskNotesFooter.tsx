@@ -10,6 +10,8 @@ import {
   caretOffsetFromPoint,
   isRichTextEmpty,
 } from "@/components/ui/RichTextEditor";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // The notes colour — the footer's background. It's the --notes-bg the task
 // card defines (ExecutionTaskRow) and frames its lower sides with, so the
@@ -33,7 +35,7 @@ interface TaskNotesFooterProps {
   systemNotes?: string[]; // from the AI planner — shown, never edited
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Bumped by the options menu's "إضافة ملاحظة" to open a new-note editor.
+  // Bumped by the options menu's t("إضافة ملاحظة", "Add a note") to open a new-note editor.
   composeRequest: number;
   onChange: (notes: string[]) => void;
 }
@@ -51,6 +53,7 @@ export const TaskNotesFooter = ({
   composeRequest,
   onChange,
 }: TaskNotesFooterProps) => {
+  const { t, isEn } = useI18n();
   // Which note is in the editor: its index, "new" for one being written, or
   // none. A new note's first autosave appends it; savedAs is where it landed,
   // so later saves update it — while the editor stays in the same spot and
@@ -166,8 +169,8 @@ export const TaskNotesFooter = ({
     // Clicking delete has already blurred (and closed) any open editor.
     if (editing === index) setEditing(null);
     collapseIfEmpty(notes.length - 1);
-    toast.success("تم حذف الملاحظة", {
-      action: { label: "تراجع", onClick: () => onChange(before) },
+    toastSuccess("تم حذف الملاحظة", "Note deleted", { // i18n-ok
+      action: { label: t("تراجع", "Undo"), onClick: () => onChange(before) },
     });
   };
 
@@ -180,7 +183,7 @@ export const TaskNotesFooter = ({
       onChange={setDraft}
       onBlur={() => commitRef.current(true)}
       onEscape={revert}
-      placeholder="اكتب ملاحظتك... تُحفظ تلقائيًا"
+      placeholder={t("اكتب ملاحظتك... تُحفظ تلقائيًا", "Write your note... it saves on its own")}
       autoFocus
       caretOffset={caretOffset}
       minHeightClass="min-h-16"
@@ -188,7 +191,8 @@ export const TaskNotesFooter = ({
   );
 
   const countLabel =
-    total === 1 ? "ملاحظة واحدة" : total === 2 ? "ملاحظتان" : `${total} ملاحظات`;
+    isEn ? (total === 1 ? "1 note" : `${total} notes`) :
+    total === 1 ? "ملاحظة واحدة" : total === 2 ? "ملاحظتان" : `${total} ملاحظات`; // i18n-ok
 
   return (
     // Collapsed, the box covers the right half of the card's bottom; a click
@@ -198,7 +202,7 @@ export const TaskNotesFooter = ({
       className={cn(
         "relative -mx-2 self-start transition-[width,border-radius] duration-300 ease-out",
         NOTES_TINT,
-        open ? "w-[calc(100%+1rem)] rounded-b-lg" : "w-[calc(50%+0.5rem)] rounded-br-lg rounded-l-xl",
+        open ? "w-[calc(100%+1rem)] rounded-b-lg" : "w-[calc(50%+0.5rem)] rounded-es-lg rounded-e-xl",
       )}
     >
       {open ? (
@@ -210,8 +214,8 @@ export const TaskNotesFooter = ({
               onOpenChange(false);
             }}
             aria-expanded
-            title="إخفاء الملاحظات"
-            className="flex min-w-0 flex-1 items-center gap-2 text-right text-xs text-blue-900/80 transition hover:text-blue-950 dark:text-blue-200/80 dark:hover:text-blue-100"
+            title={t("إخفاء الملاحظات", "Hide notes")}
+            className="flex min-w-0 flex-1 items-center gap-2 text-start text-xs text-blue-900/80 transition hover:text-blue-950 dark:text-blue-200/80 dark:hover:text-blue-100"
           >
             <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
               <NotebookPen size={13} />
@@ -227,7 +231,7 @@ export const TaskNotesFooter = ({
               className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-blue-800 transition hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-950/50"
             >
               <Plus size={12} />
-              إضافة ملاحظة
+              {t("إضافة ملاحظة", "Add a note")}
             </button>
           )}
         </div>
@@ -237,9 +241,9 @@ export const TaskNotesFooter = ({
           type="button"
           onClick={() => startEditing("new")}
           aria-expanded={false}
-          aria-label="إضافة ملاحظة"
-          title={total > 0 ? "عرض الملاحظات وإضافة ملاحظة" : "إضافة ملاحظة"}
-          className="flex h-10 w-full min-w-0 cursor-text items-center gap-2 px-4 text-right text-xs text-blue-900/80 dark:text-blue-200/80"
+          aria-label={t("إضافة ملاحظة", "Add a note")}
+          title={total > 0 ? t("عرض الملاحظات وإضافة ملاحظة", "Show notes and add a note") : t("إضافة ملاحظة", "Add a note")}
+          className="flex h-10 w-full min-w-0 cursor-text items-center gap-2 px-4 text-start text-xs text-blue-900/80 dark:text-blue-200/80"
         >
           <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white/70 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
             <NotebookPen size={13} />
@@ -249,7 +253,7 @@ export const TaskNotesFooter = ({
           ) : (
             <span className="flex shrink-0 items-center gap-1 font-semibold">
               <Plus size={12} />
-              أضف ملاحظة
+              {t("أضف ملاحظة", "Add a note")}
             </span>
           )}
           {latest && (
@@ -282,7 +286,7 @@ export const TaskNotesFooter = ({
                   <div
                     role="button"
                     tabIndex={0}
-                    title="تعديل الملاحظة"
+                    title={t("تعديل الملاحظة", "Edit the note")}
                     // Opens the editor with the cursor where the text was
                     // clicked, so one click is enough to change a word.
                     onClick={(event) =>
@@ -298,7 +302,7 @@ export const TaskNotesFooter = ({
                   <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
                     <button
                       type="button"
-                      title="تعديل الملاحظة"
+                      title={t("تعديل الملاحظة", "Edit the note")}
                       onClick={() => startEditing(index)}
                       className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
                     >
@@ -306,7 +310,7 @@ export const TaskNotesFooter = ({
                     </button>
                     <button
                       type="button"
-                      title="حذف الملاحظة"
+                      title={t("حذف الملاحظة", "Delete the note")}
                       onClick={() => remove(index)}
                       className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                     >
@@ -325,7 +329,7 @@ export const TaskNotesFooter = ({
             >
               <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">
                 <Sparkles size={11} />
-                من المخطط الذكي
+                {t("من المخطط الذكي", "From the smart planner")}
               </p>
               <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
             </div>
@@ -343,7 +347,7 @@ export const TaskNotesFooter = ({
               className="mt-1 flex items-center justify-center gap-1 self-center rounded-full px-3 py-1 text-[11px] font-semibold text-blue-800 transition hover:bg-white/60 dark:text-blue-200 dark:hover:bg-blue-950/50"
             >
               <ChevronDown size={13} className="rotate-180" />
-              إخفاء الملاحظات
+              {t("إخفاء الملاحظات", "Hide notes")}
             </button>
           )}
         </div>

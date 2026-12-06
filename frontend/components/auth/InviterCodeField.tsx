@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Ticket } from "lucide-react";
 import CustomInput from "@/components/CustomInput";
+import { useI18n } from "@/app/hooks/useI18n";
 import { getInviterCode, setInviterCode } from "@/app/lib/invite-code";
 
 // كود الدعوة (اختياري). Filled from ?inviterCode= (kept by
@@ -15,6 +16,7 @@ export default function InviterCodeField({
   error?: string;
   onChange?: () => void;
 }) {
+  const { t } = useI18n();
   const [code, setCode] = useState("");
 
   // sessionStorage is only readable in the browser.
@@ -25,7 +27,7 @@ export default function InviterCodeField({
 
   return (
     <CustomInput
-      label="كود الدعوة (اختياري)"
+      label={t("كود الدعوة (اختياري)", "Invite code (optional)")}
       placeholder="7595148B"
       dir="ltr"
       autoComplete="off"

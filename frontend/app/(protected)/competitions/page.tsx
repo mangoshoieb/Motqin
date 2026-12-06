@@ -13,22 +13,24 @@ import {
   ReferralBoard,
   StreakBoard,
 } from "@/components/Competitions/CompetitionBoards";
+import { useI18n } from "@/app/hooks/useI18n";
 
 export default function CompetitionsPage() {
+  const { t } = useI18n();
   const [tab, setTab] = useState<CompetitionTab>("league");
 
   const { data: card, isLoading: cardLoading } = useMyRankCard();
   const { data: league } = useMyLeague();
 
   return (
-    <main className="min-h-screen w-full bg-zinc-100 dark:bg-zinc-950" dir="rtl">
+    <main className="min-h-screen w-full bg-zinc-100 dark:bg-zinc-950">
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         <header className="mb-6">
           <h1 className="text-3xl font-bold text-zinc-900 dark:text-zinc-100">
-            المسابقات والصدارة
+            {t("المسابقات والصدارة", "Competitions & leaderboard")}
           </h1>
           <p className="mt-1.5 text-sm text-zinc-500 dark:text-zinc-400">
-            تنافس مع زملائك في الاستمرارية، ودعوة الأصدقاء، ووقت المذاكرة الفعلي.
+            {t("تنافس مع زملائك في الاستمرارية، ودعوة الأصدقاء، ووقت المذاكرة الفعلي.", "Compete with your classmates on consistency, inviting friends and real study time.")}
           </p>
         </header>
 

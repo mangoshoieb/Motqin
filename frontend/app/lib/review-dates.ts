@@ -4,6 +4,7 @@
 
 import { parseServerDate } from "./session-clock";
 import { dateOnly } from "./study-plan";
+import { tx, dateFormat } from "@/app/lib/i18n";
 
 // The review's calendar day in the student's local time, YYYY-MM-DD.
 export const localDayOf = (serverDate: string): string => {
@@ -11,7 +12,7 @@ export const localDayOf = (serverDate: string): string => {
   return time === null ? serverDate.slice(0, 10) : dateOnly(new Date(time));
 };
 
-const dayFormatter = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+const dayFormatter = dateFormat("ar-EG-u-nu-latn", {
   weekday: "long",
   day: "numeric",
   month: "long",
@@ -25,9 +26,15 @@ export const formatReviewDate = (serverDate: string): string => {
 
 // "يوم واحد / يومين / 3 أيام / 12 يومًا"
 export const daysPhrase = (n: number): string =>
-  n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يومًا`;
+  tx(
+    n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? `${n} أيام` : `${n} يومًا`,
+    n === 1 ? "1 day" : `${n} days`,
+  );
 
 // "معلومة واحدة / معلومتان / 3 معلومات / 12 معلومة" — the unit the student
 // studies; each comes with questions to help memorise it.
 export const informationPhrase = (n: number): string =>
-  n === 1 ? "معلومة واحدة" : n === 2 ? "معلومتان" : n <= 10 ? `${n} معلومات` : `${n} معلومة`;
+  tx(
+    n === 1 ? "معلومة واحدة" : n === 2 ? "معلومتان" : n <= 10 ? `${n} معلومات` : `${n} معلومة`,
+    n === 1 ? "1 fact" : `${n} facts`,
+  );

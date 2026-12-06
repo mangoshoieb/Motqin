@@ -30,6 +30,9 @@ import { useWeekStart, useWorkHourLimits } from "@/app/hooks/useUserPreferences"
 import { useBoardDrag } from "@/app/hooks/useBoardDrag";
 import { usePlannerPerformance } from "@/app/hooks/usePlannerPerformance";
 import { BoardDragGhost } from "@/components/Planner/BoardDragGhost";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type PlanningTab = "ai" | "manual";
 
@@ -38,11 +41,12 @@ const planningTabs: {
   label: string;
   icon: typeof Sparkles;
 }[] = [
-  { value: "ai", label: "التخطيط بالذكاء الاصطناعي", icon: Sparkles },
-  { value: "manual", label: "التخطيط اليدوي", icon: PencilRuler },
+  { value: "ai", get label() { return tx("التخطيط بالذكاء الاصطناعي", "AI planning"); }, icon: Sparkles },
+  { value: "manual", get label() { return tx("التخطيط اليدوي", "Manual planning"); }, icon: PencilRuler },
 ];
 
 const Planner = () => {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
@@ -114,18 +118,18 @@ const Planner = () => {
   }, [isLoading, searchParams]);
 
   const weekTitle = isCurrentWeek
-    ? "الأسبوع الحالي"
+    ? t("الأسبوع الحالي", "This week")
     : weekOffset === -1
-      ? "الأسبوع السابق"
+      ? t("الأسبوع السابق", "Last week")
       : weekOffset === 1
-        ? "الأسبوع القادم"
+        ? t("الأسبوع القادم", "Next week")
         : weekOffset === -2
-          ? "قبل أسبوعين"
+          ? t("قبل أسبوعين", "Two weeks ago")
           : weekOffset === 2
-            ? "بعد أسبوعين"
+            ? t("بعد أسبوعين", "In two weeks")
             : weekOffset < 0
-              ? `قبل ${-weekOffset} أسابيع`
-              : `بعد ${weekOffset} أسابيع`;
+              ? t(`قبل ${-weekOffset} أسابيع`, `${-weekOffset} weeks ago`)
+              : t(`بعد ${weekOffset} أسابيع`, `In ${weekOffset} weeks`);
 
   // In the week's own order: it opens on the chosen first day.
   const days = dates.map((date, position) => {
@@ -223,13 +227,13 @@ const Planner = () => {
     try {
       await Promise.all(updates);
       if (dateChanged)
-        toast.success(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`);
+        toastSuccess(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`, `Task moved to ${formatPlannerDate(targetDate)}`);
     } catch (error) {
       // The refetch below puts the task back where the server kept it.
       toast.error(
         studyPlanErrorMessage(
           error,
-          dateChanged ? "تعذر نقل المهمة إلى هذا اليوم" : "تعذر حفظ ترتيب الأولويات",
+          dateChanged ? t("تعذر نقل المهمة إلى هذا اليوم", "Couldn't move the task to this day") : t("تعذر حفظ ترتيب الأولويات", "Couldn't save the priority order"),
         ),
       );
     } finally {
@@ -250,7 +254,7 @@ const Planner = () => {
     void studyPlansService
       .update(Number(task.id), { priority })
       .then(() => queryClient.invalidateQueries({ queryKey: ["study-plans"] }))
-      .catch(() => toast.error("تعذر حفظ أولوية المهمة"));
+      .catch(() => toast.error(t("تعذر حفظ أولوية المهمة", "Couldn't save the task's priority")));
   };
 
   // Drag and drop on the board (pointer-based, see useBoardDrag): a drop
@@ -276,13 +280,13 @@ const Planner = () => {
       await studyPlansService.toggleStatus(Number(taskId));
       await queryClient.invalidateQueries({ queryKey: ["study-plans"] });
     } catch (error) {
-      toast.error("تعذر حفظ حالة المهمة");
+      toast.error(t("تعذر حفظ حالة المهمة", "Couldn't save the task's status"));
       throw error;
     }
   };
 
   return (
-    <main className="h-full w-full bg-zinc-100 dark:bg-zinc-950" dir="rtl">
+    <main className="h-full w-full bg-zinc-100 dark:bg-zinc-950">
       <div className="px-6 py-8">
         {/* Same layout as the execution board's header: the view switch and
             preferences on top, then the title with the week arrows on its
@@ -295,7 +299,7 @@ const Planner = () => {
               href="/settings/planner"
               className="shrink-0 px-5 py-2.5 rounded-full border border-zinc-200 text-zinc-600 text-sm font-medium transition hover:bg-white dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              تفضيلات المخطط
+              {t("تفضيلات المخطط", "Planner preferences")}
             </Link>
           </div>
 
@@ -305,18 +309,18 @@ const Planner = () => {
               <PeriodPager
                 onPrevious={() => setWeekOffset((offset) => offset - 1)}
                 onNext={() => setWeekOffset((offset) => offset + 1)}
-                previousLabel="الأسبوع السابق"
-                nextLabel="الأسبوع التالي"
+                previousLabel={t("الأسبوع السابق", "Last week")}
+                nextLabel={t("الأسبوع التالي", "Next week")}
               />
               {isFetching && !isLoading && (
                 <RefreshCw
                   size={16}
-                  aria-label="جاري التحديث"
+                  aria-label={t("جاري التحديث", "Updating")}
                   className="animate-spin text-blue-500 dark:text-blue-400"
                 />
               )}
             </div>
-            <p className="mt-1 text-right text-zinc-500 dark:text-zinc-400" dir="ltr">
+            <p className="mt-1 text-start text-zinc-500 dark:text-zinc-400" dir="ltr">
               {formatPlannerDate(dates[0])} - {formatPlannerDate(dates[6])}
             </p>
           </div>
@@ -350,7 +354,7 @@ const Planner = () => {
 
         {isLoading && (
           <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
-            جاري تحميل مهام الأسبوع...
+            {t("جاري تحميل مهام الأسبوع...", "Loading the week's tasks...")}
           </p>
         )}
 
@@ -378,7 +382,7 @@ const Planner = () => {
               size={22}
             />
             <h2 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-              التخطيط للأسبوع القادم
+              {t("التخطيط للأسبوع القادم", "Plan next week")}
             </h2>
             <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">
               {formatPlannerDate(nextWeekDates[0])} -{" "}

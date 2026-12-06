@@ -229,6 +229,8 @@ declare global {
     photoUrl?: string | null;
     // The student's own short bio (up to 500 characters); null when empty.
     description?: string | null;
+    // The account's language ("ar" | "en"): where the toggle stands.
+    language?: string | null;
   }
 }
 

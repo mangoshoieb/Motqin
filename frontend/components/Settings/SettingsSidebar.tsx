@@ -29,6 +29,8 @@ import { useAuth } from "@/app/(public)/context/auth.context";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import { useMyPartnerReport } from "@/app/hooks/usePayments";
 import { isTeacherAccount } from "@/app/lib/payments";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 interface SettingsNavItem {
   label: string;
@@ -44,37 +46,37 @@ interface SettingsNavItem {
 }
 
 const navItems: SettingsNavItem[] = [
-  { label: "عام", href: "/settings", icon: SettingsIcon },
-  { label: "المظهر", href: "/settings/appearance", icon: Palette },
-  { label: "الحساب", href: "/settings/account", icon: UserCog },
-  { label: "تفضيلات المخطط", href: "/settings/planner", icon: CalendarClock },
-  { label: "تفضيلات متقن", href: "/settings/quiz", icon: ListChecks },
-  { label: "تفضيلات دليل", href: "/settings/ai-teacher", icon: Bot },
-  { label: "منع المشتتات", href: "/settings/blocker", icon: ShieldOff },
-  { label: "المشرفون", href: "/settings/mentors", icon: UsersRound },
-  { label: "متعلميّ", href: "/settings/mentees", icon: GraduationCap },
+  { get label() { return tx("عام", "General"); }, href: "/settings", icon: SettingsIcon },
+  { get label() { return tx("المظهر", "Appearance"); }, href: "/settings/appearance", icon: Palette },
+  { get label() { return tx("الحساب", "Account"); }, href: "/settings/account", icon: UserCog },
+  { get label() { return tx("تفضيلات المخطط", "Planner preferences"); }, href: "/settings/planner", icon: CalendarClock },
+  { get label() { return tx("تفضيلات متقن", "Motqin preferences"); }, href: "/settings/quiz", icon: ListChecks },
+  { get label() { return tx("تفضيلات دليل", "Dalil preferences"); }, href: "/settings/ai-teacher", icon: Bot },
+  { get label() { return tx("منع المشتتات", "Distraction blocker"); }, href: "/settings/blocker", icon: ShieldOff },
+  { get label() { return tx("المشرفون", "Mentors"); }, href: "/settings/mentors", icon: UsersRound },
+  { get label() { return tx("متعلميّ", "My learners"); }, href: "/settings/mentees", icon: GraduationCap },
   {
-    label: "مساعدو الجداول",
+    get label() { return tx("مساعدو الجداول", "Table assistants"); },
     href: "/settings/assistants",
     icon: UserCheck,
     show: ({ isTeacher }) => isTeacher,
   },
   {
-    label: "أساعد المعلمين",
+    get label() { return tx("أساعد المعلمين", "Teachers I assist"); },
     href: "/settings/assisting",
     icon: Handshake,
     show: ({ assists }) => assists,
   },
-  { label: "الإشعارات", href: "/settings/notifications", icon: Bell },
-  { label: "باقتي وحدودها", href: "/settings/billing/limits", icon: Gauge, section: "الاشتراك والمحفظة" },
+  { get label() { return tx("الإشعارات", "Notifications"); }, href: "/settings/notifications", icon: Bell },
+  { get label() { return tx("باقتي وحدودها", "My plan and limits"); }, href: "/settings/billing/limits", icon: Gauge, get section() { return tx("الاشتراك والمحفظة", "Subscription and wallet"); } },
   // { label: "سجل المعاملات", href: "/settings/billing/transactions", icon: ReceiptText },
   {
-    label: "مبيعاتي",
+    get label() { return tx("مبيعاتي", "My sales"); },
     href: "/settings/sales",
     icon: BadgePercent,
     show: ({ isPartner }) => isPartner,
   },
-  { label: "العروض والباقات", href: "/subscription", icon: CreditCard, external: true },
+  { get label() { return tx("العروض والباقات", "Offers and plans"); }, href: "/subscription", icon: CreditCard, external: true },
 ];
 
 // What's waiting on the user as a mentor: requests to answer, changes to
@@ -89,6 +91,7 @@ const useMenteesBadge = () => {
 };
 
 export const SettingsSidebar = () => {
+  const { t } = useI18n();
   const pathname = usePathname();
   const menteesBadge = useMenteesBadge();
   const { isTeacher, links } = useTrackingAccess();

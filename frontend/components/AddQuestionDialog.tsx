@@ -14,6 +14,8 @@ import {
   type QuestionDraft,
 } from "@/app/lib/question-draft";
 import { QuestionFields } from "@/components/QuestionFields";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 interface AddQuestionDialogProps {
   lessonId: number;
@@ -39,6 +41,7 @@ export const AddQuestionDialog = ({
   onCreated,
   onCancel,
 }: AddQuestionDialogProps) => {
+  const { t } = useI18n();
   const addQuestion = useAddUserQuestion(String(lessonId));
   const [draft, setDraft] = useState<QuestionDraft>(
     () => initialDraft ?? emptyQuestionDraft(defaultCategory)
@@ -56,7 +59,7 @@ export const AddQuestionDialog = ({
 
     addQuestion.mutate(questionDraftToInput(draft, lessonId, displayOrder), {
       onSuccess: () => {
-        toast.success("تمت إضافة المعلومة");
+        toastSuccess("تمت إضافة المعلومة", "Fact added");
         onCreated(draft.category);
       },
       onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -69,7 +72,6 @@ export const AddQuestionDialog = ({
       onClick={onCancel}
     >
       <form
-        dir="rtl"
         noValidate
         onSubmit={handleSubmit}
         onClick={(event) => event.stopPropagation()}
@@ -79,12 +81,12 @@ export const AddQuestionDialog = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {initialDraft ? "راجع المعلومة قبل الحفظ" : "إضافة معلومة"}
+            {initialDraft ? t("راجع المعلومة قبل الحفظ", "Review the fact before saving") : t("إضافة معلومة", "Add a fact")}
           </h2>
           <button
             type="button"
             onClick={onCancel}
-            aria-label="إغلاق"
+            aria-label={t("إغلاق", "Close")}
             className="rounded-full p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <X className="size-5" />
@@ -109,14 +111,14 @@ export const AddQuestionDialog = ({
             onClick={onCancel}
             className="flex-1 rounded-full border border-zinc-200 px-5 py-2.5 text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button
             type="submit"
             disabled={addQuestion.isPending}
             className="flex-1 rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {addQuestion.isPending ? "جاري الإضافة..." : "إضافة المعلومة"}
+            {addQuestion.isPending ? t("جاري الإضافة...", "Adding...") : t("إضافة المعلومة", "Add the fact")}
           </button>
         </div>
       </form>

@@ -7,11 +7,15 @@ import { AnimatePresence, motion, useMotionValue } from "framer-motion";
 import { CheckCircle2, ExternalLink, GripVertical, Minimize2, Pause, Timer, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { RING_SECONDS } from "@/app/lib/session-alerts";
+import { useI18n } from "@/app/hooks/useI18n";
 
+// mm:ss, or h:mm:ss from an hour up (1:59:59, not 119:59).
 const formatClock = (totalSeconds: number) => {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = Math.floor(totalSeconds % 60);
-  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const pad = (value: number) => value.toString().padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const rest = `${pad(Math.floor((seconds % 3600) / 60))}:${pad(seconds % 60)}`;
+  return hours > 0 ? `${hours}:${rest}` : rest;
 };
 
 // Where the box was dragged to, as an offset from its resting corner. Kept
@@ -57,6 +61,7 @@ export const FloatingSessionTimer = ({
   onPause,
   onDismiss,
 }: FloatingSessionTimerProps) => {
+  const { t } = useI18n();
   const pathname = usePathname();
   const onBoard = pathname === boardHref.split("?")[0];
   const remaining = Math.max(0, durationSeconds - elapsedSeconds);
@@ -170,7 +175,6 @@ export const FloatingSessionTimer = ({
       <motion.div
         key={finished ? "finished" : "running"}
         ref={boxRef}
-        dir="rtl"
         role="status"
         aria-live="polite"
         drag
@@ -204,7 +208,7 @@ export const FloatingSessionTimer = ({
             : { type: "spring", stiffness: 380, damping: 32 },
         }}
         className={cn(
-          "fixed bottom-6 left-6 z-[60] flex touch-none cursor-grab items-center border shadow-xl backdrop-blur transition-colors duration-500 active:cursor-grabbing",
+          "fixed bottom-6 end-6 z-[60] flex touch-none cursor-grab items-center border shadow-xl backdrop-blur transition-colors duration-500 active:cursor-grabbing",
           finished
             ? "border-emerald-300 bg-emerald-50/95 shadow-emerald-500/30 dark:border-emerald-800 dark:bg-emerald-950/90"
             : "border-blue-200 bg-white/95 shadow-blue-500/15 dark:border-blue-900 dark:bg-zinc-900/95",
@@ -228,8 +232,8 @@ export const FloatingSessionTimer = ({
               if (compact) changeMinimized(false);
               else onPause();
             }}
-            title={compact ? "عرض المؤقت" : "إيقاف مؤقت"}
-            aria-label={compact ? "عرض مؤقت الجلسة" : "إيقاف الجلسة مؤقتًا"}
+            title={compact ? t("عرض المؤقت", "Show the timer") : t("إيقاف مؤقت", "Pause")}
+            aria-label={compact ? t("عرض مؤقت الجلسة", "Show the session timer") : t("إيقاف الجلسة مؤقتًا", "Pause the session")}
             className="relative flex shrink-0 items-center justify-center"
           >
             <svg viewBox="0 0 84 84" className="absolute inset-0 -rotate-90">
@@ -259,7 +263,11 @@ export const FloatingSessionTimer = ({
               initial={false}
               animate={{ opacity: compact ? 1 : 0, scale: compact ? 1 : 0.6 }}
               transition={RESIZE_TRANSITION}
-              className="pointer-events-none absolute text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100"
+              className={cn(
+                "pointer-events-none absolute font-bold tabular-nums text-zinc-900 dark:text-zinc-100",
+                // h:mm:ss is wider — a size down so it stays inside the circle.
+                remaining >= 3600 ? "text-xs" : "text-sm",
+              )}
             >
               {formatClock(remaining)}
             </motion.span>
@@ -292,7 +300,7 @@ export const FloatingSessionTimer = ({
             )}
           >
             <Timer size={18} className={finished ? "text-emerald-600 dark:text-emerald-400" : "text-blue-600 dark:text-blue-400"} />
-            {finished ? "انتهت الجلسة — حان وقت الاستراحة" : "جلسة جارية"}
+            {finished ? t("انتهت الجلسة — حان وقت الاستراحة", "Session over — time for a break") : t("جلسة جارية", "Session in progress")}
           </div>
           <div
             className={cn(
@@ -316,7 +324,7 @@ export const FloatingSessionTimer = ({
               className="mt-1.5 inline-flex items-center gap-1.5 text-base font-semibold text-blue-600 hover:underline dark:text-blue-400"
             >
               <ExternalLink size={16} />
-              الذهاب إلى لوحة اليوم
+              {t("الذهاب إلى لوحة اليوم", "Go to the day board")}
             </Link>
           )}
         </div>
@@ -328,8 +336,8 @@ export const FloatingSessionTimer = ({
               if (draggedRef.current) return;
               onDismiss();
             }}
-            title="إغلاق"
-            aria-label="إغلاق"
+            title={t("إغلاق", "Close")}
+            aria-label={t("إغلاق", "Close")}
             className="-me-1 self-start rounded-full p-1.5 text-emerald-700/70 transition hover:bg-emerald-100 hover:text-emerald-900 dark:hover:text-emerald-300 dark:text-emerald-300/70 dark:hover:bg-emerald-900/50"
           >
             <X size={22} />
@@ -358,9 +366,9 @@ export const FloatingSessionTimer = ({
               if (draggedRef.current) return;
               changeMinimized(true);
             }}
-            title="تصغير المؤقت"
-            aria-label="تصغير المؤقت"
-            className="absolute left-2 top-2 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            title={t("تصغير المؤقت", "Minimize the timer")}
+            aria-label={t("تصغير المؤقت", "Minimize the timer")}
+            className="absolute end-2 top-2 rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <Minimize2 size={14} />
           </motion.button>

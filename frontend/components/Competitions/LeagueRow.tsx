@@ -1,7 +1,10 @@
+"use client";
+
 import { Flame } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { formatDays, formatPoints } from "@/app/constants/competition.constants";
 import { LeagueMember, LeagueZone } from "@/app/types/competition.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const MEDALS: Record<number, string> = { 1: "🥇", 2: "🥈", 3: "🥉" };
 
@@ -11,6 +14,7 @@ interface LeagueRowProps {
 }
 
 export const LeagueRow = ({ member, zone }: LeagueRowProps) => {
+  const { t } = useI18n();
   const medal = MEDALS[member.rank];
 
   return (
@@ -25,7 +29,7 @@ export const LeagueRow = ({ member, zone }: LeagueRowProps) => {
       {/* Rank */}
       <div className="w-8 shrink-0 text-center">
         {medal ? (
-          <span className="text-xl" aria-label={`المركز ${member.rank}`}>
+          <span className="text-xl" aria-label={t(`المركز ${member.rank}`, `Rank ${member.rank}`)}>
             {medal}
           </span>
         ) : (
@@ -68,13 +72,13 @@ export const LeagueRow = ({ member, zone }: LeagueRowProps) => {
         {member.streakDays > 0 && (
           <p className="mt-0.5 inline-flex items-center gap-1 text-xs text-zinc-500 dark:text-zinc-400">
             <Flame size={12} className="text-orange-500 dark:text-orange-400" />
-            سلسلة {formatDays(member.streakDays)}
+            {t("سلسلة", "Streak")} {formatDays(member.streakDays)}
           </p>
         )}
       </div>
 
       {/* Points */}
-      <div className="shrink-0 text-left">
+      <div className="shrink-0 text-end">
         <p
           className={cn(
             "font-bold",
@@ -85,7 +89,7 @@ export const LeagueRow = ({ member, zone }: LeagueRowProps) => {
         >
           {formatPoints(member.points)}
         </p>
-        <p className="text-[11px] text-zinc-400">نقطة</p>
+        <p className="text-[11px] text-zinc-400">{t("نقطة", "pts")}</p>
       </div>
     </div>
   );

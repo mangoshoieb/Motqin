@@ -6,6 +6,7 @@ import { cn } from "@/app/lib/utils";
 import type { QuestionDraft, QuestionDraftErrors } from "@/app/lib/question-draft";
 import { useImagePreview } from "@/components/QuestionFields";
 import { ImageLightbox } from "@/components/ImageLightbox";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Text that reads like the card's own text until it's clicked: no border at
 // rest, a soft background on hover, a ring while editing. Grows with its
@@ -38,6 +39,7 @@ interface EditableInfoCardProps {
 // image, audio), edited in place: the texts are typed into directly, the
 // image changes or goes from its own corner, and audio is added at the end.
 export const EditableInfoCard = ({ draft, onChange, errors, disabled }: EditableInfoCardProps) => {
+  const { t } = useI18n();
   const imageUrl = useImagePreview(draft.image);
   const audioUrl = useImagePreview(draft.audio);
   const [enlarged, setEnlarged] = useState(false);
@@ -49,11 +51,11 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-          معلومة
+          {t("معلومة", "Fact")}
         </span>
         <span className="flex items-center gap-1 text-[11px] text-zinc-400">
           <Pencil className="size-3" />
-          اضغط على أي نص لتعديله
+          {t("اضغط على أي نص لتعديله", "Click any text to edit it")}
         </span>
       </div>
 
@@ -62,8 +64,8 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
         rows={1}
         value={draft.title}
         onChange={(event) => onChange({ title: event.target.value })}
-        placeholder="أضف عنوانًا للمعلومة (اختياري)"
-        aria-label="عنوان المعلومة"
+        placeholder={t("أضف عنوانًا للمعلومة (اختياري)", "Add a title for the fact (optional)")}
+        aria-label={t("عنوان المعلومة", "Fact title")}
         className={cn(inlineTextClass, "mb-2 text-lg font-semibold text-zinc-900 dark:text-zinc-100")}
       />
 
@@ -72,8 +74,8 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
         rows={2}
         value={draft.explanation}
         onChange={(event) => onChange({ explanation: event.target.value })}
-        placeholder="اكتب شرح المعلومة هنا"
-        aria-label="شرح المعلومة"
+        placeholder={t("اكتب شرح المعلومة هنا", "Write the fact's explanation here")}
+        aria-label={t("شرح المعلومة", "Fact explanation")}
         aria-invalid={!!errors.explanation}
         className={cn(
           inlineTextClass,
@@ -88,20 +90,20 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
           <button
             type="button"
             onClick={() => setEnlarged(true)}
-            aria-label="عرض الصورة بحجم كبير"
+            aria-label={t("عرض الصورة بحجم كبير", "View the image full size")}
             className="block w-full cursor-zoom-in"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview */}
             <img src={imageUrl} alt="" className="w-full object-cover" />
           </button>
-          <div className="absolute left-2 top-2 flex items-center gap-1.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+          <div className="absolute end-2 top-2 flex items-center gap-1.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
             <button type="button" onClick={() => setEnlarged(true)} className={mediaButtonClass}>
               <Maximize2 className="size-3.5" />
-              تكبير
+              {t("تكبير", "Enlarge")}
             </button>
             <label className={mediaButtonClass}>
               <RefreshCw className="size-3.5" />
-              تغيير
+              {t("تغيير", "Change")}
               <input
                 type="file"
                 accept="image/*"
@@ -115,7 +117,7 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
               className={cn(mediaButtonClass, "hover:text-red-600 dark:hover:text-red-300")}
             >
               <Trash2 className="size-3.5" />
-              إزالة
+              {t("إزالة", "Remove")}
             </button>
           </div>
           {enlarged && (
@@ -125,7 +127,7 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
       ) : (
         <label className={cn(addMediaClass, "mb-3")}>
           <ImagePlus className="size-4" />
-          إضافة صورة
+          {t("إضافة صورة", "Add an image")}
           <input
             type="file"
             accept="image/*"
@@ -141,7 +143,7 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
           <audio controls src={audioUrl} className="min-w-0 flex-1" />
           <label className={mediaButtonClass}>
             <RefreshCw className="size-3.5" />
-            تغيير
+            {t("تغيير", "Change")}
             <input
               type="file"
               accept="audio/*"
@@ -155,13 +157,13 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
             className={cn(mediaButtonClass, "hover:text-red-600 dark:hover:text-red-300")}
           >
             <Trash2 className="size-3.5" />
-            إزالة
+            {t("إزالة", "Remove")}
           </button>
         </div>
       ) : (
         <label className={addMediaClass}>
           <Music className="size-4" />
-          إضافة مقطع صوتي
+          {t("إضافة مقطع صوتي", "Add an audio clip")}
           <input
             type="file"
             accept="audio/*"

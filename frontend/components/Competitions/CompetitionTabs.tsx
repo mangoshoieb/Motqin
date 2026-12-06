@@ -1,13 +1,14 @@
 "use client";
 
 import { cn } from "@/app/lib/utils";
+import { tx } from "@/app/lib/i18n";
 
 export type CompetitionTab = "league" | "challenges" | "achievements";
 
 const TABS: { value: CompetitionTab; label: string; icon: string }[] = [
-  { value: "league", label: "مسابقة الاستمرارية", icon: "🏆" },
-  { value: "challenges", label: "مسابقة المشاركة", icon: "⚔️" },
-  { value: "achievements", label: "مسابقة الإنجاز", icon: "🏅" },
+  { value: "league", get label() { return tx("مسابقة الاستمرارية", "Consistency"); }, icon: "🏆" },
+  { value: "challenges", get label() { return tx("مسابقة المشاركة", "Participation"); }, icon: "⚔️" },
+  { value: "achievements", get label() { return tx("مسابقة الإنجاز", "Achievement"); }, icon: "🏅" },
 ];
 
 interface CompetitionTabsProps {
@@ -25,7 +26,6 @@ export const CompetitionTabs = ({
 }: CompetitionTabsProps) => (
   <div
     className="inline-flex w-full items-stretch gap-2 rounded-3xl bg-zinc-200/70 p-2 dark:bg-zinc-900 sm:w-auto"
-    dir="rtl"
   >
     {TABS.map((tab) => (
       <button

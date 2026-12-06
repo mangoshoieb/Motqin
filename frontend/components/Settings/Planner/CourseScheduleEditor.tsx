@@ -10,6 +10,8 @@ import { cn } from "@/app/lib/utils";
 import { parseLocalDateTime, toLocalDateTime, wallClock } from "@/app/lib/date";
 import { CourseSchedule, courseSchedulesService } from "@/app/services/motqin";
 import { WEEKDAYS, WeekDay } from "@/app/types/planner-preferences.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const inputClass =
   "rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500";
@@ -69,10 +71,11 @@ function LectureForm({
   subjects?: { subjectID: number; name: string }[];
   subjectsLoading: boolean;
 }) {
+  const { t } = useI18n();
   return (
     <div className="grid grid-cols-1 gap-3 rounded-xl border border-blue-200 bg-blue-50/40 p-3 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end dark:border-blue-900/50 dark:bg-blue-950/20">
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        المادة
+        {t("المادة", "Subject")}
         <select
           autoFocus
           value={draft.subjectId}
@@ -80,7 +83,7 @@ function LectureForm({
           disabled={subjectsLoading || pending}
           className={inputClass}
         >
-          <option value="">اختر المادة</option>
+          <option value="">{t("اختر المادة", "Choose the subject")}</option>
           {subjects?.map((subject) => (
             <option key={subject.subjectID} value={subject.subjectID}>
               {subject.name}
@@ -89,7 +92,7 @@ function LectureForm({
         </select>
       </label>
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        من
+        {t("من", "From")}
         <input
           type="time"
           value={draft.startTime}
@@ -98,7 +101,7 @@ function LectureForm({
         />
       </label>
       <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-        إلى
+        {t("إلى", "To")}
         <input
           type="time"
           value={draft.endTime}
@@ -114,12 +117,12 @@ function LectureForm({
           className="flex items-center gap-1 rounded-lg bg-blue-600 dark:bg-blue-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Check size={14} />
-          {pending ? "جاري الحفظ..." : submitLabel}
+          {pending ? t("جاري الحفظ...", "Saving...") : submitLabel}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          title="إلغاء"
+          title={t("إلغاء", "Cancel")}
           className="flex items-center rounded-lg border border-zinc-200 px-2.5 py-2 text-xs text-zinc-600 dark:border-zinc-700 dark:text-zinc-300"
         >
           <X size={14} />
@@ -130,6 +133,7 @@ function LectureForm({
 }
 
 export const CourseScheduleEditor = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { data: subjects, isPending: subjectsLoading } = useGetSubjects();
   const { data: schedules = [], isPending: schedulesLoading } = useQuery({
@@ -170,27 +174,28 @@ export const CourseScheduleEditor = () => {
         : courseSchedulesService.update(id, payload);
     },
     onSuccess: (_, { id }) => {
-      toast.success(id === null ? "تمت إضافة الدرس" : "تم تحديث الدرس");
+      if (id === null) toastSuccess("تمت إضافة الدرس", "Lesson added");
+      else toastSuccess("تم تحديث الدرس", "Lesson updated");
       closeForms();
       refresh();
     },
     onError: (error) =>
       toast.error(
         error.message === "invalid-time-range"
-          ? "وقت النهاية يجب أن يكون بعد وقت البداية."
+          ? t("وقت النهاية يجب أن يكون بعد وقت البداية.", "The end time must be after the start time.")
           : error.message === "subject-required"
-            ? "يرجى اختيار المادة."
-            : "حدث خطأ أثناء حفظ الدرس.",
+            ? t("يرجى اختيار المادة.", "Choose the subject.")
+            : t("حدث خطأ أثناء حفظ الدرس.", "Something went wrong while saving the lesson."),
       ),
   });
 
   const deleteMutation = useMutation({
     mutationFn: courseSchedulesService.remove,
     onSuccess: () => {
-      toast.success("تم حذف الدرس");
+      toastSuccess("تم حذف الدرس", "Lesson deleted");
       refresh();
     },
-    onError: () => toast.error("حدث خطأ أثناء حذف الدرس."),
+    onError: () => toast.error(t("حدث خطأ أثناء حذف الدرس.", "Something went wrong while deleting the lesson.")),
   });
 
   const openAdd = (day: WeekDay) => {
@@ -210,7 +215,7 @@ export const CourseScheduleEditor = () => {
   };
 
   const subjectName = (id: number) =>
-    subjects?.find((subject) => subject.subjectID === id)?.name ?? `مادة ${id}`;
+    subjects?.find((subject) => subject.subjectID === id)?.name ?? t(`مادة ${id}`, `Subject ${id}`);
 
   const byDay = WEEKDAYS.map(({ key, label }) => ({
     key,
@@ -221,7 +226,7 @@ export const CourseScheduleEditor = () => {
   }));
 
   if (schedulesLoading) {
-    return <p className="text-sm text-zinc-500">جاري التحميل...</p>;
+    return <p className="text-sm text-zinc-500">{t("جاري التحميل...", "Loading...")}</p>;
   }
 
   return (
@@ -243,7 +248,7 @@ export const CourseScheduleEditor = () => {
               <h3 className="flex items-center gap-2 text-sm font-bold text-zinc-800 dark:text-zinc-200">
                 {label}
                 <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-                  {lectures.length === 0 ? "لا محاضرات" : `${lectures.length} درس`}
+                  {lectures.length === 0 ? t("لا محاضرات", "No lessons") : t(`${lectures.length} درس`, `${lectures.length} lessons`)}
                 </span>
               </h3>
               {!isAdding && (
@@ -253,7 +258,7 @@ export const CourseScheduleEditor = () => {
                   className="flex items-center gap-1 rounded-lg border border-dashed border-blue-300 px-2.5 py-1 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950/40"
                 >
                   <Plus size={14} />
-                  إضافة درس
+                  {t("إضافة درس", "Add a lesson")}
                 </button>
               )}
             </div>
@@ -268,7 +273,7 @@ export const CourseScheduleEditor = () => {
                         onChange={setDraft}
                         onSubmit={() => saveMutation.mutate({ day: key, id: schedule.id })}
                         onCancel={closeForms}
-                        submitLabel="حفظ"
+                        submitLabel={t("حفظ", "Save")}
                         pending={saveMutation.isPending}
                         subjects={subjects}
                         subjectsLoading={subjectsLoading}
@@ -289,7 +294,7 @@ export const CourseScheduleEditor = () => {
                       </span>
                       <button
                         type="button"
-                        title="تعديل"
+                        title={t("تعديل", "Edit")}
                         onClick={() => openEdit(schedule)}
                         className="text-zinc-400 transition hover:text-blue-600 dark:hover:text-blue-300"
                       >
@@ -297,7 +302,7 @@ export const CourseScheduleEditor = () => {
                       </button>
                       <button
                         type="button"
-                        title="حذف"
+                        title={t("حذف", "Delete")}
                         onClick={() => deleteMutation.mutate(schedule.id)}
                         className="text-zinc-400 transition hover:text-red-600 dark:hover:text-red-300"
                       >
@@ -316,7 +321,7 @@ export const CourseScheduleEditor = () => {
                   onChange={setDraft}
                   onSubmit={() => saveMutation.mutate({ day: key, id: null })}
                   onCancel={closeForms}
-                  submitLabel="إضافة"
+                  submitLabel={t("إضافة", "Add")}
                   pending={saveMutation.isPending}
                   subjects={subjects}
                   subjectsLoading={subjectsLoading}

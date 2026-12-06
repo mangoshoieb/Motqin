@@ -17,6 +17,7 @@ import {
 } from "@/app/hooks/useActiveStudySession";
 import { reportSessionStoppedOnServer, waitForSessionStart } from "@/app/lib/session-requests";
 import { FloatingSessionTimer } from "./FloatingSessionTimer";
+import { tx } from "@/app/lib/i18n";
 
 /**
  * Keeps the one running study session on the clock from any page: ticks
@@ -69,7 +70,7 @@ export const GlobalSessionTimer = () => {
       // Missed needs the student (confirm or delete it); otherwise it's
       // simply stopped, which is what the board now shows — nothing to say.
       if (dto.status === StudySessionStatus.Missed) {
-        toast.info("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها من لوحة التنفيذ");
+        toast.info(tx("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها من لوحة التنفيذ", "This session stopped on the server and is now missed — confirm or delete it from the execution board"));
       }
       return true;
     },
@@ -196,7 +197,7 @@ export const GlobalSessionTimer = () => {
         // Ended — the server now offers the extra-minutes timer for it.
         queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
       })
-      .catch((error) => toastApiError("تعذر إنهاء الجلسة على الخادم", error));
+      .catch((error) => toastApiError(tx("تعذر إنهاء الجلسة على الخادم", "Couldn't end the session on the server"), error));
   }, [session, status, elapsed, finish, clear, queryClient, now]);
 
   // Stop the ring when the box is dismissed or the timer is replaced/unmounted.
@@ -231,7 +232,7 @@ export const GlobalSessionTimer = () => {
       useSessionTimerStore.getState().start(running, current);
       if (await dropIfStopped(running.sessionId)) return;
       saveSessionClock(running.sessionId, current, true);
-      toastApiError("تعذر إيقاف الجلسة مؤقتًا", error);
+      toastApiError(tx("تعذر إيقاف الجلسة مؤقتًا", "Couldn't pause the session"), error);
     }
   };
 

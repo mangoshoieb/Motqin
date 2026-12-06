@@ -30,7 +30,7 @@ describe("aiQuestionToDraft", () => {
   it("fills every field from the response and picks the correct option", async () => {
     const draft = await aiQuestionToDraft(aiQuestion, 0);
 
-    expect(draft.category).toBe("أساسيات");
+    expect(draft.category).toBe("basics");
     expect(draft.title).toBe("Classical Physics");
     expect(draft.description).toBe("Definition of Classical Physics.");
     expect(draft.mcqText).toBe("What is the definition of Classical Physics?");
@@ -61,7 +61,7 @@ describe("aiQuestionToDraft", () => {
 
   it("falls back to the first category for one it doesn't know", async () => {
     const draft = await aiQuestionToDraft({ ...aiQuestion, questionCategory: "Basics" }, 0);
-    expect(draft.category).toBe("أساسيات");
+    expect(draft.category).toBe("basics");
   });
 
   it("opens the fill-in-the-blank card when the response has one", async () => {
@@ -83,7 +83,7 @@ describe("aiQuestionToDraft", () => {
 
 describe("validateQuestionDraft", () => {
   const valid = {
-    ...emptyQuestionDraft("أساسيات"),
+    ...emptyQuestionDraft("basics"),
     description: "d",
     explanation: "e",
     mcqText: "q",
@@ -109,7 +109,7 @@ describe("validateQuestionDraft", () => {
 
 describe("questionDraftToInput", () => {
   const draft = {
-    ...emptyQuestionDraft("معلومات مهمة"),
+    ...emptyQuestionDraft("important"),
     title: "  ",
     description: " d ",
     explanation: "e",
@@ -125,7 +125,7 @@ describe("questionDraftToInput", () => {
     expect(input).toMatchObject({
       lessonID: 7,
       displayOrder: 12,
-      questionCategory: "معلومات مهمة",
+      questionCategory: "important",
       title: undefined,
       description: "d",
       answerOptions: ["a", "b"],

@@ -14,6 +14,8 @@ import { Coupon } from "@/app/types/payment.types";
 import { AdminHeader, Chip } from "@/components/Admin/AdminHeader";
 import { BatchDialog, CouponDialog, UsageDialog } from "@/components/Admin/CouponDialogs";
 import { Dropdown, Segmented, ghostButton, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type ActiveFilter = "all" | "active" | "inactive";
 
@@ -24,6 +26,7 @@ type DialogState =
   | null;
 
 export default function AdminCouponsPage() {
+  const { t } = useI18n();
   const [active, setActive] = useState<ActiveFilter>("all");
   const [partnerId, setPartnerId] = useState("");
   const [batchId, setBatchId] = useState<number | null>(null);
@@ -60,17 +63,18 @@ export default function AdminCouponsPage() {
         },
       },
       {
-        onSuccess: () => toast.success(coupon.isActive ? "تم إيقاف الكوبون" : "تم تفعيل الكوبون"),
-        onError: (error) => toastApiError("تعذر تغيير حالة الكوبون", error),
+        onSuccess: () =>
+          coupon.isActive ? toastSuccess("تم إيقاف الكوبون", "Coupon turned off") : toastSuccess("تم تفعيل الكوبون", "Coupon turned on"),
+        onError: (error) => toastApiError(t("تعذر تغيير حالة الكوبون", "Couldn't change the coupon status"), error),
       },
     );
 
   const copy = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
-      toast.success("تم نسخ الكود");
+      toastSuccess("تم نسخ الكود", "Code copied");
     } catch {
-      toast.error("تعذر النسخ");
+      toast.error(t("تعذر النسخ", "Couldn't copy"));
     }
   };
 
@@ -82,15 +86,15 @@ export default function AdminCouponsPage() {
   return (
     <div>
       <AdminHeader
-        title="الكوبونات والقسائم"
-        subtitle="الأكواد تُحفظ بدون شرطات ومسافات وبحروف كبيرة. لا يُحذف شيء؛ أوقف الكوبون بدلًا من ذلك."
+        title={t("الكوبونات والقسائم", "Coupons and vouchers")}
+        subtitle={t("الأكواد تُحفظ بدون شرطات ومسافات وبحروف كبيرة. لا يُحذف شيء؛ أوقف الكوبون بدلًا من ذلك.", "Codes are saved without dashes or spaces, in capital letters. Nothing is deleted; turn the coupon off instead.")}
         actions={
           <>
             <button type="button" onClick={() => setDialog({ kind: "batch" })} className={secondaryButton}>
-              <Layers size={17} /> دفعة قسائم
+              <Layers size={17} /> {t("دفعة قسائم", "Voucher batch")}
             </button>
             <button type="button" onClick={() => setDialog({ kind: "coupon" })} className={primaryButton}>
-              <Plus size={17} /> كوبون جديد
+              <Plus size={17} /> {t("كوبون جديد", "New coupon")}
             </button>
           </>
         }
@@ -101,13 +105,13 @@ export default function AdminCouponsPage() {
           value={active}
           onChange={resetPage(setActive)}
           options={[
-            { value: "all", label: "الكل" },
-            { value: "active", label: "المفعّلة" },
-            { value: "inactive", label: "الموقوفة" },
+            { value: "all", label: t("الكل", "All") },
+            { value: "active", label: t("المفعّلة", "Active") },
+            { value: "inactive", label: t("الموقوفة", "Off") },
           ]}
         />
         <select value={partnerId} onChange={(e) => resetPage(setPartnerId)(e.target.value)} className={cn(inputClass, "w-auto py-2")}>
-          <option value="">كل الشركاء</option>
+          <option value="">{t("كل الشركاء", "All partners")}</option>
           {partners.map((p) => (
             <option key={p.id} value={p.id}>
               {p.name}
@@ -116,15 +120,15 @@ export default function AdminCouponsPage() {
         </select>
         {batchId && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 py-1 pe-1 ps-3 text-xs font-semibold text-blue-800 dark:bg-blue-500/15 dark:text-blue-300">
-            قسائم الدفعة #{batchId}
+            {t("قسائم الدفعة", "Batch vouchers")} #{batchId}
             <button
               type="button"
-              onClick={() => setDialog({ kind: "usage", usage: "batch", id: batchId, title: `استخدام الدفعة #${batchId}` })}
+              onClick={() => setDialog({ kind: "usage", usage: "batch", id: batchId, title: t(`استخدام الدفعة #${batchId}`, `Batch #${batchId} usage`) })}
               className="rounded-full px-2 py-0.5 hover:bg-black/10"
             >
-              الاستخدام
+              {t("الاستخدام", "Usage")}
             </button>
-            <button type="button" aria-label="إلغاء التصفية" onClick={() => resetPage(setBatchId)(null)} className="rounded-full p-0.5 hover:bg-black/10">
+            <button type="button" aria-label={t("إلغاء التصفية", "Clear filter")} onClick={() => resetPage(setBatchId)(null)} className="rounded-full p-0.5 hover:bg-black/10">
               <X size={13} />
             </button>
           </span>
@@ -135,12 +139,12 @@ export default function AdminCouponsPage() {
         <table className="w-full min-w-[820px] text-sm">
           <thead>
             <tr className="border-b border-zinc-100 text-xs text-zinc-500 dark:border-zinc-800">
-              <th className="px-5 py-3 text-start font-semibold">الكود</th>
-              <th className="px-3 py-3 text-start font-semibold">الخصم</th>
-              <th className="px-3 py-3 text-start font-semibold">الاستخدام</th>
-              <th className="px-3 py-3 text-start font-semibold">الصلاحية</th>
-              <th className="px-3 py-3 text-start font-semibold">ينطبق على</th>
-              <th className="px-3 py-3 text-start font-semibold">الحالة</th>
+              <th className="px-5 py-3 text-start font-semibold">{t("الكود", "Code")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الخصم", "Discount")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الاستخدام", "Usage")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الصلاحية", "Validity")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("ينطبق على", "Applies to")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الحالة", "Status")}</th>
               <th className="w-12" />
             </tr>
           </thead>
@@ -163,30 +167,30 @@ export default function AdminCouponsPage() {
                       <Copy size={13} className="text-zinc-300 group-hover:text-zinc-600" />
                     </button>
                     {partner && <p className="text-xs text-zinc-500">{partner.name}</p>}
-                    <p className="text-[11px] text-zinc-400">أُنشئ {formatMoment(c.createdAt, "shortDate")}</p>
+                    <p className="text-[11px] text-zinc-400">{t("أُنشئ", "Created")} {formatMoment(c.createdAt, "shortDate")}</p>
                   </td>
-                  <td className="px-3 py-3 font-bold tabular-nums">{c.discountPercent}٪</td>
+                  <td className="px-3 py-3 font-bold tabular-nums">{c.discountPercent}%</td>
                   <td dir="ltr" className="px-3 py-3 text-end tabular-nums text-zinc-600 dark:text-zinc-300">
                     {c.redemptionCount}
                     {c.maxRedemptions ? ` / ${c.maxRedemptions}` : ""}
                   </td>
                   <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-300">
                     {c.validFrom || c.validUntil
-                      ? `${c.validFrom ? formatDay(c.validFrom) : "الآن"} — ${c.validUntil ? formatDay(c.validUntil) : "بلا نهاية"}`
-                      : "دائمًا"}
+                      ? `${c.validFrom ? formatDay(c.validFrom) : t("الآن", "Now")} — ${c.validUntil ? formatDay(c.validUntil) : t("بلا نهاية", "No end")}`
+                      : t("دائمًا", "Always")}
                   </td>
                   <td className="px-3 py-3 text-xs text-zinc-600 dark:text-zinc-300">
-                    {c.bundleIds.length ? `${c.bundleIds.length} باقة` : "كل الباقات"}
+                    {c.bundleIds.length ? t(`${c.bundleIds.length} باقة`, `${c.bundleIds.length} plans`) : t("كل الباقات", "All plans")}
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1">
-                      {c.isActive ? <Chip tone="green">مفعّل</Chip> : <Chip>موقوف</Chip>}
-                      {c.firstPurchaseOnly && <Chip tone="blue">أول شراء</Chip>}
-                      {c.allowOnCustomized === false && <Chip tone="rose">ليس للباقات المخصصة</Chip>}
+                      {c.isActive ? <Chip tone="green">{t("مفعّل", "On")}</Chip> : <Chip>{t("موقوف", "Off")}</Chip>}
+                      {c.firstPurchaseOnly && <Chip tone="blue">{t("أول شراء", "First purchase")}</Chip>}
+                      {c.allowOnCustomized === false && <Chip tone="rose">{t("ليس للباقات المخصصة", "Not for custom plans")}</Chip>}
                       {c.batchId && (
                         <button type="button" onClick={() => resetPage(setBatchId)(c.batchId)}>
                           <Chip tone="amber">
-                            <Ticket size={11} className="me-1" /> دفعة #{c.batchId}
+                            <Ticket size={11} className="me-1" /> {t("دفعة", "Batch")} #{c.batchId}
                           </Chip>
                         </button>
                       )}
@@ -196,19 +200,19 @@ export default function AdminCouponsPage() {
                     <Dropdown
                       align="end"
                       trigger={
-                        <button type="button" aria-label="خيارات" className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
+                        <button type="button" aria-label={t("خيارات", "Options")} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
                           <MoreHorizontal size={18} />
                         </button>
                       }
                       items={[
-                        { label: "تعديل", Icon: Pencil, onSelect: () => setDialog({ kind: "coupon", coupon: c }) },
+                        { label: t("تعديل", "Edit"), Icon: Pencil, onSelect: () => setDialog({ kind: "coupon", coupon: c }) },
                         {
-                          label: "من استخدمه",
+                          label: t("من استخدمه", "Who used it"),
                           Icon: BarChart3,
-                          onSelect: () => setDialog({ kind: "usage", usage: "coupon", id: c.id, title: `استخدام ${c.code}` }),
+                          onSelect: () => setDialog({ kind: "usage", usage: "coupon", id: c.id, title: t(`استخدام ${c.code}`, `${c.code} usage`) }),
                         },
                         {
-                          label: c.isActive ? "إيقاف" : "تفعيل",
+                          label: c.isActive ? t("إيقاف", "Turn off") : t("تفعيل", "Turn on"),
                           Icon: Power,
                           danger: c.isActive,
                           separatorBefore: true,
@@ -223,7 +227,7 @@ export default function AdminCouponsPage() {
             {!isLoading && data?.items.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-zinc-500">
-                  لا توجد كوبونات بهذه التصفية.
+                  {t("لا توجد كوبونات بهذه التصفية.", "No coupons match this filter.")}
                 </td>
               </tr>
             )}
@@ -234,13 +238,13 @@ export default function AdminCouponsPage() {
       {pageCount > 1 && (
         <div className="mt-4 flex items-center justify-center gap-3 text-sm">
           <button type="button" onClick={() => setPage((p) => p - 1)} disabled={page <= 1} className={ghostButton}>
-            <ChevronRight size={16} /> الأحدث
+            <ChevronRight size={16} /> {t("الأحدث", "Newer")}
           </button>
           <span className="tabular-nums text-zinc-500">
-            {page} / {pageCount} · {data?.total} كوبون
+            {page} / {pageCount} · {t(`${data?.total} كوبون`, `${data?.total} coupons`)}
           </span>
           <button type="button" onClick={() => setPage((p) => p + 1)} disabled={page >= pageCount} className={ghostButton}>
-            الأقدم <ChevronLeft size={16} />
+            {t("الأقدم", "Older")} <ChevronLeft size={16} />
           </button>
         </div>
       )}

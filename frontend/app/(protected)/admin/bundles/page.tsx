@@ -13,6 +13,8 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { AdminHeader, Chip } from "@/components/Admin/AdminHeader";
 import { BundleFeaturesDialog, BundleInfoDialog, CatalogueDialog } from "@/components/Admin/BundleDialogs";
 import { Dropdown, Segmented, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type AudienceFilter = "all" | BundleAudience | "system";
 type ActiveFilter = "active" | "retired" | "all";
@@ -25,6 +27,7 @@ type DialogState =
   | null;
 
 export default function AdminBundlesPage() {
+  const { t } = useI18n();
   const { data: bundles, isLoading } = useAdminBundles();
   const { data: partners = [] } = useAdminPartners();
   const deactivate = useDeactivateBundle();
@@ -44,24 +47,24 @@ export default function AdminBundlesPage() {
   const copyLink = async (bundle: Bundle) => {
     try {
       await navigator.clipboard.writeText(`${window.location.origin}/subscription/checkout?bundleId=${bundle.id}`);
-      toast.success("تم نسخ رابط الباقة");
+      toastSuccess("تم نسخ رابط الباقة", "Plan link copied");
     } catch {
-      toast.error("تعذر النسخ");
+      toast.error(t("تعذر النسخ", "Couldn't copy"));
     }
   };
 
   return (
     <div>
       <AdminHeader
-        title="الباقات"
-        subtitle="تعديل باقة مدفوعة يصل للمشترين الجدد فقط. باقات الملف (لها كود) تُعدّل من ملف الباقات."
+        title={t("الباقات", "Plans")}
+        subtitle={t("تعديل باقة مدفوعة يصل للمشترين الجدد فقط. باقات الملف (لها كود) تُعدّل من ملف الباقات.", "Editing a paid plan reaches new buyers only. File plans (with a code) are edited from the plans file.")}
         actions={
           <>
             <button type="button" onClick={() => setDialog({ kind: "catalogue" })} className={secondaryButton}>
-              <FileCog size={17} /> ملف الباقات
+              <FileCog size={17} /> {t("ملف الباقات", "Plans file")}
             </button>
             <button type="button" onClick={() => setDialog({ kind: "info" })} disabled={!free} className={primaryButton}>
-              <Plus size={17} /> باقة جديدة
+              <Plus size={17} /> {t("باقة جديدة", "New plan")}
             </button>
           </>
         }
@@ -72,20 +75,20 @@ export default function AdminBundlesPage() {
           value={audience}
           onChange={setAudience}
           options={[
-            { value: "all", label: "الكل" },
-            { value: "Student", label: "متعلمون" },
-            { value: "Teacher", label: "مدرسون" },
-            { value: "Mentor", label: "أولياء أمور" },
-            { value: "system", label: "النظام" },
+            { value: "all", label: t("الكل", "All") },
+            { value: "Student", label: t("متعلمون", "Learners") },
+            { value: "Teacher", label: t("مدرسون", "Teachers") },
+            { value: "Mentor", label: t("أولياء أمور", "Parents") },
+            { value: "system", label: t("النظام", "System") },
           ]}
         />
         <Segmented<ActiveFilter>
           value={active}
           onChange={setActive}
           options={[
-            { value: "active", label: "المتاحة" },
-            { value: "retired", label: "الموقوفة" },
-            { value: "all", label: "الكل" },
+            { value: "active", label: t("المتاحة", "Available") },
+            { value: "retired", label: t("الموقوفة", "Stopped") },
+            { value: "all", label: t("الكل", "All") },
           ]}
         />
       </div>
@@ -94,12 +97,12 @@ export default function AdminBundlesPage() {
         <table className="w-full min-w-[760px] text-sm">
           <thead>
             <tr className="border-b border-zinc-100 text-xs text-zinc-500 dark:border-zinc-800">
-              <th className="px-5 py-3 text-start font-semibold">الباقة</th>
-              <th className="px-3 py-3 text-start font-semibold">الكود</th>
-              <th className="px-3 py-3 text-start font-semibold">لمن</th>
-              <th className="px-3 py-3 text-end font-semibold">السعر</th>
-              <th className="px-3 py-3 text-start font-semibold">المدة</th>
-              <th className="px-3 py-3 text-start font-semibold">الحالة</th>
+              <th className="px-5 py-3 text-start font-semibold">{t("الباقة", "Plan")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الكود", "Code")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("لمن", "For")}</th>
+              <th className="px-3 py-3 text-end font-semibold">{t("السعر", "Price")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("المدة", "Duration")}</th>
+              <th className="px-3 py-3 text-start font-semibold">{t("الحالة", "Status")}</th>
               <th className="w-12" />
             </tr>
           </thead>
@@ -127,34 +130,34 @@ export default function AdminBundlesPage() {
                     {bundle.code ?? "—"}
                   </td>
                   <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300">
-                    {bundle.audience ? AUDIENCE_LABELS[bundle.audience] : bundle.kind === "Paid" ? "—" : "الكل"}
+                    {bundle.audience ? AUDIENCE_LABELS[bundle.audience] : bundle.kind === "Paid" ? "—" : t("الكل", "All")}
                   </td>
-                  <td className="px-3 py-3 text-end tabular-nums">{bundle.kind === "Paid" ? formatEgp(bundle.price) : "مجانًا"}</td>
-                  <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300">{bundle.kind === "Paid" ? durationLabel(bundle) : bundle.quotaPeriod === "Lifetime" ? "مدى التجربة" : "شهريًا"}</td>
+                  <td className="px-3 py-3 text-end tabular-nums">{bundle.kind === "Paid" ? formatEgp(bundle.price) : t("مجانًا", "Free")}</td>
+                  <td className="px-3 py-3 text-zinc-600 dark:text-zinc-300">{bundle.kind === "Paid" ? durationLabel(bundle) : bundle.quotaPeriod === "Lifetime" ? t("مدى التجربة", "Trial lifetime") : t("شهريًا", "Monthly")}</td>
                   <td className="px-3 py-3">
                     <div className="flex flex-wrap gap-1">
-                      {bundle.kind !== "Paid" && <Chip tone="blue">نظام</Chip>}
-                      {bundle.isActive ? <Chip tone="green">متاحة</Chip> : <Chip>موقوفة</Chip>}
-                      {bundle.isHidden && bundle.kind === "Paid" && <Chip tone="amber">مخفية</Chip>}
-                      {bundle.customizable && <Chip tone="blue">على كيفك</Chip>}
+                      {bundle.kind !== "Paid" && <Chip tone="blue">{t("نظام", "System")}</Chip>}
+                      {bundle.isActive ? <Chip tone="green">{t("متاحة", "Available")}</Chip> : <Chip>{t("موقوفة", "Stopped")}</Chip>}
+                      {bundle.isHidden && bundle.kind === "Paid" && <Chip tone="amber">{t("مخفية", "Hidden")}</Chip>}
+                      {bundle.customizable && <Chip tone="blue">{t("على كيفك", "Custom")}</Chip>}
                     </div>
                   </td>
                   <td className="px-3 py-3">
                     <Dropdown
                       align="end"
                       trigger={
-                        <button type="button" aria-label="خيارات" className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
+                        <button type="button" aria-label={t("خيارات", "Options")} className="rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800">
                           <MoreHorizontal size={18} />
                         </button>
                       }
                       items={[
-                        { label: "تعديل البيانات", Icon: Pencil, onSelect: () => setDialog({ kind: "info", bundle }) },
-                        { label: "تعديل الحدود", Icon: SlidersHorizontal, onSelect: () => setDialog({ kind: "features", bundle }) },
+                        { label: t("تعديل البيانات", "Edit details"), Icon: Pencil, onSelect: () => setDialog({ kind: "info", bundle }) },
+                        { label: t("تعديل الحدود", "Edit limits"), Icon: SlidersHorizontal, onSelect: () => setDialog({ kind: "features", bundle }) },
                         ...(bundle.kind === "Paid"
                           ? [
-                              { label: "نسخ رابط الباقة", Icon: Link2, onSelect: () => void copyLink(bundle) },
+                              { label: t("نسخ رابط الباقة", "Copy plan link"), Icon: Link2, onSelect: () => void copyLink(bundle) },
                               {
-                                label: "إيقاف البيع",
+                                label: t("إيقاف البيع", "Stop selling"),
                                 Icon: Ban,
                                 danger: true,
                                 separatorBefore: true,
@@ -172,7 +175,7 @@ export default function AdminBundlesPage() {
             {!isLoading && shown.length === 0 && (
               <tr>
                 <td colSpan={7} className="px-5 py-10 text-center text-zinc-500">
-                  لا توجد باقات بهذه التصفية.
+                  {t("لا توجد باقات بهذه التصفية.", "No plans match this filter.")}
                 </td>
               </tr>
             )}
@@ -185,13 +188,13 @@ export default function AdminBundlesPage() {
       {dialog?.kind === "catalogue" && <CatalogueDialog onClose={() => setDialog(null)} />}
       {dialog?.kind === "retire" && (
         <ConfirmDialog
-          title={`إيقاف بيع ${bundleName(dialog.bundle)}؟`}
-          message="لن يستطيع أحد شراءها بعد الآن، والمشتركون الحاليون يحتفظون بها حتى تنتهي."
-          confirmLabel="إيقاف البيع"
-          cancelLabel="إلغاء"
+          title={t(`إيقاف بيع ${bundleName(dialog.bundle)}؟`, `Stop selling ${bundleName(dialog.bundle)}?`)}
+          message={t("لن يستطيع أحد شراءها بعد الآن، والمشتركون الحاليون يحتفظون بها حتى تنتهي.", "No one can buy it anymore, and current subscribers keep it until it ends.")}
+          confirmLabel={t("إيقاف البيع", "Stop selling")}
+          cancelLabel={t("إلغاء", "Cancel")}
           onCancel={() => setDialog(null)}
           onConfirm={() => {
-            deactivate.mutate(dialog.bundle.id, { onSuccess: () => toast.success("تم إيقاف بيع الباقة") });
+            deactivate.mutate(dialog.bundle.id, { onSuccess: () => toastSuccess("تم إيقاف بيع الباقة", "Plan no longer on sale") });
             setDialog(null);
           }}
         />

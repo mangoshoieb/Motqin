@@ -30,6 +30,8 @@ import { errorCodeMessage } from "@/app/lib/error-codes";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import { usePurchasePreview } from "@/app/hooks/usePayments";
 import { Bundle, BundleAudience, BundleFeature, FeatureKey } from "@/app/types/payment.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 // One plan at the chosen term: the price per month in big type, what the
 // whole term costs, and the features grouped by main feature. A
@@ -64,6 +66,7 @@ export function PlanCard({
   // The current plan ended and is in its grace days: anything can be bought.
   inGrace: boolean;
 }) {
+  const { t } = useI18n();
   const meta = TIER_META[tier];
   const highlighted = HIGHLIGHTED_TIERS.includes(tier);
   const registered = useAuthKind() === "user";
@@ -107,7 +110,7 @@ export function PlanCard({
   const upgradeOnly = active?.blockedReason === "upgrade_only";
   const couponApplies = !!coupon && !!active && !active.couponError && !active.blockedReason && active.discountAmount > 0;
   // Why the coupon gives nothing here; the card keeps its normal price.
-  const couponNote = coupon && active?.couponError ? errorCodeMessage(active.couponError) ?? "الكوبون لا ينطبق على هذه الباقة" : null;
+  const couponNote = coupon && active?.couponError ? errorCodeMessage(active.couponError) ?? t("الكوبون لا ينطبق على هذه الباقة", "The coupon doesn't apply to this plan") : null;
 
   // The same steps as checkout's summary, from the preview that's in use.
   const { featuresSaving, couponSaving, couponPercent, price } = pricedPlan(
@@ -143,23 +146,23 @@ export function PlanCard({
       )}
     >
       {highlighted && (
-        <span className="absolute -top-3 right-6 rounded-full bg-amber-400 dark:bg-amber-600 px-3 py-1 text-xs font-bold text-zinc-900">
-          الأكثر طلباً
+        <span className="absolute -top-3 start-6 rounded-full bg-amber-400 dark:bg-amber-600 px-3 py-1 text-xs font-bold text-zinc-900">
+          {t("الأكثر طلباً", "Most popular")}
         </span>
       )}
       {isCurrent && (
         <span
           className={cn(
             "absolute -top-3 rounded-full bg-emerald-500 dark:bg-emerald-700 px-3 py-1 text-xs font-bold text-white",
-            highlighted ? "right-32" : "right-6",
+            highlighted ? "start-32" : "start-6",
           )}
         >
-          باقتك الحالية
+          {t("باقتك الحالية", "Your current plan")}
         </span>
       )}
       {termSaving > 0 && (
-        <span className="absolute -top-3 left-6 rounded-full bg-emerald-500 dark:bg-emerald-700 px-3 py-1 text-xs font-bold text-white">
-          وفّر {termSaving}٪
+        <span className="absolute -top-3 end-6 rounded-full bg-emerald-500 dark:bg-emerald-700 px-3 py-1 text-xs font-bold text-white">
+          {t(`وفّر ${termSaving}٪`, `Save ${termSaving}%`)}
         </span>
       )}
 
@@ -168,21 +171,21 @@ export function PlanCard({
       <div className="mt-6">
         {struck !== null && (
           <span className={cn("block text-sm line-through", highlighted ? "text-blue-300" : "text-zinc-400 dark:text-zinc-500")}>
-            <AnimatedMoney value={struck} suffix=" ج.م" />
+            <AnimatedMoney value={struck} suffix={t(" ج.م", " EGP")} />
           </span>
         )}
         <div className="flex items-baseline gap-1">
           <span className="text-4xl font-extrabold tabular-nums">
             <AnimatedMoney value={perMonth} />
           </span>
-          <span className="text-sm">ج.م / شهرياً</span>
+          <span className="text-sm">{t("ج.م / شهرياً", "EGP / month")}</span>
         </div>
         <p className={cn("mt-1 text-xs", muted)}>
-          يُدفع <AnimatedMoney value={price} /> ج.م {TERM_EVERY[term]}
+          {t("يُدفع", "Paid")} <AnimatedMoney value={price} /> {t("ج.م", "EGP")} {TERM_EVERY[term]}
         </p>
         {perUnit && unitLimit ? (
           <p className={cn("mt-1 text-xs", muted)}>
-            ≈ <AnimatedMoney value={Math.round((perMonth / unitLimit) * 10) / 10} /> ج.م {perUnit.label}
+            ≈ <AnimatedMoney value={Math.round((perMonth / unitLimit) * 10) / 10} /> {t("ج.م", "EGP")} {perUnit.label}
           </p>
         ) : null}
 
@@ -196,12 +199,12 @@ export function PlanCard({
           >
             {featuresSaving > 0 && (
               <span className="flex items-center gap-1.5">
-                <SlidersHorizontal size={13} /> وفّرت <AnimatedMoney value={featuresSaving} /> ج.م بإزالة ما لا تحتاجه
+                <SlidersHorizontal size={13} /> {t("وفّرت", "You saved")} <AnimatedMoney value={featuresSaving} /> {t("ج.م بإزالة ما لا تحتاجه", "EGP by removing what you don't need")}
               </span>
             )}
             {couponSaving > 0 && (
               <span className="flex items-center gap-1.5">
-                <TicketPercent size={13} /> الكوبون يوفّر <AnimatedMoney value={couponSaving} /> ج.م ({couponPercent}٪)
+                <TicketPercent size={13} /> {t("الكوبون يوفّر", "The coupon saves")} <AnimatedMoney value={couponSaving} /> {t("ج.م", "EGP")} ({couponPercent}%)
               </span>
             )}
           </div>
@@ -209,14 +212,14 @@ export function PlanCard({
         {couponNote && <p className={cn("mt-2 text-xs", highlighted ? "text-amber-200" : "text-amber-700 dark:text-amber-400")}>{couponNote}</p>}
         {wholeForCoupon && (
           <p className={cn("mt-2 text-xs", highlighted ? "text-amber-200" : "text-amber-700 dark:text-amber-400")}>
-            هذا الكوبون للباقة كاملة، فأعدنا كل المميزات. أزل الكوبون لتعديلها.
+            {t("هذا الكوبون للباقة كاملة، فأعدنا كل المميزات. أزل الكوبون لتعديلها.", "This coupon is for the whole plan, so we put every feature back. Remove the coupon to change them.")}
           </p>
         )}
         {isUpgrade && (
-          <p className={cn("mt-2 text-xs", muted)}>ترقية: تبدأ الآن وتنتهي مع باقتك الحالية، وتدفع الفرق عن الأيام المتبقية فقط.</p>
+          <p className={cn("mt-2 text-xs", muted)}>{t("ترقية: تبدأ الآن وتنتهي مع باقتك الحالية، وتدفع الفرق عن الأيام المتبقية فقط.", "Upgrade: starts now and ends with your current plan; you pay the difference for the remaining days only.")}</p>
         )}
         {removable.length > 1 && off.length === 0 && !wholeForCoupon && (
-          <p className={cn("mt-3 text-xs", muted)}>ألغِ تحديد ما لا تحتاجه من المميزات الرئيسية وادفع أقل.</p>
+          <p className={cn("mt-3 text-xs", muted)}>{t("ألغِ تحديد ما لا تحتاجه من المميزات الرئيسية وادفع أقل.", "Untick the main features you don't need and pay less.")}</p>
         )}
       </div>
 
@@ -232,7 +235,7 @@ export function PlanCard({
             highlighted ? "bg-white text-blue-950" : "border border-blue-600 text-blue-600 dark:text-blue-400",
           )}
         >
-          {upgradeOnly ? "اشترك" : "اختر الخطة"}
+          {upgradeOnly ? t("اشترك", "Subscribe") : t("اختر الخطة", "Choose the plan")}
         </span>
       ) : (
         <Link
@@ -244,11 +247,11 @@ export function PlanCard({
               : "border border-blue-600 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40",
           )}
         >
-          {isUpgrade ? "ترقية" : isCurrent && inGrace ? "جدّد الخطة" : "اشترك"}
+          {isUpgrade ? t("ترقية", "Upgrade") : isCurrent && inGrace ? t("جدّد الخطة", "Renew the plan") : t("اشترك", "Subscribe")}
         </Link>
       )}
       {upgradeOnly && !isCurrent && (
-        <p className={cn("mt-2 text-center text-xs", muted)}>يمكنك اختيار هذه الباقة بعد انتهاء باقتك الحالية</p>
+        <p className={cn("mt-2 text-center text-xs", muted)}>{t("يمكنك اختيار هذه الباقة بعد انتهاء باقتك الحالية", "You can choose this plan after your current plan ends")}</p>
       )}
 
       {audience === "Student" ? (
@@ -264,7 +267,7 @@ export function PlanCard({
         <>
           {removable.length > 1 && (
             <div className="mt-6 flex flex-col gap-2 text-sm">
-              <p className={cn("text-xs font-semibold", muted)}>المميزات الرئيسية</p>
+              <p className={cn("text-xs font-semibold", muted)}>{t("المميزات الرئيسية", "Main features")}</p>
               {removable.map((g) => (
                 <GroupCheckbox
                   key={g.group}
@@ -326,10 +329,11 @@ function GroupCheckbox({
   onChange: () => void;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <label
       className={cn("flex cursor-pointer items-center gap-2.5", disabled && "cursor-not-allowed", className)}
-      title={disabled ? "يجب أن تبقى ميزة رئيسية واحدة على الأقل" : checked ? "إزالة من الباقة" : "إضافة إلى الباقة"}
+      title={disabled ? t("يجب أن تبقى ميزة رئيسية واحدة على الأقل", "At least one main feature must stay") : checked ? t("إزالة من الباقة", "Remove from the plan") : t("إضافة إلى الباقة", "Add to the plan")}
     >
       <input
         type="checkbox"
@@ -358,7 +362,7 @@ const rowValue = (feature: BundleFeature | undefined, key: FeatureKey | undefine
   const access = leftOut ? feature.accessIfLeftOut ?? "Off" : feature.access;
   const limit = leftOut ? feature.limitIfLeftOut ?? null : feature.limit;
   const on = access !== "Off" && (leftOut || isFeatureOn(feature));
-  if (key === "PerformanceRange") return { text: on ? "لأي فترة" : "أساسي", on: true };
+  if (key === "PerformanceRange") return { text: on ? tx("لأي فترة", "Any period") : tx("أساسي", "Basic"), on: true };
   return { text: featureValueText(feature.type, access, limit), on };
 };
 
@@ -380,6 +384,7 @@ function StudentFeatureGroups({
   canDrop: (group: string) => boolean;
   onToggle: (group: string) => void;
 }) {
+  const { t } = useI18n();
   // A single removable group can't be dropped (one must stay), so no boxes.
   const choosable = removable.length > 1;
   return (
@@ -429,7 +434,7 @@ function StudentFeatureGroups({
                       {Array.isArray(row.label) ? (
                         <>
                           <span dir={/[a-z]/i.test(row.label[0]) ? "ltr" : undefined}>{row.label[0]}</span>
-                          <span className={cn("mx-1", highlighted ? "text-blue-200" : "text-zinc-400")} aria-label="إلى">←</span>
+                          <span className={cn("mx-1", highlighted ? "text-blue-200" : "text-zinc-400")} aria-label={t("إلى", "to")}>{t("←", "→")}</span>
                           {row.label[1]}
                         </>
                       ) : (

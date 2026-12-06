@@ -1,5 +1,7 @@
 import axios from "axios";
 import { getApiErrorMessage, getCodedApiError } from "./api-error";
+import { fieldMessage } from "./auth-field-errors";
+import { type Bilingual, tx } from "@/app/lib/i18n";
 
 // The auth endpoints answer in a flat { message, code?, retryAfterSeconds?,
 // blocked? } shape (validation errors aside), with English messages. One
@@ -17,17 +19,18 @@ const bodyOf = (error: unknown): OtpErrorBody | undefined =>
 // 429: how long before another code can be asked for.
 export function otpRetryAfterSeconds(error: unknown): number | null {
   if (!axios.isAxiosError(error) || error.response?.status !== 429) return null;
-  return bodyOf(error)?.retryAfterSeconds ?? 60;
+  // Never a fixed guess: the server always says; 120 s is its own cooldown.
+  return bodyOf(error)?.retryAfterSeconds ?? 120;
 }
 
-const MESSAGES: [RegExp, string][] = [
-  [/^Invalid (or expired )?(verification )?code/i, "رمز التحقق غير صحيح."],
-  [/expired/i, "انتهت صلاحية الرمز. اطلب رمزًا جديدًا."],
-  [/already your phone number/i, "هذا رقمك الحالي."],
-  [/^No pending phone-change request/i, "اطلب رمزًا جديدًا."],
-  [/^No (pending authentication|code was requested)/i, "لم يُطلب رمز لهذا الرقم بعد. اطلب رمزًا جديدًا."],
-  [/already (used|in use) by another account/i, "هذا الرقم مستخدم في حساب آخر."],
-  [/must verify your phone/i, "أكّد رقم هاتفك أولًا."],
+const MESSAGES: [RegExp, Bilingual][] = [
+  [/^Invalid (or expired )?(verification )?code/i, { ar: "رمز التحقق غير صحيح.", en: "The verification code is wrong." }],
+  [/expired/i, { ar: "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.", en: "The code has expired. Ask for a new one." }],
+  [/already your phone number/i, { ar: "هذا رقمك الحالي.", en: "This is already your number." }],
+  [/^No pending phone-change request/i, { ar: "اطلب رمزًا جديدًا.", en: "Ask for a new code." }],
+  [/^No (pending authentication|code was requested)/i, { ar: "لم يُطلب رمز لهذا الرقم بعد. اطلب رمزًا جديدًا.", en: "No code was asked for this number yet. Ask for a new one." }],
+  [/already (used|in use) by another account/i, { ar: "هذا الرقم مستخدم في حساب آخر.", en: "This number is used by another account." }],
+  [/must verify your phone/i, { ar: "أكّد رقم هاتفك أولًا.", en: "Confirm your phone number first." }],
 ];
 
 export function otpErrorMessage(error: unknown): string {
@@ -35,18 +38,23 @@ export function otpErrorMessage(error: unknown): string {
   const status = axios.isAxiosError(error) ? error.response?.status : undefined;
 
   if (status === 429) {
+    const seconds = body?.retryAfterSeconds ?? 120;
+    // otp_blocked: 3 SMS in 20 minutes; retryAfterSeconds 1197 → 20.
     return body?.blocked
-      ? "طلبت رموزًا كثيرة. حاول مرة أخرى بعد 15 دقيقة."
-      : `انتظر ${body?.retryAfterSeconds ?? 60} ثانية قبل طلب رمز جديد.`;
+      ? tx(
+          `طلبت رموزًا كثيرة. حاول مرة أخرى بعد ${Math.max(1, Math.ceil(seconds / 60))} دقيقة.`,
+          `You asked for too many codes. Try again in ${Math.max(1, Math.ceil(seconds / 60))} minutes.`,
+        )
+      : tx(`انتظر ${seconds} ثانية قبل طلب رمز جديد.`, `Wait ${seconds} seconds before asking for a new code.`);
   }
 
   switch (body?.code) {
     case "otp_send_failed":
-      return "تعذر إرسال الرمز. حاول مرة أخرى بعد قليل.";
+      return tx("تعذر إرسال الرمز. حاول مرة أخرى بعد قليل.", "Couldn't send the code. Try again shortly.");
     case "otp_too_many_attempts":
-      return "أدخلت رمزًا خاطئًا 5 مرات. اطلب رمزًا جديدًا.";
+      return tx("أدخلت رمزًا خاطئًا 5 مرات. اطلب رمزًا جديدًا.", "You entered a wrong code 5 times. Ask for a new one.");
     case "google_token_invalid":
-      return "انتهت جلسة تسجيل الدخول بجوجل. ابدأ من جديد.";
+      return tx("انتهت جلسة تسجيل الدخول بجوجل. ابدأ من جديد.", "The Google sign-in session ended. Start again.");
   }
 
   // validation_error / invalid_inviter_code: the server's own Arabic text
@@ -55,12 +63,12 @@ export function otpErrorMessage(error: unknown): string {
   if (coded?.code === "validation_error" || coded?.code === "invalid_inviter_code") {
     const first = Object.values(coded.details ?? {})[0];
     const message = Array.isArray(first) ? first[0] : first;
-    return typeof message === "string" && message ? message : "بعض البيانات المدخلة غير صحيحة";
+    return typeof message === "string" && message ? fieldMessage(message) : tx("بعض البيانات المدخلة غير صحيحة", "Some of the entered data isn't valid");
   }
 
   const message = body?.message ?? "";
-  for (const [pattern, arabic] of MESSAGES) {
-    if (pattern.test(message)) return arabic;
+  for (const [pattern, text] of MESSAGES) {
+    if (pattern.test(message)) return tx(text);
   }
   return getApiErrorMessage(error);
 }

@@ -1,5 +1,6 @@
 import { ExecutionDayDetail } from "@/app/types/execution-board.types";
 
+// i18n-file-ok: unused sample data (nothing imports it), never shown.
 // Mock data, keyed by the same dayIndex used in app/data/days.ts (weekData).
 // The execution board page reads day name/date/mood from weekData and this
 // file's richer task/session/output breakdown for the same dayIndex.

@@ -19,6 +19,7 @@ import {
   FeatureType,
   PurchasePreview,
 } from "../types/payment.types";
+import { dateFormat, tx } from "@/app/lib/i18n";
 
 // --- Roles -------------------------------------------------------------------
 
@@ -46,8 +47,8 @@ export const audienceForUser = (user: RoleCarrier): BundleAudience =>
 // createdAt / updatedAt: UTC moments, shown in the viewer's clock (lib/date).
 export const toUtcDate = (iso: string | null | undefined) => parseMoment(iso);
 
-const dayFormat = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
-const dateTimeFormat = new Intl.DateTimeFormat("ar-EG", {
+const dayFormat = dateFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" });
+const dateTimeFormat = dateFormat("ar-EG", {
   day: "numeric",
   month: "short",
   year: "numeric",
@@ -68,7 +69,7 @@ export const formatDateTime = (iso: string | null | undefined) => {
 const moneyFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 
 export const formatMoney = (amount: number) => moneyFormat.format(amount);
-export const formatEgp = (amount: number) => `${formatMoney(amount)} ج.م`;
+export const formatEgp = (amount: number) => tx(`${formatMoney(amount)} ج.م`, `EGP ${formatMoney(amount)}`);
 
 // --- Plans ---------------------------------------------------------------------
 
@@ -86,13 +87,13 @@ export const termOf = (bundle: Pick<Bundle, "code" | "durationDays">): TermMonth
 
 export const durationLabel = (bundle: Pick<Bundle, "code" | "durationDays">) => {
   const term = termOf(bundle);
-  return term ? TERM_LABELS[term] : `${bundle.durationDays} يوم`;
+  return term ? TERM_LABELS[term] : tx(`${bundle.durationDays} يوم`, `${bundle.durationDays} days`);
 };
 
 // "متقن · 6 أشهر"; free/guest and dashboard-made plans fall back sensibly.
 export const bundleName = (bundle: Pick<Bundle, "code" | "durationDays" | "kind" | "title">) => {
-  if (bundle.kind === "Free") return "الباقة المجانية";
-  if (bundle.kind === "Guest") return "تجربة الزائر";
+  if (bundle.kind === "Free") return tx("الباقة المجانية", "Free plan");
+  if (bundle.kind === "Guest") return tx("تجربة الزائر", "Guest trial");
   const tier = tierOf(bundle);
   const meta = tier ? TIER_META[tier] : undefined;
   return meta ? `${meta.name} · ${durationLabel(bundle)}` : arabicPlanTitle(bundle.title);
@@ -160,20 +161,27 @@ export const featureNote = (key: string) => FEATURE_META[key as FeatureKey]?.not
 
 export const isFeatureOn = (feature: Pick<BundleFeature, "access">) => feature.access !== "Off";
 
-// "100 شهريًا", "حتى 15", "بلا حدود", "متاح".
+// "100 شهريًا", "حتى 15", tx("بلا حدود", "Unlimited"), tx("متاح", "Available").
 export const featureValueText = (type: FeatureType, access: FeatureAccess, limit: number | null) => {
-  if (access === "Off") return "غير متاح";
-  if (type === "Access") return "متاح";
-  if (access === "Unlimited" || limit === null) return "بلا حدود";
-  return type === "Usage" ? `${formatMoney(limit)} شهريًا` : `حتى ${formatMoney(limit)}`;
+  if (access === "Off") return tx("غير متاح", "Not available");
+  if (type === "Access") return tx("متاح", "Available");
+  if (access === "Unlimited" || limit === null) return tx("بلا حدود", "Unlimited");
+  return type === "Usage"
+    ? tx(`${formatMoney(limit)} شهريًا`, `${formatMoney(limit)} a month`)
+    : tx(`حتى ${formatMoney(limit)}`, `up to ${formatMoney(limit)}`);
 };
 
 // "at most 3 per hour, then a 60 min wait"
 export const rateLimitText = (feature: Pick<BundleFeature, "rateLimitCount" | "rateLimitWindowMinutes" | "cooldownMinutes">) => {
   if (!feature.rateLimitCount || !feature.rateLimitWindowMinutes) return null;
-  const window = feature.rateLimitWindowMinutes === 60 ? "ساعة" : `${feature.rateLimitWindowMinutes} دقيقة`;
-  const wait = feature.cooldownMinutes ? `، ثم انتظار ${feature.cooldownMinutes} دقيقة` : "";
-  return `حتى ${feature.rateLimitCount} كل ${window}${wait}`;
+  const window =
+    feature.rateLimitWindowMinutes === 60
+      ? tx("ساعة", "hour")
+      : tx(`${feature.rateLimitWindowMinutes} دقيقة`, `${feature.rateLimitWindowMinutes} minutes`);
+  const wait = feature.cooldownMinutes
+    ? tx(`، ثم انتظار ${feature.cooldownMinutes} دقيقة`, `, then a ${feature.cooldownMinutes}-minute wait`)
+    : "";
+  return tx(`حتى ${feature.rateLimitCount} كل ${window}${wait}`, `up to ${feature.rateLimitCount} per ${window}${wait}`);
 };
 
 export const findFeature = (bundle: Bundle | null | undefined, key: string) =>

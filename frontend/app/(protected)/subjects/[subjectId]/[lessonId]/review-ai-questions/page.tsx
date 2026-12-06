@@ -27,6 +27,9 @@ import {
 } from "@/app/constants/question.constants";
 import { ReviewQuestionView } from "@/components/ReviewQuestionView";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { isEnglish } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type Filter = "all" | "invalid" | QuestionCategoryValue;
 
@@ -41,6 +44,7 @@ const questionsCount = informationPhrase;
 // The batch lives in memory (useAiQuestionsReviewStore), so this page is
 // guarded against leaving while it still holds unsaved questions.
 const ReviewAiQuestionsPage = () => {
+  const { t } = useI18n();
   const params = useParams();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -126,7 +130,7 @@ const ReviewAiQuestionsPage = () => {
   );
 
   const filters: { value: Filter; label: string; count: number }[] = [
-    { value: "all", label: "الكل", count: items.length },
+    { value: "all", label: t("الكل", "All"), count: items.length },
     ...QUESTION_CATEGORIES.map((c) => ({
       value: c.value,
       label: c.label,
@@ -198,7 +202,10 @@ const ReviewAiQuestionsPage = () => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
-      const step = event.key === "ArrowLeft" ? 1 : event.key === "ArrowRight" ? -1 : 0;
+      // The arrow pointing toward the reading direction's end goes forward.
+      const forward = isEnglish() ? "ArrowRight" : "ArrowLeft";
+      const back = isEnglish() ? "ArrowLeft" : "ArrowRight";
+      const step = event.key === forward ? 1 : event.key === back ? -1 : 0;
       const neighbour = step ? visible[activeIndex + step] : undefined;
       if (!neighbour) return;
       event.preventDefault();
@@ -214,9 +221,9 @@ const ReviewAiQuestionsPage = () => {
     const removed = remove(key);
     if (!removed) return;
     if (key === activeKey) setActiveKey(neighbour?.key ?? null);
-    toast("تم حذف المعلومة", {
+    toast(t("تم حذف المعلومة", "Fact deleted"), {
       action: {
-        label: "تراجع",
+        label: t("تراجع", "Undo"),
         onClick: () => {
           insert(removed.item, removed.index);
           scrollToCard(removed.item.key);
@@ -248,7 +255,7 @@ const ReviewAiQuestionsPage = () => {
       const first = ordered.find((item) => isInvalid(item.key));
       setFilter("all");
       if (first) scrollToCard(first.key, { openEditor: true });
-      toast.error(`${questionsCount(invalidCount)} بحاجة إلى تعديل قبل الحفظ.`);
+      toast.error(t(`${questionsCount(invalidCount)} بحاجة إلى تعديل قبل الحفظ.`, `${questionsCount(invalidCount)} need edits before saving.`));
       return;
     }
 
@@ -284,61 +291,61 @@ const ReviewAiQuestionsPage = () => {
     setProgress(null);
 
     if (failed === 0) {
-      toast.success(`تم حفظ ${questionsCount(queue.length)}`);
+      toastSuccess(`تم حفظ ${questionsCount(queue.length)}`, `Saved ${questionsCount(queue.length)}`);
       discardAndLeave(lessonHref);
     } else {
       setFilter("invalid");
       toast.error(
-        `تعذّر حفظ ${questionsCount(failed)} من ${queue.length}. راجعها وأعد المحاولة.`
+        t(`تعذّر حفظ ${questionsCount(failed)} من ${queue.length}. راجعها وأعد المحاولة.`, `Couldn't save ${questionsCount(failed)} of ${queue.length}. Check them and try again.`)
       );
     }
   };
 
   if (isLeaving) {
-    return <div dir="rtl" className="min-h-screen bg-zinc-100 p-10 text-zinc-500 dark:bg-zinc-950">جاري العودة إلى الدرس...</div>;
+    return <div className="min-h-screen bg-zinc-100 p-10 text-zinc-500 dark:bg-zinc-950">{t("جاري العودة إلى الدرس...", "Going back to the lesson...")}</div>;
   }
 
   if (items.length === 0 && !isSaving) {
     return (
-      <div dir="rtl" className="flex min-h-screen flex-col items-center justify-center gap-4 bg-zinc-100 px-6 text-center dark:bg-zinc-950">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-zinc-100 px-6 text-center dark:bg-zinc-950">
         <span className="flex size-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
           <Sparkles className="size-6" />
         </span>
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">لا توجد معلومات للمراجعة</h1>
+        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد معلومات للمراجعة", "No facts to review")}</h1>
         <p className="max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
-          المعلومات المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.
+          {t("المعلومات المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.", "Generated facts only stay here until you save them, and the page was closed or refreshed before saving. You can generate them again from the lesson page.")}
         </p>
         <Link
           href={lessonHref}
           className="rounded-full bg-blue-600 dark:bg-blue-700 px-6 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
         >
-          العودة إلى الدرس
+          {t("العودة إلى الدرس", "Back to the lesson")}
         </Link>
       </div>
     );
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950">
+    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950">
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
         {/* Header */}
         <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-blue-950 dark:text-blue-100">
               <Sparkles className="size-6 text-indigo-500 dark:text-indigo-400" />
-              مراجعة المعلومات المولّدة
+              {t("مراجعة المعلومات المولّدة", "Review the generated facts")}
             </h1>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              {lessonTitle && <>درس: {lessonTitle} · </>}
+              {lessonTitle && <>{t("درس:", "Lesson:")} {lessonTitle} · </>}
               {questionsCount(items.length)}
               {invalidCount > 0 && (
                 <span className="text-red-600 dark:text-red-400">
-                  {" "}· {questionsCount(invalidCount)} بحاجة إلى تعديل
+                  {" "}· {questionsCount(invalidCount)} {t("بحاجة إلى تعديل", "need edits")}
                 </span>
               )}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
-              هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي معلومة من القائمة، وعدّل أي نص فيها مباشرة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.
+              {t("هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي معلومة من القائمة، وعدّل أي نص فيها مباشرة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.", "This is how each fact will look in a review session. Scroll through the cards or jump to any fact from the list, edit any text right in place, open the questions under any card to edit them, then save to add them to the lesson.")}
             </p>
           </div>
 
@@ -349,7 +356,7 @@ const ReviewAiQuestionsPage = () => {
           <div className="flex flex-col gap-12 pb-8">
             {visible.length === 0 ? (
               <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                لا توجد معلومات في هذا التصنيف.
+                {t("لا توجد معلومات في هذا التصنيف.", "No facts in this category.")}
               </p>
             ) : (
               visible.map((item) => (
@@ -402,7 +409,7 @@ const ReviewAiQuestionsPage = () => {
                       : "border-red-200 bg-white text-red-600 hover:border-red-400 dark:border-red-900 dark:bg-zinc-900 dark:text-red-400"
                   )}
                 >
-                  تحتاج تعديل{" "}
+                  {t("تحتاج تعديل", "Need edits")}{" "}
                   <span className="tabular-nums opacity-80">
                     {items.filter((item) => isInvalid(item.key) || item.saveError).length}
                   </span>
@@ -412,13 +419,13 @@ const ReviewAiQuestionsPage = () => {
             <div
               ref={navRef}
               role="tablist"
-              aria-label="المعلومات"
+              aria-label={t("المعلومات", "Facts")}
               aria-orientation="vertical"
               className="flex gap-1.5 overflow-x-auto pb-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0"
             >
               {visible.map((item) => {
                 const isActive = item.key === active?.key;
-                const title = item.draft.title.trim() || item.draft.mcqText.trim() || "معلومة بدون عنوان";
+                const title = item.draft.title.trim() || item.draft.mcqText.trim() || t("معلومة بدون عنوان", "Untitled fact");
                 return (
                   <button
                     key={item.key}
@@ -463,13 +470,13 @@ const ReviewAiQuestionsPage = () => {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500 dark:text-zinc-400 lg:border-t lg:border-zinc-100 lg:pt-3 dark:lg:border-zinc-800">
               <span className="flex items-center gap-1.5">
                 <span className="size-2.5 rounded-sm border border-red-300 bg-red-50 dark:border-red-900 dark:bg-red-950/40" />
-                يحتاج تعديل
+                {t("يحتاج تعديل", "Needs edits")}
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="size-2.5 rounded-sm border border-amber-300 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/40" />
-                معدّل
+                {t("معدّل", "Edited")}
               </span>
-              <span className="hidden lg:inline">الأسهم ← → للتنقل</span>
+              <span className="hidden lg:inline">{t("الأسهم ← → للتنقل", "Arrow keys ← → to move")}</span>
             </div>
           </aside>
         </div>
@@ -482,7 +489,7 @@ const ReviewAiQuestionsPage = () => {
             {progress ? (
               <div>
                 <p>
-                  جاري الحفظ {progress.done} من {progress.total}...
+                  {t(`جاري الحفظ ${progress.done} من ${progress.total}...`, `Saving ${progress.done} of ${progress.total}...`)}
                 </p>
                 <div className="mt-1.5 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
                   <div
@@ -492,7 +499,7 @@ const ReviewAiQuestionsPage = () => {
                 </div>
               </div>
             ) : (
-              <p>ستُضاف {questionsCount(items.length)} إلى الدرس.</p>
+              <p>{t(`ستُضاف ${questionsCount(items.length)} إلى الدرس.`, `${questionsCount(items.length)} will be added to the lesson.`)}</p>
             )}
           </div>
           <button
@@ -501,7 +508,7 @@ const ReviewAiQuestionsPage = () => {
             disabled={isSaving}
             className="rounded-full border border-zinc-200 px-6 py-2.5 text-zinc-600 transition hover:bg-zinc-50 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button
             type="button"
@@ -510,20 +517,20 @@ const ReviewAiQuestionsPage = () => {
             className="rounded-full bg-blue-600 dark:bg-blue-700 px-6 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-60"
           >
             {isSaving
-              ? "جاري الحفظ..."
+              ? t("جاري الحفظ...", "Saving...")
               : items.some((item) => item.saveError)
-                ? "إعادة المحاولة"
-                : `حفظ ${questionsCount(items.length)}`}
+                ? t("إعادة المحاولة", "Try again")
+                : t(`حفظ ${questionsCount(items.length)}`, `Save ${questionsCount(items.length)}`)}
           </button>
         </div>
       </div>
 
       {confirmCancel && (
         <ConfirmDialog
-          title="تجاهل المعلومات المولّدة؟"
-          message="لن تُحفظ هذه المعلومات وأسئلتها، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا."
-          confirmLabel="تجاهل"
-          cancelLabel="متابعة المراجعة"
+          title={t("تجاهل المعلومات المولّدة؟", "Discard the generated facts?")}
+          message={t("لن تُحفظ هذه المعلومات وأسئلتها، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا.", "These facts and their questions won't be saved, and you'll need to generate them again if you want them later.")}
+          confirmLabel={t("تجاهل", "Discard")}
+          cancelLabel={t("متابعة المراجعة", "Keep reviewing")}
           onConfirm={() => discardAndLeave(lessonHref)}
           onCancel={() => setConfirmCancel(false)}
         />
@@ -531,10 +538,10 @@ const ReviewAiQuestionsPage = () => {
 
       {pendingHref && (
         <ConfirmDialog
-          title="مغادرة دون حفظ؟"
-          message="المعلومات المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة."
-          confirmLabel="مغادرة"
-          cancelLabel="البقاء"
+          title={t("مغادرة دون حفظ؟", "Leave without saving?")}
+          message={t("المعلومات المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة.", "The generated facts aren't saved yet, and you'll lose them if you leave this page.")}
+          confirmLabel={t("مغادرة", "Leave")}
+          cancelLabel={t("البقاء", "Stay")}
           onConfirm={() => {
             setIsLeaving(true);
             clear();

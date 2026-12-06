@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/app/hooks/useI18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { useHomeFeatureStats } from "@/app/hooks/useHomeFeatureStats";
 import { HomeFeatureStats } from "@/app/types/home.types";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
 // Canvas matches the reference design's own composition, translated so its
 // bounding box starts near the origin (original design used a 1440x950 page
@@ -92,13 +94,13 @@ const planner: Feature = {
   id: "planner",
   statKey: "planner",
   contentBounds: { x0: 314, y0: 80, x1: 876, y1: 423 },
-  title: "المخطط",
-  description: "خطط لجلسات مذاكرتك وتابع تقدمك اليومي",
-  features: [
-    "خطة أسبوعية بالذكاء الاصطناعي أو يدويًا",
-    "جلسات يومية بمؤقت ومراجعات متباعدة",
-    "تابع ما أنجزته يومًا بيوم",
-  ],
+  get title() { return tx("المخطط", "Planner"); },
+  get description() { return tx("خطط لجلسات مذاكرتك وتابع تقدمك اليومي", "Plan your study sessions and follow your daily progress"); },
+  get features() {
+    return isEnglish()
+      ? ["A weekly plan made by AI or by hand", "Daily timed sessions and spaced reviews", "Follow what you did day by day"]
+      : ["خطة أسبوعية بالذكاء الاصطناعي أو يدويًا", "جلسات يومية بمؤقت ومراجعات متباعدة", "تابع ما أنجزته يومًا بيوم"]; // i18n-ok
+  },
   icon: CalendarCheck,
   href: "/planner/today",
   gradientFrom: "#3b82f6",
@@ -110,9 +112,13 @@ const pieces: PuzzlePiece[] = [
     id: "competitions",
     statKey: "competitions",
     contentBounds: { x0: 20, y0: 80, x1: 266, y1: 423 },
-    title: "المسابقات",
-    description: "نافس أصدقاءك وتصدر لوحة الترتيب",
-    features: ["نافس زملاءك في اختبارات مباشرة", "تصدّر لوحة الترتيب واجمع النقاط"],
+    get title() { return tx("المسابقات", "Competitions"); },
+    get description() { return tx("نافس أصدقاءك وتصدر لوحة الترتيب", "Compete with your friends and top the leaderboard"); },
+    get features() {
+      return isEnglish()
+        ? ["Compete with classmates in live quizzes", "Top the leaderboard and collect points"]
+        : ["نافس زملاءك في اختبارات مباشرة", "تصدّر لوحة الترتيب واجمع النقاط"]; // i18n-ok
+    },
     icon: Trophy,
     href: "/competitions",
     gradientFrom: "#fbbf24",
@@ -126,9 +132,13 @@ const pieces: PuzzlePiece[] = [
     id: "blocker",
     statKey: "blocker",
     contentBounds: { x0: 883.5, y0: 0, x1: 1146, y1: 198 },
-    title: "منع المشتتات",
-    description: "احجب التطبيقات المشتتة أثناء المذاكرة",
-    features: ["احجب التطبيقات المشتتة على هاتفك", "جداول حجب تلقائية وقت المذاكرة"],
+    get title() { return tx("منع المشتتات", "Distraction blocker"); },
+    get description() { return tx("احجب التطبيقات المشتتة أثناء المذاكرة", "Block distracting apps while you study"); },
+    get features() {
+      return isEnglish()
+        ? ["Block distracting apps on your phone", "Automatic blocking schedules at study time"]
+        : ["احجب التطبيقات المشتتة على هاتفك", "جداول حجب تلقائية وقت المذاكرة"]; // i18n-ok
+    },
     icon: ShieldOff,
     href: "/focus",
     gradientFrom: "#ef4444",
@@ -143,9 +153,13 @@ const pieces: PuzzlePiece[] = [
     id: "quiz",
     statKey: "quiz",
     contentBounds: { x0: 883.5, y0: 339, x1: 1146, y1: 497 },
-    title: "متقن",
-    description: "قيّم مستواك بأسئلة تفاعلية",
-    features: ["أسئلة تفاعلية لكل مادة ودرس", "اعرف نقاط ضعفك من نتائجك"],
+    get title() { return tx("متقن", "Motqin"); },
+    get description() { return tx("قيّم مستواك بأسئلة تفاعلية", "Gauge your level with interactive questions"); },
+    get features() {
+      return isEnglish()
+        ? ["Interactive questions for every subject and lesson", "Find your weak spots from your results"]
+        : ["أسئلة تفاعلية لكل مادة ودرس", "اعرف نقاط ضعفك من نتائجك"]; // i18n-ok
+    },
     icon: BookOpen,
     href: "/subjects",
     gradientFrom: "#34d399",
@@ -168,7 +182,7 @@ const formatClock = (hhmm: string) => {
   const [h, m] = hhmm.split(":").map(Number);
   if (Number.isNaN(h)) return hhmm;
   const hour12 = h % 12 || 12;
-  return `${hour12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "ص" : "م"}`;
+  return `${hour12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? tx("ص", "AM") : tx("م", "PM")}`;
 };
 
 // One short line per piece from the student's own numbers, or null when
@@ -179,21 +193,21 @@ function statText(key: StatKey, stats: HomeFeatureStats | undefined): string | n
     case "planner": {
       const s = stats.planner;
       if (!s) return null;
-      if (s.todaySessions === 0) return "لا جلسات اليوم";
-      return `أنجزت ${s.completedSessions} من ${s.todaySessions} جلسات اليوم`;
+      if (s.todaySessions === 0) return tx("لا جلسات اليوم", "No sessions today");
+      return tx(`أنجزت ${s.completedSessions} من ${s.todaySessions} جلسات اليوم`, `${s.completedSessions} of ${s.todaySessions} sessions done today`);
     }
     case "competitions": {
       const rank = stats.competitions?.rank;
-      return rank ? `ترتيبك #${rank}` : stats.competitions ? "لم تشارك بعد" : null;
+      return rank ? tx(`ترتيبك #${rank}`, `Your rank #${rank}`) : stats.competitions ? tx("لم تشارك بعد", "Not joined yet") : null;
     }
     case "quiz": {
       const score = stats.quiz?.lastScorePercent;
-      return score != null ? `آخر نتيجة ${score}%` : stats.quiz ? "ابدأ أول اختبار" : null;
+      return score != null ? tx(`آخر نتيجة ${score}%`, `Last score ${score}%`) : stats.quiz ? tx("ابدأ أول اختبار", "Take your first quiz") : null;
     }
     case "blocker": {
       const s = stats.blocker;
       if (!s) return null;
-      return s.activeUntil ? `مفعّل حتى ${formatClock(s.activeUntil)}` : "غير مفعّل الآن";
+      return s.activeUntil ? tx(`مفعّل حتى ${formatClock(s.activeUntil)}`, `On until ${formatClock(s.activeUntil)}`) : tx("غير مفعّل الآن", "Off right now");
     }
   }
 }
@@ -531,6 +545,7 @@ function PieceContent({
   isHovered,
   box,
   scale,
+  mirrored,
   onFocusChange,
 }: {
   piece: Feature;
@@ -538,6 +553,8 @@ function PieceContent({
   isHovered: boolean;
   box: Box;
   scale: number;
+  /** English: the puzzle is flipped, so the box is placed from the other edge. */
+  mirrored: boolean;
   onFocusChange: (focused: boolean) => void;
 }) {
   const Icon = piece.icon;
@@ -553,7 +570,7 @@ function PieceContent({
       onBlur={() => onFocusChange(false)}
       className="pointer-events-none absolute rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-white/80"
       style={{
-        left: `${(box.x0 / CANVAS_WIDTH) * 100}%`,
+        left: `${((mirrored ? CANVAS_WIDTH - box.x1 : box.x0) / CANVAS_WIDTH) * 100}%`,
         top: `${(box.y0 / CANVAS_HEIGHT) * 100}%`,
         width: `${((box.x1 - box.x0) / CANVAS_WIDTH) * 100}%`,
         height: `${((box.y1 - box.y0) / CANVAS_HEIGHT) * 100}%`,
@@ -565,8 +582,9 @@ function PieceContent({
         className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center text-white xl:gap-2.5 xl:px-6"
         style={{ transform: `scale(${scale})` }}
       >
-        <div className="flex items-center gap-2.5">
-          <h3 className="whitespace-nowrap text-lg font-bold leading-tight xl:text-2xl">
+        <div className="flex max-w-full items-center gap-2.5">
+          {/* Wraps when a title is wider than its piece (e.g. "Distraction blocker"). */}
+          <h3 className="min-w-0 text-balance text-lg font-bold leading-tight xl:text-2xl">
             {piece.title}
           </h3>
           <span
@@ -587,6 +605,11 @@ function PieceContent({
 
 function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
   const router = useRouter();
+  // The layout is drawn for Arabic (competitions on the left, the blocker and
+  // Motqin on the right). In English the whole puzzle is mirrored: every
+  // shape layer is flipped and each text box is placed from the other edge,
+  // while the text itself stays readable.
+  const { isEn } = useI18n();
   const [hoveredId, setHoveredId] = useState<PieceId | null>(null);
   const layout = useAnimatedLayout(LAYOUTS[hoveredId ?? "rest"]);
 
@@ -625,7 +648,7 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
       preserveAspectRatio="none"
       overflow="visible"
       className="pointer-events-none absolute inset-0 h-full w-full"
-      style={{ zIndex }}
+      style={{ zIndex, transform: isEn ? "scaleX(-1)" : undefined }}
       aria-hidden
     >
       {children}
@@ -793,6 +816,7 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
           isHovered={hoveredId === piece.id}
           box={contentBox(piece)}
           scale={layout[piece.id].u}
+          mirrored={isEn}
           onFocusChange={hover(piece.id)}
         />
       ))}
@@ -806,7 +830,7 @@ function Puzzle({ stats }: { stats: HomeFeatureStats | undefined }) {
 // and there's no hover — so each feature is a card you tap to open.
 function FeatureCards({ stats }: { stats: HomeFeatureStats | undefined }) {
   return (
-    <div dir="rtl" className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-4 sm:grid-cols-2">
       {allFeatures.map((piece) => {
         const Icon = piece.icon;
         const stat = statText(piece.statKey, stats);
@@ -830,7 +854,7 @@ function FeatureCards({ stats }: { stats: HomeFeatureStats | undefined }) {
                   <p className="mt-0.5 text-sm text-white/85">{piece.description}</p>
                 </div>
               </div>
-              <ArrowLeft className="mt-1 size-5 shrink-0 opacity-80 transition-transform group-hover:-translate-x-1" />
+              <ArrowLeft className="mt-1 size-5 shrink-0 opacity-80 transition-transform rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1" />
             </div>
 
             <ul className="mt-4 space-y-1.5 text-sm text-white/90">

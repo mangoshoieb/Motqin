@@ -5,6 +5,7 @@ import { weekPositionOf } from "@/app/lib/study-plan";
 import { ActiveStudySessionDto, studySessionsService } from "@/app/services/motqin";
 import { parseServerDate } from "@/app/lib/session-clock";
 import { RunningSession } from "@/app/lib/session-timer.store";
+import { tx } from "@/app/lib/i18n";
 
 export const ACTIVE_STUDY_SESSION_KEY = ["study-session", "active"] as const;
 
@@ -51,7 +52,7 @@ export const runningSessionFromActive = (active: ActiveStudySessionDto): Running
   return {
     sessionId: String(session.id),
     taskId: String(session.studyPlanId),
-    title: session.description || "جلسة مذاكرة",
+    title: session.description || tx("جلسة مذاكرة", "Study session"),
     durationSeconds: session.durationInMinutes * 60,
     dayIndex,
     weekOffset,

@@ -2,6 +2,7 @@
 
 import { CheckCircle2 , CircleArrowLeft, ImageIcon, Volume2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface QuestionCardProps {
   information: LessonInformation;
@@ -17,8 +18,9 @@ interface QuestionCardProps {
 // The MCQ / fill-in-the-blank cards and their answers belong to the quiz
 // session, not this list — a click opens the info card instead.
 export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: QuestionCardProps) => {
+  const { t } = useI18n();
   const { infoCard, mcqCard } = information;
-  const title = information.title || infoCard?.title || mcqCard?.text || "معلومة بدون عنوان";
+  const title = information.title || infoCard?.title || mcqCard?.text || t("معلومة بدون عنوان", "Untitled fact");
   const description = infoCard?.explanation;
   const finished = !!information.isFinished;
 
@@ -35,7 +37,7 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
         }
       }}
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-2xl border p-5 text-right transition hover:shadow-md dark:hover:shadow-none",
+        "flex cursor-pointer items-start gap-3 rounded-2xl border p-5 text-start transition hover:shadow-md dark:hover:shadow-none",
         finished
           ? "border-emerald-200 bg-emerald-50/40 hover:border-emerald-300 dark:hover:border-emerald-500/40 dark:border-emerald-900/60 dark:bg-emerald-950/20"
           : "border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
@@ -54,13 +56,13 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
           </span>
           {finished && (
             <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300">
-              مكتمل
+              {t("مكتمل", "Done")}
             </span>
           )}
         </div>
 
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" dir="auto">
-          {description || "لا يوجد شرح لهذه المعلومة"}
+          {description || t("لا يوجد شرح لهذه المعلومة", "This fact has no explanation")}
         </p>
 
         {(infoCard?.imageUrl || infoCard?.audioUrl) && (
@@ -68,13 +70,13 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
             {infoCard?.imageUrl && (
               <span className="flex items-center gap-1">
                 <ImageIcon className="size-3.5" />
-                صورة
+                {t("صورة", "Image")}
               </span>
             )}
             {infoCard?.audioUrl && (
               <span className="flex items-center gap-1">
                 <Volume2 className="size-3.5" />
-                صوت
+                {t("صوت", "Audio")}
               </span>
             )}
           </div>
@@ -91,7 +93,7 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
           }}
           className="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-red-800 transition hover:bg-red-200 hover:text-zinc-800 disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
-          {isIgnoring ? "جاري التجاهل..." : "تجاهل هذه المعلومة"}
+          {isIgnoring ? t("جاري التجاهل...", "Ignoring...") : t("تجاهل هذه المعلومة", "Ignore this fact")}
         </button>
       )}
     </div>

@@ -1,6 +1,9 @@
+"use client";
+
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, type LucideIcon } from "lucide-react";
+import { useI18n } from "@/app/hooks/useI18n";
 
 export interface LegalSection {
   id: string;
@@ -8,9 +11,8 @@ export interface LegalSection {
   content: ReactNode;
 }
 
-interface LegalPageProps {
+interface LegalContent {
   title: string;
-  icon: LucideIcon;
   /** Shown in the pill under the title, e.g. "1 يوليو 2026". */
   updatedAt: string;
   intro: ReactNode;
@@ -19,23 +21,23 @@ interface LegalPageProps {
   notice?: ReactNode;
 }
 
+interface LegalPageProps extends LegalContent {
+  icon: LucideIcon;
+  /** The same page in English, shown when the toggle says EN. */
+  en?: LegalContent;
+}
+
 /**
  * The shared frame for the policy pages — privacy, terms, data deletion:
  * a sticky table of contents beside a single card of numbered sections.
  * Colours are declared for both themes here so the pages themselves carry
  * nothing but their text.
  */
-export default function LegalPage({
-  title,
-  icon: Icon,
-  updatedAt,
-  intro,
-  sections,
-  notice,
-}: LegalPageProps) {
+export default function LegalPage({ icon: Icon, en, ...ar }: LegalPageProps) {
+  const { t, isEn } = useI18n();
+  const { title, updatedAt, intro, sections, notice } = isEn && en ? en : ar;
   return (
     <main
-      dir="rtl"
       className="min-h-screen bg-[var(--surface)] py-12 px-4 sm:px-6"
     >
       <div className="max-w-6xl mx-auto flex flex-col lg:flex-row gap-8">
@@ -43,7 +45,7 @@ export default function LegalPage({
         <aside className="hidden lg:block w-72 sticky top-8 self-start">
           <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
             <h2 className="mb-5 text-lg font-bold text-zinc-900 dark:text-zinc-100">
-              محتويات الصفحة
+              {t("محتويات الصفحة", "On this page")}
             </h2>
 
             <nav className="space-y-3 text-sm">
@@ -74,7 +76,7 @@ export default function LegalPage({
                 </h1>
 
                 <span className="mt-2 inline-block rounded-full bg-blue-100 px-3 py-1 text-sm text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
-                  آخر تحديث: {updatedAt}
+                  {t("آخر تحديث", "Last updated")}: {updatedAt}
                 </span>
               </div>
             </div>
@@ -111,7 +113,7 @@ export default function LegalPage({
                 className="inline-flex items-center gap-2 font-semibold text-blue-600 transition hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
               >
                 <ArrowRight size={18} />
-                العودة إلى الصفحة الرئيسية
+                {t("العودة إلى الصفحة الرئيسية", "Back to the home page")}
               </Link>
             </div>
           </div>

@@ -21,18 +21,23 @@ import { SaveColumnBody } from "@/app/types/tracking-table.types";
 import { useTrackingAccess } from "@/app/hooks/useTrackingAccess";
 import { FieldError, Modal, inputClass, primaryButton, secondaryButton } from "./ui";
 import { TeacherPicker } from "./TeacherPicker";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
 // Columns most groups start with; the teacher ticks the ones they want and
 // can change or delete them later.
 const STARTER_COLUMNS: { key: string; column: SaveColumnBody }[] = [
-  { key: "attendance", column: { name: "الحضور", type: "YesNo" } },
-  { key: "homework", column: { name: "الواجب", type: "YesNo" } },
-  { key: "exam", column: { name: "امتحان 1", type: "Exam", maxScore: 20 } },
+  { key: "attendance", column: { get name() { return tx("الحضور", "Attendance"); }, type: "YesNo" } },
+  { key: "homework", column: { get name() { return tx("الواجب", "Homework"); }, type: "YesNo" } },
+  { key: "exam", column: { get name() { return tx("امتحان 1", "Exam 1"); }, type: "Exam", maxScore: 20 } },
   {
     key: "level",
-    column: { name: "المستوى", type: "Choice", options: ["ممتاز", "جيد جدًا", "جيد", "يحتاج متابعة"] },
+    column: { get name() { return tx("المستوى", "Level"); }, type: "Choice", get options() {
+        return isEnglish() ? ["Excellent", "Very good", "Good", "Needs follow-up"] : ["ممتاز", "جيد جدًا", "جيد", "يحتاج متابعة"]; // i18n-ok
+      },
+    },
   },
-  { key: "notes", column: { name: "ملاحظات", type: "Text" } },
+  { key: "notes", column: { get name() { return tx("ملاحظات", "Notes"); }, type: "Text" } },
 ];
 
 // group_name_required / name_too_long: the server's Arabic text under the
@@ -41,6 +46,7 @@ const nameFieldError = (error: unknown) =>
   NAME_FIELD_CODES.includes(apiErrorCode(error) ?? "") ? getApiErrorMessage(error) : null;
 
 export function CreateTableDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const router = useRouter();
   const [name, setName] = useState("");
   const [color, setColor] = useState<TableColor>("blue");
@@ -84,23 +90,23 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
         await trackingTableService.addColumn(table.groupId, column);
       }
     } catch {
-      toast.error("تم إنشاء الجدول، لكن تعذر إضافة بعض الأعمدة الجاهزة");
+      toast.error(t("تم إنشاء الجدول، لكن تعذر إضافة بعض الأعمدة الجاهزة", "The table was created, but some ready columns couldn't be added"));
     }
     router.push(`/tracking-tables/${table.groupId}`);
   };
 
   return (
     <Modal
-      title="جدول متابعة جديد"
-      description="جدول لكل مجموعة: الاسم ورقم المتعلم ورقم ولي الأمر موجودة دائمًا."
+      title={t("جدول متابعة جديد", "New tracking table")}
+      description={t("جدول لكل مجموعة: الاسم ورقم المتعلم ورقم ولي الأمر موجودة دائمًا.", "One table per group: the name, learner number and parent number are always there.")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="submit" form="create-table" disabled={!trimmed || busy} className={cn(primaryButton, "flex-1")}>
-            {busy ? "جارٍ الإنشاء..." : "إنشاء الجدول"}
+            {busy ? t("جارٍ الإنشاء...", "Creating...") : t("إنشاء الجدول", "Create the table")}
           </button>
         </>
       }
@@ -109,7 +115,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
         <TeacherPicker value={forTeacherId} onChange={setForTeacherId} isTeacher={isTeacher} links={createFor} />
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">اسم المجموعة</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("اسم المجموعة", "Group name")}</span>
           <input
             autoFocus
             dir="auto"
@@ -119,7 +125,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
               setName(e.target.value);
               setNameError(null);
             }}
-            placeholder="مثال: السبت 4 م — الصف الثالث"
+            placeholder={t("مثال: السبت 4 م — الصف الثالث", "e.g. Saturday 4 pm — Grade 3")}
             aria-invalid={!!nameError}
             className={inputClass}
           />
@@ -127,7 +133,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
         </label>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">لون الجدول</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("لون الجدول", "Table color")}</span>
           <div className="flex flex-wrap gap-2">
             {TABLE_COLOR_ORDER.map((key) => (
               <button
@@ -148,7 +154,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         {canAddColumns && <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">ابدأ بأعمدة جاهزة</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("ابدأ بأعمدة جاهزة", "Start with ready columns")}</span>
           <div className="grid gap-2 sm:grid-cols-2">
             {STARTER_COLUMNS.map(({ key, column }) => {
               const { Icon, label } = COLUMN_TYPES[column.type];
@@ -177,7 +183,7 @@ export function CreateTableDialog({ onClose }: { onClose: () => void }) {
                     <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{column.name}</span>
                     <span className="block text-xs text-zinc-500">
                       {label}
-                      {column.maxScore ? ` من ${column.maxScore}` : ""}
+                      {column.maxScore ? t(` من ${column.maxScore}`, ` out of ${column.maxScore}`) : ""}
                     </span>
                   </span>
                   {on && <Check size={16} className="shrink-0 text-blue-600 dark:text-blue-400" />}
@@ -204,6 +210,7 @@ export function RenameTableDialog({
   onSubmit: (name: string) => Promise<unknown>;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState(initialName);
   const [nameError, setNameError] = useState<string | null>(null);
   const trimmed = name.trim();
@@ -211,15 +218,15 @@ export function RenameTableDialog({
 
   return (
     <Modal
-      title="تغيير اسم الجدول"
+      title={t("تغيير اسم الجدول", "Rename the table")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="submit" form="rename-table" disabled={disabled} className={cn(primaryButton, "flex-1")}>
-            {isPending ? "جارٍ الحفظ..." : "حفظ"}
+            {isPending ? t("جارٍ الحفظ...", "Saving...") : t("حفظ", "Save")}
           </button>
         </>
       }

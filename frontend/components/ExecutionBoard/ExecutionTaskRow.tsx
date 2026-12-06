@@ -8,6 +8,8 @@ import { parseServerDate } from "@/app/lib/session-clock";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { TaskNotesFooter } from "./TaskNotesFooter";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
+import { localeFor } from "@/app/lib/i18n";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface ExecutionTaskRowProps {
   task: ExecutionTask;
@@ -46,20 +48,16 @@ interface ExecutionTaskRowProps {
   isDragging?: boolean;
 }
 
-// mm:ss — the session clock runs in real time, so seconds are what move.
-const formatClock = (totalSeconds: number) => {
-  const mins = Math.floor(totalSeconds / 60);
-  const secs = Math.floor(totalSeconds % 60);
-  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-};
-
-// h:mm:ss once past an hour, mm:ss below — the extra-minutes timer runs for
-// up to 2 hours.
-const formatLongClock = (totalSeconds: number) => {
-  const hours = Math.floor(totalSeconds / 3600);
-  if (hours === 0) return formatClock(totalSeconds);
-  const rest = formatClock(totalSeconds % 3600);
-  return `${hours}:${rest}`;
+// mm:ss, or h:mm:ss from an hour up (2:00:00, not 120:00) — the session
+// clock runs in real time, so seconds are what move. `withHours` forces the
+// hours part, so "elapsed / total" read alike when the total is an hour+.
+const formatClock = (totalSeconds: number, withHours = totalSeconds >= 3600) => {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const pad = (value: number) => value.toString().padStart(2, "0");
+  const hours = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  return withHours || hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
 };
 
 // "2:40 م" — the time a session was finished, in local time (the server
@@ -68,7 +66,7 @@ const completedAtLabel = (endTime?: string) => {
   const ms = parseServerDate(endTime);
   return ms === null
     ? undefined
-    : new Date(ms).toLocaleTimeString("ar-EG-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+    : new Date(ms).toLocaleTimeString(localeFor("ar-EG-u-nu-latn"), { hour: "numeric", minute: "2-digit" });
 };
 
 // Break clock: counts toward the preference's break length. Once that's
@@ -83,6 +81,7 @@ function BreakBar({
   breakMinutes: number;
   onStop?: () => void;
 }) {
+  const { t } = useI18n();
   const total = breakMinutes * 60;
   const done = elapsedSeconds >= total;
 
@@ -106,12 +105,12 @@ function BreakBar({
           done ? "font-semibold text-amber-800 dark:text-amber-200" : "text-emerald-800 dark:text-emerald-200",
         )}
       >
-        {done ? "انتهت الاستراحة — حان وقت العودة" : "استراحة"}
+        {done ? t("انتهت الاستراحة — حان وقت العودة", "Break's over — time to get back") : t("استراحة", "Break")}
       </span>
       {done && (
         <span
           dir="ltr"
-          aria-label="الوقت الزائد على الاستراحة"
+          aria-label={t("الوقت الزائد على الاستراحة", "Time over the break")}
           className="shrink-0 rounded-lg bg-red-100 px-2 py-0.5 text-xs font-bold tabular-nums text-red-600 dark:bg-red-950/50 dark:text-red-400"
         >
           -{formatClock(elapsedSeconds - total)}
@@ -119,7 +118,7 @@ function BreakBar({
       )}
       {!done && (
         <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-0.5 text-xs font-bold tabular-nums text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-          {formatClock(elapsedSeconds)} / {formatClock(total)}
+          {formatClock(elapsedSeconds, total >= 3600)} / {formatClock(total)}
         </span>
       )}
       <button
@@ -133,7 +132,7 @@ function BreakBar({
         )}
       >
         <Check size={12} />
-        {done ? "تأكيد انتهاء الاستراحة" : "إنهاء الاستراحة"}
+        {done ? t("تأكيد انتهاء الاستراحة", "Confirm the break ended") : t("إنهاء الاستراحة", "End break")}
       </button>
     </div>
   );
@@ -168,6 +167,11 @@ export const ExecutionTaskRow = ({
   dragHandleProps,
   isDragging = false,
 }: ExecutionTaskRowProps) => {
+  const { t, dir } = useI18n();
+  // Background positions are physical: the notes tab hangs under the start
+  // side (right in Arabic, left in English), and the strips follow it.
+  const startSide = dir === "rtl" ? "right" : "left";
+  const endSide = dir === "rtl" ? "left" : "right";
   // The notes footer: whether its list is showing, and a counter the
   // options menu bumps to open a new-note editor there.
   const [notesOpen, setNotesOpen] = useState(false);
@@ -289,15 +293,15 @@ export const ExecutionTaskRow = ({
           "linear-gradient(var(--notes-bg), var(--notes-bg))",
         ].join(", "),
         backgroundRepeat: "no-repeat",
-        backgroundPosition: `right top, left top, right top ${Math.max(0, (panelHeight ?? 0) - 24)}px`,
+        backgroundPosition: `${startSide} top, ${endSide} top, ${startSide} top ${Math.max(0, (panelHeight ?? 0) - 24)}px`,
         backgroundSize: `8px 100%, ${notesOpen ? "8px" : "0px"} 100%, ${panelHeight === null ? "0px" : notesOpen ? "100%" : "40px"} 32px`,
       }}
     >
       <div
         ref={panelRef}
         className={cn(
-          "flex min-w-0 flex-col gap-3 bg-white py-5 pr-3 transition-[margin,padding,border-radius] duration-300 dark:bg-zinc-900",
-          notesOpen ? "rounded-b-2xl pl-3" : "-ml-2 rounded-tl-lg rounded-bl-lg rounded-br-2xl pl-5",
+          "flex min-w-0 flex-col gap-3 bg-white py-5 ps-3 transition-[margin,padding,border-radius] duration-300 dark:bg-zinc-900",
+          notesOpen ? "rounded-b-2xl pe-3" : "-me-2 rounded-se-lg rounded-ee-lg rounded-es-2xl pe-5",
         )}
       >
       <div className="flex items-center gap-3">
@@ -307,8 +311,8 @@ export const ExecutionTaskRow = ({
         {dragHandleProps && (
           <span
             {...dragHandleProps}
-            title="اسحب لإعادة الترتيب"
-            aria-label="اسحب لإعادة ترتيب المهمة"
+            title={t("اسحب لإعادة الترتيب", "Drag to reorder")}
+            aria-label={t("اسحب لإعادة ترتيب المهمة", "Drag to reorder the task")}
             style={{ touchAction: "none" }}
             className={cn(
               "flex size-8 shrink-0 select-none items-center justify-center rounded-md text-zinc-300 transition hover:bg-zinc-100 hover:text-zinc-500 dark:text-zinc-600 dark:hover:bg-zinc-800 dark:hover:text-zinc-300",
@@ -339,8 +343,8 @@ export const ExecutionTaskRow = ({
             {stars > 0 && (
               <div
                 className="flex shrink-0 gap-0.5"
-                title={`الأولوية ${task.priority}`}
-                aria-label={`الأولوية ${stars} من 3`}
+                title={t(`الأولوية ${task.priority}`, `Priority ${task.priority}`)}
+                aria-label={t(`الأولوية ${stars} من 3`, `Priority ${stars} of 3`)}
               >
                 {[1, 2, 3].map((star) => (
                   <Star
@@ -357,11 +361,11 @@ export const ExecutionTaskRow = ({
             {task.subjectName ? `${task.subjectName} · ` : ""}
             {formatMinutes(totalMinutes)}
             {task.kind === "revision" && task.repetitionNumber != null
-              ? ` · التكرار #${task.repetitionNumber}`
+              ? t(` · التكرار #${task.repetitionNumber}`, ` · Repetition #${task.repetitionNumber}`)
               : ""}
             {task.countsInPerformance === false && (
               <span className="ms-2 inline-block rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-                لا يُحسب في الأداء
+                {t("لا يُحسب في الأداء", "Doesn't count in performance")}
               </span>
             )}
           </p>
@@ -369,13 +373,13 @@ export const ExecutionTaskRow = ({
 
         <div className="flex items-center gap-1 shrink-0">
           <div className="relative" onMouseEnter={cancelMenuClose} onMouseLeave={() => menuOpen && scheduleMenuClose()}>
-            <button type="button" title="خيارات المهمة" onClick={() => setMenuOpen((open) => !open)} className="flex size-8 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"><MoreVertical size={17} /></button>
+            <button type="button" title={t("خيارات المهمة", "Task options")} onClick={() => setMenuOpen((open) => !open)} className="flex size-8 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 dark:hover:bg-zinc-800"><MoreVertical size={17} /></button>
             {menuOpen && (
-              <div className="absolute left-0 top-9 z-20 min-w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
-                <button type="button" onClick={() => { setMenuOpen(false); onEdit?.(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><Pencil size={14} /> تعديل المهمة</button>
-                <button type="button" onClick={() => { setMenuOpen(false); setNotesOpen(true); setComposeRequest((n) => n + 1); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><StickyNote size={14} /> إضافة ملاحظة</button>
-                {!task.completed && onPostpone && <button type="button" onClick={() => { setMenuOpen(false); onPostpone(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><SkipForward size={14} /> إرسال إلى الغد</button>}
-                <button type="button" onClick={() => { setMenuOpen(false); onDelete?.(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-right text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 size={14} /> حذف المهمة</button>
+              <div className="absolute end-0 top-9 z-20 min-w-36 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
+                <button type="button" onClick={() => { setMenuOpen(false); onEdit?.(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><Pencil size={14} /> {t("تعديل المهمة", "Edit task")}</button>
+                <button type="button" onClick={() => { setMenuOpen(false); setNotesOpen(true); setComposeRequest((n) => n + 1); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><StickyNote size={14} /> {t("إضافة ملاحظة", "Add note")}</button>
+                {!task.completed && onPostpone && <button type="button" onClick={() => { setMenuOpen(false); onPostpone(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs hover:bg-zinc-100 dark:hover:bg-zinc-700"><SkipForward size={14} /> {t("إرسال إلى الغد", "Move to tomorrow")}</button>}
+                <button type="button" onClick={() => { setMenuOpen(false); onDelete?.(task); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-xs text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 size={14} /> {t("حذف المهمة", "Delete task")}</button>
               </div>
             )}
           </div>
@@ -386,14 +390,14 @@ export const ExecutionTaskRow = ({
               onClick={() => onStartRevision?.(task)}
               className="px-4 py-2 rounded-full bg-blue-600 dark:bg-blue-700 text-white text-sm font-semibold hover:bg-blue-700 dark:hover:bg-blue-800 transition"
             >
-              ابدأ المراجعة
+              {t("ابدأ المراجعة", "Start review")}
             </button>
           )}
         </div>
       </div>
 
       {task.kind === "daily" && (
-        <div className="flex flex-col gap-2 pr-9">
+        <div className="flex flex-col gap-2 ps-9">
           {/* {sessions.length > 0 && breakMinutes != null && breakMinutes > 0 && (
             <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
               <Coffee size={13} className="shrink-0 text-amber-500" />
@@ -414,14 +418,14 @@ export const ExecutionTaskRow = ({
                 <div className="flex items-center gap-2 px-1 text-[11px] text-amber-700 dark:text-amber-300">
                   <span className="h-px flex-1 bg-amber-200 dark:bg-amber-900/60" />
                   <Coffee size={12} className="shrink-0" />
-                  <span className="shrink-0">استراحة {breakMinutes} دقيقة</span>
+                  <span className="shrink-0">{t(`استراحة ${breakMinutes} دقيقة`, `${breakMinutes}-minute break`)}</span>
                   {breakTimer?.afterSessionId !== sessions[index - 1].id && (
                     <button
                       type="button"
                       onClick={() => onStartBreak?.(sessions[index - 1].id)}
                       className="shrink-0 rounded-md border border-amber-300 px-1.5 py-0.5 text-[10px] font-semibold hover:bg-amber-100 dark:border-amber-800 dark:hover:bg-amber-950/40"
                     >
-                      ابدأ الاستراحة
+                      {t("ابدأ الاستراحة", "Start break")}
                     </button>
                   )}
                   <span className="h-px flex-1 bg-amber-200 dark:bg-amber-900/60" />
@@ -451,7 +455,7 @@ export const ExecutionTaskRow = ({
                       {/* The break after this session is on the record. */}
                       {session.breakCompleted && (
                         <span
-                          title="تم تسجيل الاستراحة بعد هذه الجلسة"
+                          title={t("تم تسجيل الاستراحة بعد هذه الجلسة", "A break was logged after this session")}
                           className="flex size-5 items-center justify-center rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400"
                         >
                           <Coffee size={11} />
@@ -463,7 +467,7 @@ export const ExecutionTaskRow = ({
                         breakTimer?.afterSessionId !== session.id && (
                           <button
                             type="button"
-                            title="بدء استراحة بعد هذه الجلسة"
+                            title={t("بدء استراحة بعد هذه الجلسة", "Start a break after this session")}
                             onClick={(event) => {
                               event.stopPropagation();
                               onStartBreak?.(session.id);
@@ -476,15 +480,15 @@ export const ExecutionTaskRow = ({
                     </span>
                   ) : session.status === "missed" ? (
                     <span
-                      title="انتهت هذه الجلسة أثناء إغلاق التطبيق"
+                      title={t("انتهت هذه الجلسة أثناء إغلاق التطبيق", "This session ended while the app was closed")}
                       className="shrink-0 rounded-md bg-red-50 px-1.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300"
                     >
-                      فائتة
+                      {t("فائتة", "Missed")}
                     </span>
                   ) : (
                     <button
                       type="button"
-                      title={session.status === "active" ? "إيقاف مؤقت" : "بدء الجلسة"}
+                      title={session.status === "active" ? t("إيقاف مؤقت", "Pause") : t("بدء الجلسة", "Start session")}
                       onClick={(event) => {
                         event.stopPropagation();
                         onToggleSession?.(session.id);
@@ -509,17 +513,17 @@ export const ExecutionTaskRow = ({
                   </span>
 
                   <span className="min-w-0 flex-1 truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
-                    <span className="sr-only">{`الجلسة ${index + 1}: `}</span>
+                    <span className="sr-only">{t(`الجلسة ${index + 1}: `, `Session ${index + 1}: `)}</span>
                     {session.title}
                   </span>
 
                   {/* When it was finished (the server's endTime). */}
                   {session.status === "completed" && (
                     <span
-                      title={session.manuallyCompleted ? "جلسة سُجّلت يدويًا بعد إتمامها" : undefined}
+                      title={session.manuallyCompleted ? t("جلسة سُجّلت يدويًا بعد إتمامها", "Session logged by hand after it was done") : undefined}
                       className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
                     >
-                      {session.manuallyCompleted ? "مكتمل يدويًا" : "مكتمل"}
+                      {session.manuallyCompleted ? t("مكتمل يدويًا", "Done by hand") : t("مكتمل", "Done")}
                       {completedAtLabel(session.endTime) && (
                         <span className="font-normal tabular-nums"> · {completedAtLabel(session.endTime)}</span>
                       )}
@@ -534,7 +538,7 @@ export const ExecutionTaskRow = ({
                         : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
                     )}
                   >
-                    {formatClock(elapsedSeconds)} / {formatClock(session.sessionDurationMinutes * 60)}
+                    {formatClock(elapsedSeconds, session.sessionDurationMinutes >= 60)} / {formatClock(session.sessionDurationMinutes * 60)}
                   </span>
 
                   <button
@@ -543,7 +547,7 @@ export const ExecutionTaskRow = ({
                       event.stopPropagation();
                       onDeleteSession?.(session.id);
                     }}
-                    title="حذف الجلسة"
+                    title={t("حذف الجلسة", "Delete session")}
                     className="shrink-0 text-zinc-400 transition hover:text-red-600 dark:hover:text-red-400"
                   >
                     <X size={14} />
@@ -555,7 +559,7 @@ export const ExecutionTaskRow = ({
                       event.stopPropagation();
                       toggleExpanded(session);
                     }}
-                    title={expanded ? "إغلاق" : "تعديل الجلسة"}
+                    title={expanded ? t("إغلاق", "Close") : t("تعديل الجلسة", "Edit session")}
                     className="shrink-0 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                   >
                     {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
@@ -572,25 +576,25 @@ export const ExecutionTaskRow = ({
                   >
                     <AlertTriangle size={14} className="shrink-0 text-red-600 dark:text-red-400" />
                     <span className="min-w-0 flex-1 text-xs text-red-800 dark:text-red-200">
-                      أُغلق التطبيق أثناء هذه الجلسة — هل أتممتها؟
+                      {t("أُغلق التطبيق أثناء هذه الجلسة — هل أتممتها؟", "The app was closed during this session — did you finish it?")}
                     </span>
                     <button
                       type="button"
                       onClick={() => onConfirmMissedSession?.(session.id)}
-                      title="احتساب الجلسة كمكتملة"
+                      title={t("احتساب الجلسة كمكتملة", "Count the session as done")}
                       className="flex shrink-0 items-center gap-1 rounded-md bg-emerald-600 dark:bg-emerald-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 dark:hover:bg-emerald-800"
                     >
                       <Check size={12} />
-                      تأكيد الإتمام
+                      {t("تأكيد الإتمام", "Confirm done")}
                     </button>
                     <button
                       type="button"
                       onClick={() => onDeleteSession?.(session.id)}
-                      title="حذف الجلسة"
+                      title={t("حذف الجلسة", "Delete session")}
                       className="flex shrink-0 items-center gap-1 rounded-md border border-red-300 px-2 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/40"
                     >
                       <Trash2 size={12} />
-                      حذف
+                      {t("حذف", "Delete")}
                     </button>
                   </div>
                 )}
@@ -602,40 +606,40 @@ export const ExecutionTaskRow = ({
                   >
                     <TimerReset size={14} className="shrink-0 text-amber-600 dark:text-amber-400" />
                     <span className="min-w-0 flex-1 truncate text-xs text-amber-800 dark:text-amber-200">
-                      انتهى وقت الجلسة — ما زلت تعمل؟ :
+                      {t("انتهى وقت الجلسة — ما زلت تعمل؟ :", "Session time is up — still working? :")}
                     </span>
                     <span
-                      title="يختفي هذا العداد بعد ساعتين من انتهاء الجلسة"
+                      title={t("يختفي هذا العداد بعد ساعتين من انتهاء الجلسة", "This counter disappears two hours after the session ends")}
                       className="shrink-0 text-xs font-bold tabular-nums text-amber-800 dark:text-amber-200"
                     >
-                      +{formatLongClock(session.overtimeSeconds ?? 0)}
+                      +{formatClock(session.overtimeSeconds ?? 0)}
                     </span>
                     <button
                       type="button"
                       onClick={() => onSaveOvertime?.(session.id)}
-                      title="إضافة الوقت الإضافي إلى الجلسة"
+                      title={t("إضافة الوقت الإضافي إلى الجلسة", "Add the extra time to the session")}
                       className="flex shrink-0 items-center gap-1 rounded-md bg-amber-600 dark:bg-amber-700 px-2 py-1 text-[11px] font-semibold text-white hover:bg-amber-700 dark:hover:bg-amber-800"
                     >
                       <Save size={12} />
-                      حفظ
+                      {t("حفظ", "Save")}
                         {/* إضافةإلى وقت الجلسة */}
                     </button>
                     {!breakTimer && offersBreak(session) && (
                       <button
                         type="button"
                         onClick={() => onSpendOvertimeAsBreak?.(session.id)}
-                        title="احتساب الوقت الإضافي كاستراحة"
+                        title={t("احتساب الوقت الإضافي كاستراحة", "Count the extra time as a break")}
                         className="flex shrink-0 items-center gap-1 rounded-md border border-amber-400 px-2 py-1 text-[11px] font-semibold text-amber-800 hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-950/40"
                       >
                         <Coffee size={12} />
-                        استراحة
+                        {t("استراحة", "Break")}
                         {/* إضافةإلى وقت الاستراحة */}
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => onDismissOvertime?.(session.id)}
-                      title="تجاهل"
+                      title={t("تجاهل", "Dismiss")}
                       className="shrink-0 text-amber-500 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-200"
                     >
                       <X size={14} />
@@ -650,7 +654,7 @@ export const ExecutionTaskRow = ({
                         saves, Escape reverts). Notes save on their own. */}
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <label className="flex-1 text-[11px] text-zinc-500 dark:text-zinc-400">
-                      عنوان الجلسة
+                      {t("عنوان الجلسة", "Session title")}
                       <input
                         value={titleDraft}
                         onChange={(event) => setTitleDraft(event.target.value)}
@@ -658,13 +662,13 @@ export const ExecutionTaskRow = ({
                           if (event.key === "Enter") saveDetails(session);
                           if (event.key === "Escape") revertDetails(session);
                         }}
-                        placeholder="مثال: مراجعة الفصل الأول"
+                        placeholder={t("مثال: مراجعة الفصل الأول", "e.g. Review chapter one")}
                         className={sessionInputClass}
                       />
                     </label>
 
                     <label className="text-[11px] text-zinc-500 sm:w-32 dark:text-zinc-400">
-                      المدة بالدقائق
+                      {t("المدة بالدقائق", "Duration in minutes")}
                       <input
                         type="number"
                         min={1}
@@ -685,7 +689,7 @@ export const ExecutionTaskRow = ({
                           onClick={() => revertDetails(session)}
                           className="rounded-lg border border-zinc-200 px-3 py-1.5 text-xs text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                         >
-                          إلغاء
+                          {t("إلغاء", "Cancel")}
                         </button>
                         <button
                           type="button"
@@ -693,20 +697,20 @@ export const ExecutionTaskRow = ({
                           className="flex items-center gap-1 rounded-lg bg-blue-600 dark:bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
                         >
                           <Save size={13} />
-                          حفظ
+                          {t("حفظ", "Save")}
                         </button>
                       </div>
                     )}
                     </div>
 
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                      ملاحظات الجلسة
+                      {t("ملاحظات الجلسة", "Session notes")}
                       <RichTextEditor
                         value={notesDraft}
                         onChange={setNotesDraft}
                         onBlur={() => onUpdateSession?.(session.id, { notes: notesDraft })}
                         onEscape={() => setNotesDraft(session.notes ?? "")}
-                        placeholder="أضف ملاحظة عن هذه الجلسة..."
+                        placeholder={t("أضف ملاحظة عن هذه الجلسة...", "Add a note about this session...")}
                         className="mt-1"
                         minHeightClass="min-h-14"
                       />
@@ -733,17 +737,17 @@ export const ExecutionTaskRow = ({
               onClick={() => onAddSession?.(task)}
               className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
             >
-              + إضافة جلسة
+              {t("+ إضافة جلسة", "+ Add session")}
             </button>
             {/* For work already done — no timer to sit through. */}
             <button
               type="button"
-              title="سجّل وقتًا ذاكرته خارج التطبيق"
+              title={t("سجّل وقتًا ذاكرته خارج التطبيق", "Log time you studied outside the app")}
               onClick={() => onAddCompletedSession?.(task)}
               className="flex items-center gap-1 text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400"
             >
               <CheckCircle2 size={13} />
-              إضافة جلسة منتهية
+              {t("إضافة جلسة منتهية", "Add a finished session")}
             </button>
           </div>
         </div>

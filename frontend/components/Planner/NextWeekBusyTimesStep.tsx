@@ -11,6 +11,8 @@ import { useWeekStart } from "@/app/hooks/useUserPreferences";
 import { cn } from "@/app/lib/utils";
 import { wallClock } from "@/app/lib/date";
 import { BusyTime, BusyTimeMode, BusyTimePayload, busyTimesService } from "@/app/services/motqin";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500";
@@ -46,6 +48,7 @@ interface NextWeekBusyTimesStepProps {
  * in this session is kept locally for display and removal.
  */
 export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesStepProps) {
+  const { t } = useI18n();
   // Next week from the student's chosen first day.
   const weekStart = useWeekStart();
   const dates = currentWeekDates(1, weekStart);
@@ -80,49 +83,49 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
     onSuccess: (created) => {
       setAdded((prev) => [...prev, { ...created, dayIndex: draft.dayIndex }]);
       setDraft((prev) => ({ ...emptyDraft, dayIndex: prev.dayIndex }));
-      toast.success("تمت إضافة الوقت المشغول");
+      toastSuccess("تمت إضافة الوقت المشغول", "Busy time added");
     },
     onError: (error) => {
       const messages: Record<string, string> = {
-        "title-required": "العنوان مطلوب.",
-        "invalid-time-range": "وقت النهاية يجب أن يكون بعد وقت البداية.",
-        "invalid-duration": "المدة يجب أن تكون أكبر من صفر.",
+        "title-required": t("العنوان مطلوب.", "The title is required."),
+        "invalid-time-range": t("وقت النهاية يجب أن يكون بعد وقت البداية.", "The end time must be after the start time."),
+        "invalid-duration": t("المدة يجب أن تكون أكبر من صفر.", "The duration must be more than zero."),
       };
-      toast.error(messages[error.message] ?? "حدث خطأ أثناء حفظ الوقت المشغول.");
+      toast.error(messages[error.message] ?? t("حدث خطأ أثناء حفظ الوقت المشغول.", "Something went wrong while saving the busy time."));
     },
   });
 
   const removeMutation = useMutation({
     mutationFn: (id: number) => busyTimesService.remove(id),
     onSuccess: (_, id) => setAdded((prev) => prev.filter((b) => b.id !== id)),
-    onError: () => toast.error("تعذر حذف الوقت المشغول."),
+    onError: () => toast.error(t("تعذر حذف الوقت المشغول.", "Couldn't delete the busy time.")),
   });
 
   // Shown as the student picked it: 10:00 is 10:00.
   const localTime = (value?: string) => wallClock(value);
   const describe = (busy: BusyTime) =>
     busy.durationInMinutes
-      ? `${busy.durationInMinutes} دقيقة`
+      ? t(`${busy.durationInMinutes} دقيقة`, `${busy.durationInMinutes} min`)
       : `${localTime(busy.startTime)} – ${localTime(busy.endTime)}`;
 
   return (
     <div
-      dir="rtl"
       className="mt-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="mb-1 flex items-center gap-2">
         <CalendarClock className="text-blue-600 dark:text-blue-400" size={22} />
         <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-          أوقاتك المشغولة في الأسبوع القادم
+          {t("أوقاتك المشغولة في الأسبوع القادم", "Your busy times next week")}
         </h2>
         <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-          اختياري
+          {t("اختياري", "Optional")}
         </span>
       </div>
       <p className="mb-6 text-sm text-zinc-500 dark:text-zinc-400">
-        هل لديك مواعيد أو ارتباطات خاصة بالأسبوع القادم ({formatPlannerDate(dates[0])} -{" "}
-        {formatPlannerDate(dates[6])})؟ أضفها هنا ليتجنبها الذكاء الاصطناعي عند توزيع مهامك.
-        الأوقات المتكررة كل أسبوع تُدار من صفحة التفضيلات.
+        {t(
+          `هل لديك مواعيد أو ارتباطات خاصة بالأسبوع القادم (${formatPlannerDate(dates[0])} - ${formatPlannerDate(dates[6])})؟ أضفها هنا ليتجنبها الذكاء الاصطناعي عند توزيع مهامك. الأوقات المتكررة كل أسبوع تُدار من صفحة التفضيلات.`,
+          `Any appointments or commitments next week (${formatPlannerDate(dates[0])} - ${formatPlannerDate(dates[6])})? Add them here so AI avoids them when spreading your tasks. Times that repeat every week are managed from the preferences page.`,
+        )}
       </p>
 
       {/* Day picker */}
@@ -149,7 +152,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
 
       {/* How the time is given — sits above the fields it switches. */}
       <div className="mb-3 flex flex-wrap items-center gap-3">
-        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">طريقة تحديد الوقت</span>
+        <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">{t("طريقة تحديد الوقت", "How to set the time")}</span>
         <div className="flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-xs dark:border-zinc-700 dark:bg-zinc-800">
           {(["range", "duration"] as const).map((mode) => (
             <button
@@ -163,7 +166,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
                   : "text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200",
               )}
             >
-              {mode === "range" ? "من – إلى" : "مدة فقط"}
+              {mode === "range" ? t("من – إلى", "From – to") : t("مدة فقط", "Duration only")}
             </button>
           ))}
         </div>
@@ -171,11 +174,11 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
 
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1fr_auto_auto] lg:items-end">
         <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-          العنوان
+          {t("العنوان", "Title")}
           <input
             value={draft.title}
             onChange={(e) => setDraft({ ...draft, title: e.target.value })}
-            placeholder="مثال: موعد طبيب"
+            placeholder={t("مثال: موعد طبيب", "e.g. Doctor's appointment")}
             className={inputClass}
           />
         </label>
@@ -183,7 +186,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
         {draft.mode === "range" ? (
           <>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              من
+              {t("من", "From")}
               <input
                 type="time"
                 value={draft.startTime}
@@ -192,7 +195,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
               />
             </label>
             <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-              إلى
+              {t("إلى", "To")}
               <input
                 type="time"
                 value={draft.endTime}
@@ -203,7 +206,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
           </>
         ) : (
           <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300 lg:col-span-2">
-            المدة بالدقائق
+            {t("المدة بالدقائق", "Duration in minutes")}
             <input
               type="number"
               min={1}
@@ -222,7 +225,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
         className="mt-3 flex items-center gap-1.5 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
       >
         <Plus size={16} />
-        {addMutation.isPending ? "جاري الحفظ..." : "إضافة وقت"}
+        {addMutation.isPending ? t("جاري الحفظ...", "Saving...") : t("إضافة وقت", "Add a time")}
       </button>
 
       {added.length > 0 && (
@@ -244,7 +247,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
               </span>
               <button
                 type="button"
-                title="حذف"
+                title={t("حذف", "Delete")}
                 onClick={() => removeMutation.mutate(busy.id)}
                 className="text-zinc-400 transition hover:text-red-600 dark:hover:text-red-300"
               >
@@ -261,7 +264,7 @@ export default function NextWeekBusyTimesStep({ onContinue }: NextWeekBusyTimesS
           onClick={onContinue}
           className="flex items-center gap-1.5 rounded-xl bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
         >
-          متابعة إلى الأهداف
+          {t("متابعة إلى الأهداف", "Continue to goals")}
           <ArrowLeft size={15} />
         </button>
       </div>

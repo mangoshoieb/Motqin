@@ -12,6 +12,8 @@ import { AccountType, getAccountType } from "@/app/lib/account-type";
 import { AuthFieldErrors } from "@/app/lib/auth-field-errors";
 import { SignupProfileFields } from "@/app/types/auth.types";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 const EGYPT = 1;
 const SECONDARY_STAGE = 3;
@@ -19,15 +21,18 @@ const UNIVERSITY_STAGE = 4;
 
 // How many grades each stage has (the backend's rule).
 const GRADES_IN_STAGE: Record<number, number> = { 1: 6, 2: 3, 3: 3, 4: 6, 5: 0 };
-const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"];
+const ORDINALS = ["الأول", "الثاني", "الثالث", "الرابع", "الخامس", "السادس"]; // i18n-ok
 const gradeLabel = (stage: number, grade: number) =>
-  `${stage === UNIVERSITY_STAGE ? "الفرقة" : "الصف"} ${ORDINALS[grade - 1]}`;
+  tx(
+    `${stage === UNIVERSITY_STAGE ? "الفرقة" : "الصف"} ${ORDINALS[grade - 1]}`, // i18n-ok
+    `${stage === UNIVERSITY_STAGE ? "Year" : "Grade"} ${grade}`,
+  );
 
 // Shown above the form for the accounts the teacher and parent sign-up
 // pages make.
 const ACCOUNT_NOTE: Partial<Record<AccountType, string>> = {
-  Teacher: "تنشئ حساب معلم",
-  Mentor: "تنشئ حساب ولي أمر أو مشرف",
+  get Teacher() { return tx("تنشئ حساب معلم", "You're creating a teacher account"); },
+  get Mentor() { return tx("تنشئ حساب ولي أمر أو مشرف", "You're creating a parent or mentor account"); },
 };
 
 // Whether a Google sign-up will go on to the phone step after this form:
@@ -106,6 +111,7 @@ export default function SignupDetailsForm({
   phoneStepHint,
   onSubmit,
 }: SignupDetailsFormProps) {
+  const { t } = useI18n();
   const [accountType, setType] = useState<AccountType>(initial?.fields.accountType ?? "Student");
   const [name, setName] = useState(initial?.name ?? initialName);
   // No default: the user picks (unless the phone's code locks it).
@@ -155,12 +161,12 @@ export default function SignupDetailsForm({
   const submit = () => {
     const trimmed = name.trim();
     const next: AuthFieldErrors = {};
-    if (trimmed.length < 3) next.Name = trimmed ? "الاسم يجب أن يحتوي على 3 أحرف على الأقل" : "الاسم مطلوب";
-    else if (trimmed.length > 100) next.Name = "الاسم أطول من 100 حرف";
-    if (!country) next.Country = "اختر الدولة";
-    if (inEgypt && !region) next.Region = "اختر المحافظة";
-    if (isStudent && !stage) next.EducationalStage = "اختر المرحلة الدراسية";
-    if (isStudent && stage && gradeCount > 0 && !grade) next.GradeLevel = "اختر الصف الدراسي";
+    if (trimmed.length < 3) next.Name = trimmed ? t("الاسم يجب أن يحتوي على 3 أحرف على الأقل", "The name must be at least 3 characters") : t("الاسم مطلوب", "The name is required");
+    else if (trimmed.length > 100) next.Name = t("الاسم أطول من 100 حرف", "The name is longer than 100 characters");
+    if (!country) next.Country = t("اختر الدولة", "Choose the country");
+    if (inEgypt && !region) next.Region = t("اختر المحافظة", "Choose the governorate");
+    if (isStudent && !stage) next.EducationalStage = t("اختر المرحلة الدراسية", "Choose the study stage");
+    if (isStudent && stage && gradeCount > 0 && !grade) next.GradeLevel = t("اختر الصف الدراسي", "Choose the grade");
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -193,8 +199,8 @@ export default function SignupDetailsForm({
 
       {/* Name and place */}
       <CustomInput
-        label="الاسم"
-        placeholder="مثال: محمد أحمد"
+        label={t("الاسم", "Name")}
+        placeholder={t("مثال: محمد أحمد", "e.g. Mohamed Ahmed")}
         icon={<User size={18} />}
         value={name}
         maxLength={100}
@@ -248,7 +254,7 @@ export default function SignupDetailsForm({
       {/* Stage and grade (students only) */}
       {isStudent && (
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-semibold text-gray-600 dark:text-zinc-400">المرحلة الدراسية</legend>
+          <legend className="mb-2 text-sm font-semibold text-gray-600 dark:text-zinc-400">{t("المرحلة الدراسية", "Study stage")}</legend>
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {EDUCATIONAL_STAGE_OPTIONS.map((option) => (
               <Choice
@@ -272,7 +278,7 @@ export default function SignupDetailsForm({
       {isStudent && stage && gradeCount > 0 && (
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-semibold text-gray-600 dark:text-zinc-400">
-            {stage === UNIVERSITY_STAGE ? "الفرقة" : "الصف الدراسي"}
+            {stage === UNIVERSITY_STAGE ? t("الفرقة", "Year") : t("الصف الدراسي", "Grade")}
           </legend>
           <div className="grid grid-cols-3 gap-2">
             {Array.from({ length: gradeCount }, (_, i) => i + 1).map((value) => (
@@ -304,7 +310,7 @@ export default function SignupDetailsForm({
         <CustomButton title={submitLabel} type="submit" disabled={submitting} className="w-full font-semibold" />
         {phoneStepHint && phoneFollows && (
           <p className="text-center text-xs text-gray-500 dark:text-zinc-400">
-            بعدها نطلب رقم هاتفك ونرسل إليه رمز تحقق في رسالة نصية.
+            {t("بعدها نطلب رقم هاتفك ونرسل إليه رمز تحقق في رسالة نصية.", "Next we ask for your phone number and text it a verification code.")}
           </p>
         )}
       </div>

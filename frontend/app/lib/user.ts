@@ -1,7 +1,8 @@
+import { tx } from "@/app/lib/i18n";
 // Display helpers for a user's public identity.
 
 /** First two words of a full name: "Amgad Mahmoud Shoiep Abdo" → "Amgad Mahmoud". */
-export const shortName = (fullName?: string | null, fallback = "مستخدم") => {
+export const shortName = (fullName?: string | null, fallback = tx("مستخدم", "User")) => {
   const words = (fullName ?? "").trim().split(/\s+/).filter(Boolean);
   return words.length ? words.slice(0, 2).join(" ") : fallback;
 };
@@ -22,4 +23,4 @@ export const avatarColorFor = (seed: string) => {
   return AVATAR_COLORS[hash % AVATAR_COLORS.length];
 };
 
-export const initialsFor = (name: string) => name.trim().charAt(0).toUpperCase() || "؟";
+export const initialsFor = (name: string) => name.trim().charAt(0).toUpperCase() || tx("؟", "?");

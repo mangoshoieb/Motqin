@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import Skeleton from "@/components/ui/Skeleton";
-import { QUESTION_CATEGORIES } from "@/app/constants/question.constants";
+import { QUESTION_CATEGORIES, toCategoryKey } from "@/app/constants/question.constants";
 import {
   categoryLabel,
   dueLabel,
@@ -34,28 +34,30 @@ import {
   STOP_COLOR,
   type TimelineStop,
 } from "@/components/SpacedRepetition/ReviewTimelineScrubber";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
 const STATE = {
   upcoming: {
-    label: "قادمة",
+    get label() { return tx("قادمة", "Upcoming"); },
     card: "border-sky-200 border-s-sky-500 bg-sky-50 dark:border-sky-900/70 dark:border-s-sky-500 dark:bg-sky-950/30",
     chip: "bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200",
     button: "bg-sky-600 dark:bg-sky-700 hover:bg-sky-700 dark:hover:bg-sky-800",
   },
   today: {
-    label: "اليوم",
+    get label() { return tx("اليوم", "Today"); },
     card: "border-emerald-200 border-s-emerald-500 bg-emerald-50 dark:border-emerald-900/70 dark:border-s-emerald-500 dark:bg-emerald-950/30",
     chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
     button: "bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-700 dark:hover:bg-emerald-800",
   },
   completed: {
-    label: "مكتملة",
+    get label() { return tx("مكتملة", "Done"); },
     card: "border-orange-200 border-s-orange-500 bg-orange-50 dark:border-orange-900/70 dark:border-s-orange-500 dark:bg-orange-950/30",
     chip: "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
     button: "bg-orange-600 dark:bg-orange-700 hover:bg-orange-700 dark:hover:bg-orange-800",
   },
   missed: {
-    label: "فائتة",
+    get label() { return tx("فائتة", "Missed"); },
     card: "border-red-200 border-s-red-500 bg-red-50 dark:border-red-900/70 dark:border-s-red-500 dark:bg-red-950/30",
     chip: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-200",
     button: "bg-red-600 dark:bg-red-700 hover:bg-red-700 dark:hover:bg-red-800",
@@ -70,7 +72,8 @@ const SCROLL_PAD = 8;
 
 // "مراجعة واحدة / مراجعتان / 3 مراجعات / 11 مراجعة"
 const reviewsWord = (n: number) =>
-  n === 1 ? "مراجعة واحدة" : n === 2 ? "مراجعتان" : n <= 10 ? `${n} مراجعات` : `${n} مراجعة`;
+  isEnglish() ? (n === 1 ? "1 review" : `${n} reviews`) :
+  n === 1 ? "مراجعة واحدة" : n === 2 ? "مراجعتان" : n <= 10 ? `${n} مراجعات` : `${n} مراجعة`; // i18n-ok
 
 interface ReviewDay {
   day: string;
@@ -109,12 +112,13 @@ const dayState = ({ daysFromToday, tasks }: ReviewDay): ReviewTimelineState =>
         : "completed";
 
 function statusText(task: ReviewTimelineTask) {
-  if (task.state === "today") return task.done ? "أُنجزت اليوم" : "مستحقة اليوم";
-  if (task.state === "completed") return "مكتملة";
+  if (task.state === "today") return task.done ? tx("أُنجزت اليوم", "Done today") : tx("مستحقة اليوم", "Due today");
+  if (task.state === "completed") return tx("مكتملة", "Done");
   return dueLabel(task.daysFromToday);
 }
 
 function ReviewCard({ task }: { task: ReviewTimelineTask }) {
+  const { t } = useI18n();
   const router = useRouter();
   const styles = STATE[task.state];
   // Same rule as the subjects page: a review can start once it's due, not
@@ -125,7 +129,7 @@ function ReviewCard({ task }: { task: ReviewTimelineTask }) {
     <div className={cn("flex items-center gap-3 rounded-xl border border-s-4 p-3", styles.card)}>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100" dir="auto">
-          {task.lessonTitle ?? `الدرس #${task.lessonId}`}
+          {task.lessonTitle ?? t(`الدرس #${task.lessonId}`, `Lesson #${task.lessonId}`)}
         </p>
         <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400" dir="auto">
           {task.subjectName ? `${task.subjectName} · ` : ""}
@@ -138,12 +142,12 @@ function ReviewCard({ task }: { task: ReviewTimelineTask }) {
           </span>
           <span className="flex items-center gap-1">
             <Repeat className="size-3" />
-            {task.repetitionNumber === 0 ? "الدراسة الأولى" : `المراجعة #${task.repetitionNumber}`}
+            {task.repetitionNumber === 0 ? t("الدراسة الأولى", "First study") : t(`المراجعة #${task.repetitionNumber}`, `Review #${task.repetitionNumber}`)}
           </span>
           {task.score && (
             <span className="flex items-center gap-1 tabular-nums">
               <CheckCircle2 className="size-3" />
-              {task.done ? "النتيجة" : "آخر نتيجة"} {task.score.correct}/{task.score.total}
+              {task.done ? t("النتيجة", "Score") : t("آخر نتيجة", "Last score")} {task.score.correct}/{task.score.total}
             </span>
           )}
         </div>
@@ -159,7 +163,7 @@ function ReviewCard({ task }: { task: ReviewTimelineTask }) {
           )}
         >
           <Play className="size-3.5" />
-          ابدأ
+          {t("ابدأ", "Start")}
         </button>
       )}
     </div>
@@ -173,6 +177,7 @@ function DaySection({
   day: ReviewDay;
   sectionRef: (element: HTMLElement | null) => void;
 }) {
+  const { t } = useI18n();
   const state = dayState(day);
   const isToday = day.daysFromToday === 0;
 
@@ -209,7 +214,7 @@ function DaySection({
       ) : (
         <div className="flex items-center gap-2 rounded-xl border border-dashed border-emerald-300 p-3 text-sm text-emerald-800 dark:border-emerald-800 dark:text-emerald-300">
           <CalendarCheck2 className="size-4 shrink-0" />
-          لا توجد مراجعات اليوم.
+          {t("لا توجد مراجعات اليوم.", "No reviews today.")}
         </div>
       )}
     </section>
@@ -220,6 +225,7 @@ function DaySection({
 // coming ones above today, past ones (done or missed) below it. Opens on
 // today; the timeline on the left jumps between the days that have reviews.
 export default function SpacedRepetitionTablePage() {
+  const { t } = useI18n();
   const { tasks, today, isLoading, isError, refetch } = useReviewTimeline();
   const [subjectFilter, setSubjectFilter] = useState<number | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -233,7 +239,7 @@ export default function SpacedRepetitionTablePage() {
   const shown = tasks.filter(
     (task) =>
       (subjectFilter === "all" || task.subjectId === subjectFilter) &&
-      (categoryFilter === "all" || task.category === categoryFilter),
+      (categoryFilter === "all" || toCategoryKey(task.category) === categoryFilter),
   );
   const days = groupByDay(shown, today);
   const stops: TimelineStop[] = days
@@ -248,7 +254,7 @@ export default function SpacedRepetitionTablePage() {
 
   // Subjects that actually have a review, for the subject filter.
   const subjectOptions = [
-    ...new Map(tasks.map((task) => [task.subjectId, task.subjectName ?? `المادة #${task.subjectId}`])),
+    ...new Map(tasks.map((task) => [task.subjectId, task.subjectName ?? t(`المادة #${task.subjectId}`, `Subject #${task.subjectId}`)])),
   ];
   const counts = Object.fromEntries(
     LEGEND.map((state) => [state, shown.filter((task) => task.state === state).length]),
@@ -291,7 +297,7 @@ export default function SpacedRepetitionTablePage() {
   };
 
   return (
-    <main dir="rtl" className="flex h-[calc(100dvh-65px)] flex-col bg-zinc-100 dark:bg-zinc-950">
+    <main className="flex h-[calc(100dvh-65px)] flex-col bg-zinc-100 dark:bg-zinc-950">
       <div className="mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col gap-4 px-4 pt-6 sm:px-8">
         {/* Header */}
         <div className="flex flex-col gap-3">
@@ -300,14 +306,14 @@ export default function SpacedRepetitionTablePage() {
             className="inline-flex w-fit items-center gap-1.5 text-sm text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
           >
             <ArrowRight className="size-4" />
-            المواد الدراسية
+            {t("المواد الدراسية", "Subjects")}
           </Link>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
               <h1 className="flex items-center gap-2 text-2xl font-bold text-blue-950 dark:text-blue-100">
                 <BrainCircuit className="size-7 text-violet-500 dark:text-violet-400" />
-                جدول المراجعات المتباعدة
+                {t("جدول المراجعات المتباعدة", "Spaced review schedule")}
               </h1>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -316,10 +322,10 @@ export default function SpacedRepetitionTablePage() {
                   onChange={(event) =>
                     setSubjectFilter(event.target.value === "all" ? "all" : Number(event.target.value))
                   }
-                  aria-label="تصفية حسب المادة"
+                  aria-label={t("تصفية حسب المادة", "Filter by subject")}
                   className="cursor-pointer rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-sm text-zinc-700 outline-none transition focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
                 >
-                  <option value="all">كل المواد</option>
+                  <option value="all">{t("كل المواد", "All subjects")}</option>
                   {subjectOptions.map(([id, name]) => (
                     <option key={id} value={id}>
                       {name}
@@ -328,7 +334,7 @@ export default function SpacedRepetitionTablePage() {
                 </select>
 
                 <div className="inline-flex items-center gap-1 rounded-full bg-zinc-200/70 p-1 dark:bg-zinc-800">
-                  {[{ value: "all", label: "كل الفئات" }, ...QUESTION_CATEGORIES].map((c) => (
+                  {[{ value: "all", label: t("كل الفئات", "All categories") }, ...QUESTION_CATEGORIES].map((c) => (
                     <button
                       key={c.value}
                       type="button"
@@ -351,7 +357,7 @@ export default function SpacedRepetitionTablePage() {
                     onClick={resetFilters}
                     className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
                   >
-                    إعادة الضبط
+                    {t("إعادة الضبط", "Reset")}
                   </button>
                 )}
               </div>
@@ -376,14 +382,14 @@ export default function SpacedRepetitionTablePage() {
         {isError ? (
           <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-700 dark:border-red-900 dark:bg-zinc-900 dark:text-red-300">
             <AlertTriangle className="size-5 shrink-0" />
-            <span className="flex-1">تعذّر تحميل المراجعات المتباعدة.</span>
+            <span className="flex-1">{t("تعذّر تحميل المراجعات المتباعدة.", "Couldn't load the spaced reviews.")}</span>
             <button
               type="button"
               onClick={() => refetch()}
               className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
             >
               <RefreshCw className="size-3.5" />
-              إعادة المحاولة
+              {t("إعادة المحاولة", "Try again")}
             </button>
           </div>
         ) : isLoading ? (
@@ -396,20 +402,20 @@ export default function SpacedRepetitionTablePage() {
         ) : tasks.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-violet-100 bg-white p-10 text-center dark:border-violet-900/50 dark:bg-zinc-900">
             <BrainCircuit className="size-8 text-violet-500 dark:text-violet-400" />
-            <p className="font-bold text-zinc-900 dark:text-zinc-100">لا توجد مراجعات متباعدة بعد</p>
+            <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد مراجعات متباعدة بعد", "No spaced reviews yet")}</p>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا في الأوقات المناسبة لتثبيت المعلومة.
+              {t("عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا في الأوقات المناسبة لتثبيت المعلومة.", "When you finish a session on any lesson, we schedule its reviews here at the right times to lock in the facts.")}
             </p>
           </div>
         ) : shown.length === 0 ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-10 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-            <p>لا توجد مراجعات تطابق التصفية.</p>
+            <p>{t("لا توجد مراجعات تطابق التصفية.", "No reviews match the filter.")}</p>
             <button
               type="button"
               onClick={resetFilters}
               className="font-medium text-blue-600 hover:underline dark:text-blue-400"
             >
-              إعادة الضبط
+              {t("إعادة الضبط", "Reset")}
             </button>
           </div>
         ) : (
@@ -435,7 +441,7 @@ export default function SpacedRepetitionTablePage() {
               <div className="flex h-[calc(100%-8rem)] items-start justify-center pt-4 text-xs text-zinc-400 dark:text-zinc-500">
                 <span className="flex items-center gap-1.5">
                   <History className="size-3.5" />
-                  بداية سجل المراجعات
+                  {t("بداية سجل المراجعات", "Start of the review history")}
                 </span>
               </div>
             </div>

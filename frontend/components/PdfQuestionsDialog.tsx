@@ -10,18 +10,22 @@ import { getApiErrorMessage, isAuthGateError } from "@/app/lib/api-error";
 import { useAiQuestionsReviewStore } from "@/app/lib/ai-questions-review.store";
 import { AUTO_QUESTION_LANGUAGE } from "@/app/constants/question.constants";
 import { cn } from "@/app/lib/utils";
+import { lookupName } from "@/app/types/lookup.types";
+import type { Bilingual } from "@/app/lib/i18n";
+
+import { useI18n } from "@/app/hooks/useI18n";
 
 const isPdf = (file: File) =>
   file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
 
 // What the waiting screen says while the AI works (~a minute). Each line
 // shows for STEP_SECONDS; the last one stays until the answer arrives.
-const WAITING_STEPS = [
-  "جاري رفع الملف...",
-  "جاري قراءة صفحات الملف...",
-  "جاري استخراج المعلومات...",
-  "جاري صياغة الأسئلة والخيارات...",
-  "اللمسات الأخيرة...",
+const WAITING_STEPS: Bilingual[] = [
+  { ar: "جاري رفع الملف...", en: "Uploading the file..." },
+  { ar: "جاري قراءة صفحات الملف...", en: "Reading the file's pages..." },
+  { ar: "جاري استخراج المعلومات...", en: "Extracting the facts..." },
+  { ar: "جاري صياغة الأسئلة والخيارات...", en: "Writing the questions and options..." },
+  { ar: "اللمسات الأخيرة...", en: "Final touches..." },
 ];
 const STEP_SECONDS = 9;
 
@@ -49,6 +53,7 @@ export const PdfQuestionsDialog = ({
   reviewHref,
   onCancel,
 }: PdfQuestionsDialogProps) => {
+  const { t } = useI18n();
   const router = useRouter();
   const generate = useGenerateQuestionsFromPdf();
   const startReview = useAiQuestionsReviewStore((state) => state.start);
@@ -87,7 +92,7 @@ export const PdfQuestionsDialog = ({
   const pickFile = (picked: File | null | undefined) => {
     if (!picked) return;
     if (!isPdf(picked)) {
-      toast.error("الملف غير مدعوم. اختر ملف PDF.");
+      toast.error(t("الملف غير مدعوم. اختر ملف PDF.", "This file isn't supported. Choose a PDF."));
       return;
     }
     setFile(picked);
@@ -109,7 +114,7 @@ export const PdfQuestionsDialog = ({
       {
         onSuccess: (generated) => {
           if (generated.length === 0) {
-            toast.error("لم نتمكن من استخراج معلومات من هذا الملف. جرّب ملفًا آخر.");
+            toast.error(t("لم نتمكن من استخراج معلومات من هذا الملف. جرّب ملفًا آخر.", "We couldn't extract facts from this file. Try another one."));
             return;
           }
           const stamp = Date.now();
@@ -141,8 +146,8 @@ export const PdfQuestionsDialog = ({
   };
 
   const step = isLeaving
-    ? "جاري فتح المعلومات للمراجعة..."
-    : WAITING_STEPS[Math.min(Math.floor(elapsed / STEP_SECONDS), WAITING_STEPS.length - 1)];
+    ? t("جاري فتح المعلومات للمراجعة...", "Opening the facts for review...")
+    : t(WAITING_STEPS[Math.min(Math.floor(elapsed / STEP_SECONDS), WAITING_STEPS.length - 1)]);
 
   return (
     <div
@@ -150,7 +155,6 @@ export const PdfQuestionsDialog = ({
       onClick={close}
     >
       <div
-        dir="rtl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.key === "Escape" && close()}
         className="w-full max-w-lg overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50 shadow-xl shadow-indigo-500/10 dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-zinc-900 dark:to-blue-950/40"
@@ -163,12 +167,12 @@ export const PdfQuestionsDialog = ({
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                استخراج المعلومات من PDF
+                {t("استخراج المعلومات من PDF", "Extract facts from a PDF")}
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {lessonTitle
-                  ? `ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلومات "${lessonTitle}" مع أسئلة لكل منها.`
-                  : "ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلوماته مع أسئلة لكل منها."}
+                  ? t(`ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلومات "${lessonTitle}" مع أسئلة لكل منها.`, `Upload the lesson file and AI extracts the facts of "${lessonTitle}" with questions for each.`)
+                  : t("ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلوماته مع أسئلة لكل منها.", "Upload the lesson file and AI extracts its facts with questions for each.")}
               </p>
             </div>
           </div>
@@ -176,7 +180,7 @@ export const PdfQuestionsDialog = ({
             <button
               type="button"
               onClick={close}
-              aria-label="إغلاق"
+              aria-label={t("إغلاق", "Close")}
               className="rounded-full p-1.5 text-zinc-400 transition hover:bg-white/70 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
             >
               <X className="size-5" />
@@ -196,7 +200,7 @@ export const PdfQuestionsDialog = ({
             </div>
 
             <div>
-              <p className="font-bold text-zinc-900 dark:text-zinc-100">جاري استخراج المعلومات</p>
+              <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("جاري استخراج المعلومات", "Extracting the facts")}</p>
               <p key={step} className="mt-1 text-sm text-indigo-700 animate-in fade-in dark:text-indigo-300">
                 {step}
               </p>
@@ -210,7 +214,7 @@ export const PdfQuestionsDialog = ({
                 />
               </div>
               <div className="mt-2 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400">
-                <span>قد يستغرق هذا حوالي دقيقة، لا تغلق الصفحة.</span>
+                <span>{t("قد يستغرق هذا حوالي دقيقة، لا تغلق الصفحة.", "This can take about a minute; don't close the page.")}</span>
                 <span className="tabular-nums" dir="ltr">{formatElapsed(elapsed)}</span>
               </div>
             </div>
@@ -228,7 +232,7 @@ export const PdfQuestionsDialog = ({
                   <button
                     type="button"
                     onClick={() => setFile(null)}
-                    aria-label="إزالة الملف"
+                    aria-label={t("إزالة الملف", "Remove the file")}
                     className="rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800"
                   >
                     <X className="size-4" />
@@ -251,7 +255,7 @@ export const PdfQuestionsDialog = ({
                 >
                   <UploadCloud className="size-8 text-indigo-500 dark:text-indigo-400" />
                   <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                    اسحب ملف PDF هنا أو اضغط للاختيار
+                    {t("اسحب ملف PDF هنا أو اضغط للاختيار", "Drag a PDF here or click to choose")}
                   </span>
                   <input
                     type="file"
@@ -264,7 +268,7 @@ export const PdfQuestionsDialog = ({
 
               {/* Language */}
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                لغة المعلومات والأسئلة
+                {t("لغة المعلومات والأسئلة", "Language of the facts and questions")}
                 <select
                   value={language}
                   onChange={(event) => setLanguage(Number(event.target.value))}
@@ -273,27 +277,27 @@ export const PdfQuestionsDialog = ({
                   {languages?.length ? (
                     languages.map((item) => (
                       <option key={item.value} value={item.value}>
-                        {item.nameAr}
+                        {lookupName(item)}
                       </option>
                     ))
                   ) : (
-                    <option value={AUTO_QUESTION_LANGUAGE}>تلقائي</option>
+                    <option value={AUTO_QUESTION_LANGUAGE}>{t("تلقائي", "Automatic")}</option>
                   )}
                 </select>
                 <span className="mt-1 block text-xs font-normal text-zinc-500 dark:text-zinc-400">
-                  &quot;تلقائي&quot; يستخدم نفس لغة الملف.
+                  {t('"تلقائي" يستخدم نفس لغة الملف.', '"Automatic" uses the file\'s own language.')}
                 </span>
               </label>
 
               {/* Notes */}
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                ملاحظات للذكاء الاصطناعي (اختياري)
+                {t("ملاحظات للذكاء الاصطناعي (اختياري)", "Notes for the AI (optional)")}
                 <textarea
                   dir="auto"
                   rows={3}
                   value={notes}
                   onChange={(event) => setNotes(event.target.value)}
-                  placeholder="مثال: ركّز على القوانين والتعريفات، وتجاهل الأمثلة المحلولة."
+                  placeholder={t("مثال: ركّز على القوانين والتعريفات، وتجاهل الأمثلة المحلولة.", "e.g. Focus on laws and definitions, and skip the worked examples.")}
                   className="mt-1 w-full resize-y rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500"
                 />
               </label>
@@ -305,7 +309,7 @@ export const PdfQuestionsDialog = ({
                 onClick={close}
                 className="rounded-2xl border border-zinc-200 bg-white/70 px-5 py-3 text-zinc-600 transition hover:bg-white dark:border-zinc-700 dark:bg-transparent dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
-                لاحقًا
+                {t("لاحقًا", "Later")}
               </button>
               <button
                 type="button"
@@ -314,7 +318,7 @@ export const PdfQuestionsDialog = ({
                 className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-indigo-600 dark:from-indigo-800 to-blue-400 dark:to-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Sparkles className="size-5" />
-                استخراج المعلومات
+                {t("استخراج المعلومات", "Extract the facts")}
               </button>
             </div>
           </>

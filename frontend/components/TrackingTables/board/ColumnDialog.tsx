@@ -15,13 +15,16 @@ import { useSaveColumn } from "@/app/hooks/useTrackingTables";
 import { ColumnType, TrackingColumn } from "@/app/types/tracking-table.types";
 import { FieldError, Modal, inputClass, primaryButton, secondaryButton } from "../ui";
 import { choiceChipClass } from "./Cell";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // values_dont_fit lists the students whose current value the new type can't
 // hold; the exact shape isn't documented, so read the usual names.
 const describeBadRow = (item: unknown): string => {
   if (item && typeof item === "object") {
     const r = item as Record<string, unknown>;
-    const who = r.fullName ?? r.student ?? r.name ?? (r.row !== undefined ? `صف ${r.row}` : r.rowId);
+    const who = r.fullName ?? r.student ?? r.name ?? (r.row !== undefined ? tx(`صف ${r.row}`, `Row ${r.row}`) : r.rowId);
     const value = r.value ?? r.current;
     return [who, value !== undefined ? `"${String(value)}"` : null].filter(Boolean).join(": ");
   }
@@ -37,6 +40,7 @@ export function ColumnDialog({
   column?: TrackingColumn; // edit when given, add otherwise
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [name, setName] = useState(column?.name ?? "");
   const [type, setType] = useState<ColumnType>(column?.type ?? "Exam");
   const [maxScore, setMaxScore] = useState(column?.maxScore ? String(column.maxScore) : "20");
@@ -83,7 +87,8 @@ export function ColumnDialog({
       },
       {
         onSuccess: () => {
-          toast.success(column ? "تم حفظ العمود" : "تمت إضافة العمود");
+          if (column) toastSuccess("تم حفظ العمود", "Column saved");
+        else toastSuccess("تمت إضافة العمود", "Column added");
           onClose();
         },
         onError: (err) => {
@@ -104,23 +109,23 @@ export function ColumnDialog({
 
   return (
     <Modal
-      title={column ? "تعديل العمود" : "عمود جديد"}
-      description={column ? "تغيير النوع يحوّل القيم الحالية إن أمكن." : undefined}
+      title={column ? t("تعديل العمود", "Edit the column") : t("عمود جديد", "New column")}
+      description={column ? t("تغيير النوع يحوّل القيم الحالية إن أمكن.", "Changing the type converts the current values where possible.") : undefined}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="submit" form="column-form" disabled={!valid || save.isPending} className={cn(primaryButton, "flex-1")}>
-            {save.isPending ? "جارٍ الحفظ..." : column ? "حفظ" : "إضافة العمود"}
+            {save.isPending ? t("جارٍ الحفظ...", "Saving...") : column ? t("حفظ", "Save") : t("إضافة العمود", "Add the column")}
           </button>
         </>
       }
     >
       <form id="column-form" onSubmit={submit} className="flex flex-col gap-5">
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">اسم العمود</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("اسم العمود", "Column name")}</span>
           <input
             autoFocus
             dir="auto"
@@ -130,7 +135,7 @@ export function ColumnDialog({
               setName(e.target.value);
               setNameError(null);
             }}
-            placeholder="مثال: امتحان الشهر"
+            placeholder={t("مثال: امتحان الشهر", "e.g. Monthly exam")}
             aria-invalid={!!nameError}
             className={inputClass}
           />
@@ -138,7 +143,7 @@ export function ColumnDialog({
         </label>
 
         <div className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">النوع</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("النوع", "Type")}</span>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {COLUMN_TYPE_ORDER.map((key) => {
               const { label, hint, Icon } = COLUMN_TYPES[key];
@@ -166,7 +171,7 @@ export function ColumnDialog({
 
         {type === "Exam" && (
           <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">الدرجة النهائية</span>
+            <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("الدرجة النهائية", "Full mark")}</span>
             <input
               dir="ltr"
               inputMode="decimal"
@@ -177,14 +182,14 @@ export function ColumnDialog({
               }}
               className={cn(inputClass, "w-32 text-center")}
             />
-            {!scoreValid && <span className="text-xs text-rose-600 dark:text-rose-400">من 1 إلى {TRACKING_LIMITS.MAX_SCORE}</span>}
+            {!scoreValid && <span className="text-xs text-rose-600 dark:text-rose-400">{t(`من 1 إلى ${TRACKING_LIMITS.MAX_SCORE}`, `From 1 to ${TRACKING_LIMITS.MAX_SCORE}`)}</span>}
             {scoreValid && <FieldError message={scoreError} />}
           </label>
         )}
 
         {type === "Choice" && (
           <div className="flex flex-col gap-2">
-            <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">الاختيارات</span>
+            <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("الاختيارات", "Choices")}</span>
             <div className="flex flex-wrap gap-1.5">
               {options.map((option) => (
                 <span
@@ -195,7 +200,7 @@ export function ColumnDialog({
                   <button
                     type="button"
                     onClick={() => setOptions((prev) => prev.filter((o) => o !== option))}
-                    aria-label={`حذف ${option}`}
+                    aria-label={t(`حذف ${option}`, `Delete ${option}`)}
                     className="opacity-60 hover:opacity-100"
                   >
                     <X size={12} />
@@ -213,7 +218,7 @@ export function ColumnDialog({
                   addOption();
                 }
               }}
-              placeholder="اكتب اختيارًا واضغط Enter"
+              placeholder={t("اكتب اختيارًا واضغط Enter", "Type a choice and press Enter")}
               className={inputClass}
             />
           </div>

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { PlansSection } from "@/components/Payments/PlansSection";
 import { WalletSection } from "@/components/Payments/WalletSection";
 import { CouponAnnouncement } from "@/components/Payments/CouponAnnouncement";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Old ?tab= links: those parts live in Settings (the wallet is on this page).
 const MOVED_TABS: Record<string, string> = {
@@ -16,6 +17,7 @@ const MOVED_TABS: Record<string, string> = {
 // the term, a coupon, and a quick way to drop main features from a plan.
 // Every "see offers" button in the app lands here.
 const OffersContent = () => {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const moved = MOVED_TABS[searchParams.get("tab") ?? ""];
@@ -28,12 +30,12 @@ const OffersContent = () => {
   }, [moved, router]);
 
   return (
-    <div dir="rtl" className="min-h-screen bg-zinc-100 px-6 py-10 sm:px-10 dark:bg-zinc-950">
+    <div className="min-h-screen bg-zinc-100 px-6 py-10 sm:px-10 dark:bg-zinc-950">
       <WalletSection />
       <CouponAnnouncement applied={coupon} onApply={setCoupon} />
 
       <div className="mx-auto mb-10 max-w-5xl text-center">
-        <h1 className="text-3xl font-extrabold text-blue-950 sm:text-4xl dark:text-blue-100">اشتراكك على كيفك</h1>
+        <h1 className="text-3xl font-extrabold text-blue-950 sm:text-4xl dark:text-blue-100">{t("اشتراكك على كيفك", "A plan that fits you")}</h1>
       </div>
 
       <PlansSection coupon={coupon} onCoupon={setCoupon} />

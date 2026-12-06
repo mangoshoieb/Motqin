@@ -11,6 +11,8 @@ import { educationalStageLabel, gradeLevelLabel } from "@/app/constants/user.con
 import { formatMinutes } from "@/app/lib/duration";
 import { LeaderboardStudent } from "@/app/types/competition.types";
 import { Leaderboard } from "./Leaderboard";
+import { localeFor, tx } from "@/app/lib/i18n";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // The fields every board's row shares, formatted.
 const studentView = (student: LeaderboardStudent) => ({
@@ -21,37 +23,38 @@ const studentView = (student: LeaderboardStudent) => ({
   subtitle: `${gradeLevelLabel(student.gradeLevel)} · ${educationalStageLabel(student.educationalStage)}`,
 });
 
-const NOT_RANKED = `لست ضمن أول ${LEADERBOARD_SIZE} بعد`;
+const notRanked = () => tx(`لست ضمن أول ${LEADERBOARD_SIZE} بعد`, `You're not in the top ${LEADERBOARD_SIZE} yet`);
 
 // The boards list students only, so admins, teachers and parents never get a
 // row. Users whose roles aren't known yet get the usual text.
 const notRankedFor = (user: { role?: string | null; roles?: string[] } | null | undefined) => {
   const roles = [...(user?.roles ?? []), ...(user?.role ? [user.role] : [])];
-  return roles.length > 0 && !roles.includes("Student") ? "المسابقات للمتعلمين فقط" : NOT_RANKED;
+  return roles.length > 0 && !roles.includes("Student") ? tx("المسابقات للمتعلمين فقط", "Competitions are for learners only") : notRanked();
 };
 
 // مسابقة الاستمرارية — consecutive days logged in (GET /competition/streak/{n}).
 export const StreakBoard = () => {
+  const { t } = useI18n();
   const { data: user } = useCurrentUser();
   const { data, isLoading, isError, refetch } = useStreakLeaders();
 
   return (
     <Leaderboard
       icon="🔥"
-      title="مسابقة الاستمرارية"
-      description="الترتيب حسب عدد الأيام المتتالية التي سجّلت فيها دخولك — لا تكسر السلسلة!"
+      title={t("مسابقة الاستمرارية", "Streak competition")}
+      description={t("الترتيب حسب عدد الأيام المتتالية التي سجّلت فيها دخولك — لا تكسر السلسلة!", "Ranked by how many days in a row you signed in — don't break the chain!")}
       rows={data?.filter((leader) => leader.currentStreak > 0).map((leader) => ({
         ...studentView(leader),
         value: String(leader.currentStreak),
-        valueUnit: "يوم",
+        valueUnit: t("يوم", "days"),
         // The longest streak can lag behind the current one server-side.
-        details: [`أطول سلسلة: ${formatDays(Math.max(leader.longestStreak, leader.currentStreak))}`],
+        details: [t(`أطول سلسلة: ${formatDays(Math.max(leader.longestStreak, leader.currentStreak))}`, `Longest streak: ${formatDays(Math.max(leader.longestStreak, leader.currentStreak))}`)],
       }))}
       isLoading={isLoading}
       isError={isError}
       onRetry={() => void refetch()}
       currentUserId={user?.id}
-      emptyText="لا توجد سلاسل بعد — سجّل دخولك يوميًا لتظهر هنا"
+      emptyText={t("لا توجد سلاسل بعد — سجّل دخولك يوميًا لتظهر هنا", "No streaks yet — sign in daily to show up here")}
       notRankedText={notRankedFor(user)}
     />
   );
@@ -60,25 +63,26 @@ export const StreakBoard = () => {
 // مسابقة المشاركة — friends who joined with the student's invite code
 // (GET /competition/referral/{n}).
 export const ReferralBoard = () => {
+  const { t } = useI18n();
   const { data: user } = useCurrentUser();
   const { data, isLoading, isError, refetch } = useReferralLeaders();
 
   return (
     <Leaderboard
       icon="🤝"
-      title="مسابقة المشاركة"
-      description="الترتيب حسب عدد الأصدقاء الذين انضموا بكود دعوتك — شارك رابطك من الأعلى."
+      title={t("مسابقة المشاركة", "Referral competition")}
+      description={t("الترتيب حسب عدد الأصدقاء الذين انضموا بكود دعوتك — شارك رابطك من الأعلى.", "Ranked by how many friends joined with your invite code — share your link above.")}
       // Nobody who hasn't invited anyone yet — a podium of zeros says nothing.
       rows={data?.filter((leader) => leader.invitedCount > 0).map((leader) => ({
         ...studentView(leader),
         value: String(leader.invitedCount),
-        valueUnit: "صديق انضم",
+        valueUnit: t("صديق انضم", "friends joined"),
       }))}
       isLoading={isLoading}
       isError={isError}
       onRetry={() => void refetch()}
       currentUserId={user?.id}
-      emptyText="لم ينضم أحد بدعوة بعد — كن أول من يدعو أصدقاءه"
+      emptyText={t("لم ينضم أحد بدعوة بعد — كن أول من يدعو أصدقاءه", "Nobody has joined by invitation yet — be the first to invite friends")}
       notRankedText={notRankedFor(user)}
     />
   );
@@ -87,14 +91,14 @@ export const ReferralBoard = () => {
 // Hours with one decimal from an hour up, minutes below that.
 const studyTime = (minutes: number) =>
   minutes >= 60
-    ? { value: String(Math.round((minutes / 60) * 10) / 10), unit: "ساعة مذاكرة" }
-    : { value: String(minutes), unit: "دقيقة مذاكرة" };
+    ? { value: String(Math.round((minutes / 60) * 10) / 10), unit: tx("ساعة مذاكرة", "study hours") }
+    : { value: String(minutes), unit: tx("دقيقة مذاكرة", "study minutes") };
 
 // weekEnd is the next week's first midnight (exclusive), so the last day
 // shown is the one before it. The bounds are UTC midnights, so they're read
 // in UTC — local time would push the end into the next day east of Greenwich.
 const weekDay = (value: string, exclusiveEnd = false) =>
-  new Date(new Date(value).getTime() - (exclusiveEnd ? 1 : 0)).toLocaleDateString("ar-EG-u-nu-latn", {
+  new Date(new Date(value).getTime() - (exclusiveEnd ? 1 : 0)).toLocaleDateString(localeFor("ar-EG-u-nu-latn"), {
     day: "numeric",
     month: "long",
     timeZone: "UTC",
@@ -102,6 +106,7 @@ const weekDay = (value: string, exclusiveEnd = false) =>
 
 // مسابقة الإنجاز — minutes studied this week (GET /competition/achievement/{n}).
 export const AchievementBoard = () => {
+  const { t } = useI18n();
   const { data: user } = useCurrentUser();
   const { data, isLoading, isError, refetch } = useAchievementLeaders();
   const week = data?.[0];
@@ -109,12 +114,12 @@ export const AchievementBoard = () => {
   return (
     <Leaderboard
       icon="📚"
-      title="مسابقة الإنجاز"
-      description="الترتيب حسب وقت المذاكرة الفعلي هذا الأسبوع — يبدأ العدّ من جديد كل أسبوع. الجلسات المسجّلة يدويًا لا تُحتسب في المسابقة."
+      title={t("مسابقة الإنجاز", "Achievement competition")}
+      description={t("الترتيب حسب وقت المذاكرة الفعلي هذا الأسبوع — يبدأ العدّ من جديد كل أسبوع. الجلسات المسجّلة يدويًا لا تُحتسب في المسابقة.", "Ranked by real study time this week — the count restarts every week. Manually logged sessions don't count.")}
       extra={
         week && (
           <p className="mt-1.5 inline-flex rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-            الأسبوع: {weekDay(week.weekStart)} – {weekDay(week.weekEnd, true)}
+            {t("الأسبوع:", "Week:")} {weekDay(week.weekStart)} – {weekDay(week.weekEnd, true)}
           </p>
         )
       }
@@ -125,9 +130,9 @@ export const AchievementBoard = () => {
           value: time.value,
           valueUnit: time.unit,
           details: [
-            `${leader.sessionsCount} جلسة`,
-            `${formatDays(leader.daysStudied)} مذاكرة`,
-            `أطول جلسة: ${formatMinutes(leader.longestSessionMinutes)}`,
+            t(`${leader.sessionsCount} جلسة`, `${leader.sessionsCount} sessions`),
+            t(`${formatDays(leader.daysStudied)} مذاكرة`, `${formatDays(leader.daysStudied)} studied`),
+            t(`أطول جلسة: ${formatMinutes(leader.longestSessionMinutes)}`, `Longest session: ${formatMinutes(leader.longestSessionMinutes)}`),
           ],
         };
       })}
@@ -135,7 +140,7 @@ export const AchievementBoard = () => {
       isError={isError}
       onRetry={() => void refetch()}
       currentUserId={user?.id}
-      emptyText="لم يذاكر أحد هذا الأسبوع بعد — ابدأ جلسة لتتصدر"
+      emptyText={t("لم يذاكر أحد هذا الأسبوع بعد — ابدأ جلسة لتتصدر", "Nobody has studied this week yet — start a session to take the lead")}
       notRankedText={notRankedFor(user)}
     />
   );

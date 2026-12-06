@@ -1,3 +1,4 @@
+import { isEnglish } from "@/app/lib/i18n";
 // Session lengths offered up front. 25 is a pomodoro, 50 a double, 90 a full
 // ultradian block — the three lengths students actually reach for.
 export const FOCUS_DURATIONS = [25, 50, 90];
@@ -9,13 +10,16 @@ export const formatUsage = (minutes: number) => {
   if (minutes >= 60) {
     const hours = Math.floor(minutes / 60);
     const rest = minutes % 60;
-    return rest === 0 ? `${hours}س` : `${hours}س ${rest}د`;
+    if (isEnglish()) return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
+    return rest === 0 ? `${hours}س` : `${hours}س ${rest}د`; // i18n-ok
   }
 
-  if (minutes === 1) return "دقيقة واحدة";
-  if (minutes === 2) return "دقيقتان";
-  if (minutes <= 10) return `${minutes} دقائق`;
-  return `${minutes} دقيقة`;
+  if (isEnglish()) return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  // i18n-ok below: the Arabic branch
+  if (minutes === 1) return "دقيقة واحدة"; // i18n-ok
+  if (minutes === 2) return "دقيقتان"; // i18n-ok
+  if (minutes <= 10) return `${minutes} دقائق`; // i18n-ok
+  return `${minutes} دقيقة`; // i18n-ok
 };
 
 // mm:ss, or h:mm:ss once the session passes an hour.
@@ -32,8 +36,9 @@ export const formatCountdown = (totalSeconds: number) => {
 
 // Arabic agreement for "مرة" — 1 مرة, 2 مرتان, 3-10 مرات, 11+ مرة.
 export const formatTimes = (count: number) => {
-  if (count === 1) return "مرة واحدة";
-  if (count === 2) return "مرتان";
-  if (count <= 10) return `${count} مرات`;
-  return `${count} مرة`;
+  if (isEnglish()) return count === 1 ? "once" : count === 2 ? "twice" : `${count} times`;
+  if (count === 1) return "مرة واحدة"; // i18n-ok
+  if (count === 2) return "مرتان"; // i18n-ok
+  if (count <= 10) return `${count} مرات`; // i18n-ok
+  return `${count} مرة`; // i18n-ok
 };

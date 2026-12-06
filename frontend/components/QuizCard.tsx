@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 interface QuizCardProps {
   // Shared, form-independent part: the info shown on the flip side.
@@ -40,8 +42,8 @@ const FibPrompt = ({ text }: { text: string }) => {
 };
 
 const typeLabels: Record<string, string> = {
-  MultipleChoiceQuestion: "اختيار من متعدد",
-  FillInTheBlankQuestion: "أكمل الفراغ",
+  get MultipleChoiceQuestion() { return tx("اختيار من متعدد", "Multiple choice"); },
+  get FillInTheBlankQuestion() { return tx("أكمل الفراغ", "Fill in the blank"); },
 };
 
 export const QuizCard = ({
@@ -52,6 +54,7 @@ export const QuizCard = ({
   onSubmit,
   isReview = false,
 }: QuizCardProps) => {
+  const { t } = useI18n();
   const [isFlipped, setIsFlipped] = useState(false);
 
   const options = (form.answerOptions ?? []).map((o) => o.trim()).filter(Boolean);
@@ -82,7 +85,7 @@ export const QuizCard = ({
               </span>
               {isReview && (
                 <span className="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                  مراجعة
+                  {t("مراجعة", "Review")}
                 </span>
               )}
             </div>
@@ -91,7 +94,7 @@ export const QuizCard = ({
               <button
                 type="button"
                 onClick={() => setIsFlipped(true)}
-                title="عرض المعلومات المساعدة"
+                title={t("عرض المعلومات المساعدة", "Show the helper facts")}
                 className="flex items-center justify-center size-9 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-blue-600 transition dark:hover:bg-zinc-800 dark:hover:text-blue-400 shrink-0"
               >
                 <Eye className="size-5" />
@@ -115,7 +118,7 @@ export const QuizCard = ({
                   type="button"
                   onClick={() => onAnswerChange(option)}
                   className={cn(
-                    "text-right px-4 py-3 rounded-xl border transition",
+                    "text-start px-4 py-3 rounded-xl border transition",
                     answer === option
                       ? "border-blue-600 bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-500"
                       : "border-zinc-200 text-zinc-700 hover:border-blue-300 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-blue-500"
@@ -133,7 +136,7 @@ export const QuizCard = ({
                   if (e.key === "Enter" && answer.trim()) onSubmit?.();
                 }}
                 autoFocus
-                placeholder="اكتب إجابتك هنا"
+                placeholder={t("اكتب إجابتك هنا", "Type your answer here")}
                 className="w-full rounded-xl border border-zinc-200 bg-white p-3 text-sm text-zinc-900 outline-none transition focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500"
               />
             )}
@@ -147,13 +150,13 @@ export const QuizCard = ({
         >
           <div className="flex items-start justify-between gap-3 mb-4">
             <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              معلومات مساعدة
+              {t("معلومات مساعدة", "Helper facts")}
             </h3>
 
             <button
               type="button"
               onClick={() => setIsFlipped(false)}
-              title="العودة إلى المعلومة"
+              title={t("العودة إلى المعلومة", "Back to the fact")}
               className="flex items-center justify-center size-9 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-blue-600 transition dark:hover:bg-zinc-800 dark:hover:text-blue-400 shrink-0"
             >
               <EyeOff className="size-5" />
@@ -178,7 +181,7 @@ export const QuizCard = ({
 
             {!hasInfo && (
               <p className="text-sm text-zinc-400 dark:text-zinc-500">
-                لا توجد معلومات إضافية لهذا السؤال
+                {t("لا توجد معلومات إضافية لهذا السؤال", "No extra facts for this question")}
               </p>
             )}
           </div>

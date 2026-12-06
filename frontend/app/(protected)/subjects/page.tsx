@@ -15,6 +15,8 @@ import {
 } from "@/app/hooks/useGetSubjects";
 import { getApiErrorMessage } from "@/app/lib/api-error";
 import { MotqinPreferencesLink } from "@/components/Settings/Motqin/MotqinPreferencesLink";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const subjectHref = (subject: Subject) =>
   `/subjects/${subject.subjectID}-${subject.name.toLowerCase().replace(/\s+/g, "-")}`;
@@ -23,6 +25,7 @@ const iconButtonClass =
   "p-2 rounded-full bg-white/90 border border-zinc-200 dark:border-zinc-800 text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-zinc-800";
 
 const SubjectsPage = () => {
+  const { t } = useI18n();
   // Already ordered system subjects first, then the student's own.
   const { data: subjects, isPending, isError } = useGetSubjects();
   const createSubject = useCreateSubject();
@@ -39,7 +42,7 @@ const SubjectsPage = () => {
       {
         onSuccess: () => {
           setIsAdding(false);
-          toast.success("تمت إضافة المادة");
+          toastSuccess("تمت إضافة المادة", "Subject added");
         },
         onError: (error) => toast.error(getApiErrorMessage(error)),
       },
@@ -52,7 +55,7 @@ const SubjectsPage = () => {
       {
         onSuccess: () => {
           setEditing(null);
-          toast.success("تم تعديل اسم المادة");
+          toastSuccess("تم تعديل اسم المادة", "Subject renamed");
         },
         onError: (error) => toast.error(getApiErrorMessage(error)),
       },
@@ -64,13 +67,13 @@ const SubjectsPage = () => {
     const id = deleting.subjectID;
     setDeleting(null);
     deleteSubject.mutate(id, {
-      onSuccess: () => toast.success("تم حذف المادة"),
+      onSuccess: () => toastSuccess("تم حذف المادة", "Subject deleted"),
       onError: (error) => toast.error(getApiErrorMessage(error)),
     });
   };
 
   return (
-    <div dir="rtl" className="bg-zinc-100 dark:bg-zinc-800 min-h-screen flex flex-col gap-6 px-10">
+    <div className="bg-zinc-100 dark:bg-zinc-800 min-h-screen flex flex-col gap-6 px-10">
       {/* Spaced-repetition reviews — missed and coming */}
       <div className="mx-5 px-7 pt-10">
         <SpacedRepetitionOverview />
@@ -78,7 +81,7 @@ const SubjectsPage = () => {
 
       {/* Header */}
       <div className="p-10 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl text-blue-950 dark:text-blue-200 font-bold">المواد الدراسية</h1>
+        <h1 className="text-3xl text-blue-950 dark:text-blue-200 font-bold">{t("المواد الدراسية", "Subjects")}</h1>
         <div className="flex flex-wrap items-center gap-3">
           <MotqinPreferencesLink />
           <button
@@ -87,17 +90,17 @@ const SubjectsPage = () => {
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold transition hover:bg-blue-700 dark:hover:bg-blue-800"
           >
             <Plus className="size-4" />
-            إضافة مادة
+            {t("إضافة مادة", "Add a subject")}
           </button>
         </div>
       </div>
 
       {/* Subjects List */}
       <div className="flex flex-col gap-6 m-5 px-7">
-        {isPending && <p className="text-zinc-500">جاري تحميل المواد...</p>}
+        {isPending && <p className="text-zinc-500">{t("جاري تحميل المواد...", "Loading subjects...")}</p>}
 
         {isError && (
-          <p className="text-red-600 dark:text-red-400">تعذّر تحميل المواد. حاول مرة أخرى.</p>
+          <p className="text-red-600 dark:text-red-400">{t("تعذّر تحميل المواد. حاول مرة أخرى.", "Couldn't load the subjects. Try again.")}</p>
         )}
 
         {subjects?.map((subject) => (
@@ -110,7 +113,7 @@ const SubjectsPage = () => {
             badge={
               subject.isMine && (
                 <span className="px-2.5 py-0.5 rounded-full bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 text-xs font-semibold">
-                  مادتي
+                  {t("مادتي", "Mine")}
                 </span>
               )
             }
@@ -119,7 +122,7 @@ const SubjectsPage = () => {
                 <>
                   <button
                     type="button"
-                    aria-label={`تعديل ${subject.name}`}
+                    aria-label={t(`تعديل ${subject.name}`, `Edit ${subject.name}`)}
                     onClick={() => setEditing(subject)}
                     className={iconButtonClass}
                   >
@@ -127,7 +130,7 @@ const SubjectsPage = () => {
                   </button>
                   <button
                     type="button"
-                    aria-label={`حذف ${subject.name}`}
+                    aria-label={t(`حذف ${subject.name}`, `Delete ${subject.name}`)}
                     onClick={() => setDeleting(subject)}
                     className={`${iconButtonClass} hover:!text-red-600 dark:text-red-400`}
                   >
@@ -142,8 +145,8 @@ const SubjectsPage = () => {
 
       {isAdding && (
         <SubjectNameDialog
-          title="إضافة مادة"
-          submitLabel="إضافة"
+          title={t("إضافة مادة", "Add a subject")}
+          submitLabel={t("إضافة", "Add")}
           isPending={createSubject.isPending}
           onSubmit={handleCreate}
           onCancel={() => setIsAdding(false)}
@@ -152,8 +155,8 @@ const SubjectsPage = () => {
 
       {editing && (
         <SubjectNameDialog
-          title="تعديل اسم المادة"
-          submitLabel="حفظ"
+          title={t("تعديل اسم المادة", "Rename the subject")}
+          submitLabel={t("حفظ", "Save")}
           initialName={editing.name}
           isPending={updateSubject.isPending}
           onSubmit={handleUpdate}
@@ -163,10 +166,13 @@ const SubjectsPage = () => {
 
       {deleting && (
         <ConfirmDialog
-          title="حذف المادة؟"
-          message={`ستُزال "${deleting.name}" والدروس التي أضفتها تحتها من قائمتك، وتظل الخطط والجلسات المرتبطة بها تعمل كما هي.`}
-          confirmLabel="حذف"
-          cancelLabel="إلغاء"
+          title={t("حذف المادة؟", "Delete the subject?")}
+          message={t(
+            `ستُزال "${deleting.name}" والدروس التي أضفتها تحتها من قائمتك، وتظل الخطط والجلسات المرتبطة بها تعمل كما هي.`,
+            `"${deleting.name}" and the lessons you added under it leave your list; plans and sessions tied to it keep working as they are.`,
+          )}
+          confirmLabel={t("حذف", "Delete")}
+          cancelLabel={t("إلغاء", "Cancel")}
           onConfirm={handleDelete}
           onCancel={() => setDeleting(null)}
         />

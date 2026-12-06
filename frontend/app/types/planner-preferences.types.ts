@@ -1,3 +1,4 @@
+import { tx } from "@/app/lib/i18n";
 // Local-only for now (see app/hooks/usePlannerPreferences.ts) — there is no
 // GET endpoint yet that returns saved planner preferences, and fields like
 // maxDailyStudyHours/breakIntervalMinutes have no backend field at all.
@@ -22,13 +23,13 @@ export type WeekDay =
   | "saturday";
 
 export const WEEKDAYS: { key: WeekDay; label: string }[] = [
-  { key: "sunday", label: "الأحد" },
-  { key: "monday", label: "الاثنين" },
-  { key: "tuesday", label: "الثلاثاء" },
-  { key: "wednesday", label: "الأربعاء" },
-  { key: "thursday", label: "الخميس" },
-  { key: "friday", label: "الجمعة" },
-  { key: "saturday", label: "السبت" },
+  { key: "sunday", get label() { return tx("الأحد", "Sunday"); } },
+  { key: "monday", get label() { return tx("الاثنين", "Monday"); } },
+  { key: "tuesday", get label() { return tx("الثلاثاء", "Tuesday"); } },
+  { key: "wednesday", get label() { return tx("الأربعاء", "Wednesday"); } },
+  { key: "thursday", get label() { return tx("الخميس", "Thursday"); } },
+  { key: "friday", get label() { return tx("الجمعة", "Friday"); } },
+  { key: "saturday", get label() { return tx("السبت", "Saturday"); } },
 ];
 
 export interface BusyTimeEntry {

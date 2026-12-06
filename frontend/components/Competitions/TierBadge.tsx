@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from "@/app/lib/utils";
 import { TIER_META } from "@/app/constants/competition.constants";
 import { LeagueTier } from "@/app/types/competition.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface TierBadgeProps {
   tier: LeagueTier;
@@ -17,6 +20,7 @@ export const TierBadge = ({
   showLabel = true,
   className,
 }: TierBadgeProps) => {
+  const { t } = useI18n();
   const meta = TIER_META[tier];
 
   return (
@@ -29,7 +33,7 @@ export const TierBadge = ({
       )}
     >
       <span aria-hidden>{meta.icon}</span>
-      {showLabel && <span>الدوري {meta.label}</span>}
+      {showLabel && <span>{t(`الدوري ${meta.label}`, `${meta.label} league`)}</span>}
     </span>
   );
 };

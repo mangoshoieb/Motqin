@@ -32,19 +32,21 @@ import {
 import { useTrackingAccess } from "@/app/hooks/useTrackingAccess";
 import { FieldError, Modal, inputClass, primaryButton, secondaryButton } from "./ui";
 import { TeacherPicker } from "./TeacherPicker";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
-const FILE_TOO_BIG = "حجم الملف أكبر من 5 ميجابايت";
-const OLD_XLS = "الملف بصيغة xls القديمة، احفظه بصيغة xlsx ثم ارفعه";
-const NOT_XLSX = "الملف غير مدعوم، المسموح ملفات Excel بصيغة xlsx";
-const NO_FILE = "اختر ملف Excel";
+const FILE_TOO_BIG = () => tx("حجم الملف أكبر من 5 ميجابايت", "The file is bigger than 5 MB");
+const OLD_XLS = () => tx("الملف بصيغة xls القديمة، احفظه بصيغة xlsx ثم ارفعه", "The file is in the old xls format; save it as xlsx and upload it again");
+const NOT_XLSX = () => tx("الملف غير مدعوم، المسموح ملفات Excel بصيغة xlsx", "This file isn't supported; only Excel xlsx files are allowed");
+const NO_FILE = () => tx("اختر ملف Excel", "Choose an Excel file");
 
 // invalid_file covers several cases; its English message says which.
 const fileErrorText = (error: unknown) => {
   if (apiErrorCode(error) === "invalid_file") {
     const raw = apiErrorRawMessage(error);
-    if (/maximum size/i.test(raw)) return FILE_TOO_BIG;
-    if (/\.xls\b|old excel/i.test(raw)) return OLD_XLS;
-    if (/non-empty/i.test(raw)) return NO_FILE;
+    if (/maximum size/i.test(raw)) return FILE_TOO_BIG();
+    if (/\.xls\b|old excel/i.test(raw)) return OLD_XLS();
+    if (/non-empty/i.test(raw)) return NO_FILE();
   }
   return getApiErrorMessage(error);
 };
@@ -52,15 +54,16 @@ const fileErrorText = (error: unknown) => {
 // Row warnings come back in English. Say the common ones in Arabic; anything
 // else shows as sent.
 const importWarningText = (message: string) => {
+  if (isEnglish()) return message;
   const phone = message.match(/^"(.*)" isn't a valid (student|parent) mobile number/i);
   if (phone) {
-    const whose = phone[2].toLowerCase() === "student" ? "المتعلم" : "ولي الأمر";
-    return `«${phone[1]}» ليس رقم موبايل صحيحًا لـ${whose}، فتُرك فارغًا. أدخله من صف المتعلم.`;
+    const whose = phone[2].toLowerCase() === "student" ? "المتعلم" : "ولي الأمر"; // i18n-ok
+    return `«${phone[1]}» ليس رقم موبايل صحيحًا لـ${whose}، فتُرك فارغًا. أدخله من صف المتعلم.`; // i18n-ok
   }
   // "امتحان 1: 25 is outside 0 - 20."
   const range = message.match(/^(.+?): (.+) is outside (.+?) - (.+?)\.?$/i);
   if (range) {
-    return `${range[1]}: «${range[2]}» خارج المدى من ${range[3]} إلى ${range[4]}، فتُركت الخانة فارغة.`;
+    return `${range[1]}: «${range[2]}» خارج المدى من ${range[3]} إلى ${range[4]}، فتُركت الخانة فارغة.`; // i18n-ok
   }
   return message;
 };
@@ -74,7 +77,7 @@ const warningsByRow = (warnings: RowWarning[]) => {
 
 // The column name the import will use: an exam's header without "(من 20)".
 const columnLabel = (column: ImportPreviewColumn, type: ColumnType | undefined) =>
-  (type === "Exam" && column.name) || column.header || `عمود ${column.index + 1}`;
+  (type === "Exam" && column.name) || column.header || tx(`عمود ${column.index + 1}`, `Column ${column.index + 1}`);
 
 type Role = CoreField | "column";
 
@@ -85,6 +88,7 @@ interface ColumnError {
 }
 
 export function ImportTableDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -110,17 +114,17 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
   const choose = async (picked: File | undefined) => {
     setError(null);
     if (!picked || picked.size === 0) {
-      if (picked) setError(NO_FILE);
+      if (picked) setError(NO_FILE());
       return;
     }
     const lower = picked.name.toLowerCase();
     if (!lower.endsWith(".xlsx")) {
-      setError(lower.endsWith(".xls") ? OLD_XLS : NOT_XLSX);
+      setError(lower.endsWith(".xls") ? OLD_XLS() : NOT_XLSX());
       return;
     }
     // Checked here too, so a big file isn't uploaded only to be refused.
     if (picked.size > TRACKING_LIMITS.IMPORT_FILE_BYTES) {
-      setError(FILE_TOO_BIG);
+      setError(FILE_TOO_BIG());
       return;
     }
     try {
@@ -206,7 +210,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
         // too_many_choices, max_score_required, options_required…: on that column.
         setColumnError({
           index,
-          message: code === "too_many_choices" ? `${message}. جرّب «${COLUMN_TYPES.Text.label}».` : message,
+          message: code === "too_many_choices" ? t(`${message}. جرّب «${COLUMN_TYPES.Text.label}».`, `${message}. Try "${COLUMN_TYPES.Text.label}".`) : message,
         });
       } else {
         setError(fileErrorText(err));
@@ -221,7 +225,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
     const notes = warningsByRow(result.warnings ?? []);
     return (
       <Modal
-        title="تم استيراد الجدول"
+        title={t("تم استيراد الجدول", "Table imported")}
         onClose={onClose}
         footer={
           <button
@@ -229,18 +233,24 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
             onClick={() => router.push(`/tracking-tables/${result.groupId}`)}
             className={cn(primaryButton, "flex-1")}
           >
-            فتح الجدول
+            {t("فتح الجدول", "Open the table")}
           </button>
         }
       >
         <div className="flex flex-col items-center gap-2 text-center">
           <CheckCircle2 size={44} className="text-emerald-500 dark:text-emerald-400" />
           <p className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            تم استيراد {formatNumber(result.rows)} متعلم و{formatNumber(result.columns)} عمود
+            {t(
+              `تم استيراد ${formatNumber(result.rows)} متعلم و${formatNumber(result.columns)} عمود`,
+              `Imported ${formatNumber(result.rows)} learners and ${formatNumber(result.columns)} columns`,
+            )}
           </p>
           {!result.coreFields.name && (
             <p className="text-sm text-amber-700 dark:text-amber-400">
-              لم يُحدد عمود الاسم. افتح الجدول واختر عمود الاسم من قائمة &quot;الأعمدة الأساسية&quot;.
+              {t(
+                "لم يُحدد عمود الاسم. افتح الجدول واختر عمود الاسم من قائمة \"الأعمدة الأساسية\".",
+                "No name column was set. Open the table and pick the name column from the \"Core fields\" menu.",
+              )}
             </p>
           )}
         </div>
@@ -259,12 +269,12 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
         {notes.length > 0 && (
           <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
             <p className="mb-2 flex items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
-              <AlertTriangle size={16} /> ملاحظات على {formatNumber(notes.length)} صف
+              <AlertTriangle size={16} /> {t(`ملاحظات على ${formatNumber(notes.length)} صف`, `Notes on ${formatNumber(notes.length)} rows`)}
             </p>
             <ul className="max-h-48 space-y-1 overflow-y-auto text-sm text-amber-900 dark:text-amber-200">
               {notes.map(([row, messages]) => (
                 <li key={row}>
-                  <span className="font-semibold tabular-nums">صف {formatNumber(row)}:</span> {messages.join(" · ")}
+                  <span className="font-semibold tabular-nums">{t("صف", "Row")} {formatNumber(row)}:</span> {messages.join(" · ")}
                 </li>
               ))}
             </ul>
@@ -278,8 +288,11 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
   if (preview) {
     return (
       <Modal
-        title="مراجعة الاستيراد"
-        description={`${preview.sheetName} · ${formatNumber(preview.rowCount)} متعلم · ${formatNumber(preview.columns.length)} عمود. لم يُحفظ شيء بعد.`}
+        title={t("مراجعة الاستيراد", "Review the import")}
+        description={t(
+          `${preview.sheetName} · ${formatNumber(preview.rowCount)} متعلم · ${formatNumber(preview.columns.length)} عمود. لم يُحفظ شيء بعد.`,
+          `${preview.sheetName} · ${formatNumber(preview.rowCount)} learners · ${formatNumber(preview.columns.length)} columns. Nothing is saved yet.`,
+        )}
         onClose={onClose}
         className="max-w-3xl"
         footer={
@@ -293,7 +306,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
               }}
               className={cn(secondaryButton, "flex-1")}
             >
-              ملف آخر
+              {t("ملف آخر", "Another file")}
             </button>
             <button
               type="button"
@@ -301,7 +314,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
               disabled={!groupName.trim() || missingScore || importTable.isPending}
               className={cn(primaryButton, "flex-1")}
             >
-              {importTable.isPending ? "جارٍ الاستيراد..." : "استيراد"}
+              {importTable.isPending ? t("جارٍ الاستيراد...", "Importing...") : t("استيراد", "Import")}
             </button>
           </>
         }
@@ -311,7 +324,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
         </div>
 
         <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">اسم المجموعة</span>
+          <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("اسم المجموعة", "Group name")}</span>
           <input
             dir="auto"
             value={groupName}
@@ -323,10 +336,10 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
             aria-invalid={!!nameError}
             className={inputClass}
           />
-          <FieldError message={nameError ?? (!groupName.trim() ? "اسم المجموعة مطلوب" : null)} />
+          <FieldError message={nameError ?? (!groupName.trim() ? t("اسم المجموعة مطلوب", "Group name is required") : null)} />
         </label>
 
-        <p className="mt-5 mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">أعمدة الملف</p>
+        <p className="mt-5 mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("أعمدة الملف", "File columns")}</p>
         <div className="overflow-hidden rounded-2xl border border-zinc-200 dark:border-zinc-800">
           {preview.columns.map((column) => {
             const role = roles[column.index] ?? "column";
@@ -352,18 +365,18 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
                       {columnLabel(column, asColumn ? type : undefined)}
                       {examFromSheet && (
                         <span className="ms-1.5 text-xs font-normal text-zinc-500">
-                          من {formatNumber(column.maxScore!)}
+                          {t("من", "out of")} {formatNumber(column.maxScore!)}
                         </span>
                       )}
                     </p>
-                    <p className="truncate text-xs text-zinc-500">{samples.join(" · ") || "بدون أمثلة"}</p>
+                    <p className="truncate text-xs text-zinc-500">{samples.join(" · ") || t("بدون أمثلة", "No examples")}</p>
                   </div>
                   <select
                     value={role}
                     onChange={(e) => setRole(column.index, e.target.value as Role)}
                     className={cn(inputClass, "w-auto py-2")}
                   >
-                    <option value="column">عمود عادي</option>
+                    <option value="column">{t("عمود عادي", "Regular column")}</option>
                     {CORE_FIELDS.map((field) => (
                       <option key={field} value={field}>
                         {CORE_FIELD_LABELS[field]}
@@ -386,7 +399,7 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
                   )}
                   {asColumn && needsMaxScore(column) && (
                     <label className="flex items-center gap-2 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                      الدرجة النهائية
+                      {t("الدرجة النهائية", "Full mark")}
                       <input
                         dir="ltr"
                         inputMode="decimal"
@@ -404,12 +417,12 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
                 </div>
                 {asColumn && type === "Choice" && !rowError && (
                   <p className="mt-1.5 text-xs text-zinc-500">
-                    الاختيارات تؤخذ من القيم المختلفة في هذا العمود (حتى 30 اختيارًا).
+                    {t("الاختيارات تؤخذ من القيم المختلفة في هذا العمود (حتى 30 اختيارًا).", "Choices are taken from the different values in this column (up to 30 choices).")}
                   </p>
                 )}
                 {asColumn && needsMaxScore(column) && (maxScores[column.index] ?? "") !== "" && typedScore(column.index) === null && (
                   <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
-                    الدرجة النهائية من 1 إلى {formatNumber(TRACKING_LIMITS.MAX_SCORE)}
+                    {t("الدرجة النهائية من 1 إلى", "Full mark from 1 to")} {formatNumber(TRACKING_LIMITS.MAX_SCORE)}
                   </p>
                 )}
                 {rowError && <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">{rowError}</p>}
@@ -418,14 +431,16 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
           })}
         </div>
         <p className="mt-2 text-xs text-zinc-500">
-          أعمدة الاسم والأرقام تملأ الحقول الأساسية فقط، ولا تُضاف إلى الجدول كأعمدة. القيمة التي لا تناسب نوع عمودها
-          تُترك فارغة وتظهر في الملاحظات بعد الاستيراد.
+          {t(
+            "أعمدة الاسم والأرقام تملأ الحقول الأساسية فقط، ولا تُضاف إلى الجدول كأعمدة. القيمة التي لا تناسب نوع عمودها تُترك فارغة وتظهر في الملاحظات بعد الاستيراد.",
+            "The name and number columns only fill the core fields and aren't added to the table as columns. A value that doesn't fit its column type is left empty and shows in the notes after the import.",
+          )}
         </p>
         {missingScore && (
-          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">حدد الدرجة النهائية لكل عمود امتحان.</p>
+          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">{t("حدد الدرجة النهائية لكل عمود امتحان.", "Set the full mark for every exam column.")}</p>
         )}
         {nameMissing && (
-          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">اختر العمود الذي فيه اسم المتعلم.</p>
+          <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">{t("اختر العمود الذي فيه اسم المتعلم.", "Choose the column that has the learner's name.")}</p>
         )}
         {error && <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       </Modal>
@@ -435,8 +450,8 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
   // --- Step 1: pick the file ---
   return (
     <Modal
-      title="استيراد من Excel"
-      description="الاسم والأرقام تملأ الحقول الأساسية، وباقي الأعمدة تصبح أعمدة في الجدول."
+      title={t("استيراد من Excel", "Import from Excel")}
+      description={t("الاسم والأرقام تملأ الحقول الأساسية، وباقي الأعمدة تصبح أعمدة في الجدول.", "The name and numbers fill the core fields, and the other columns become table columns.")}
       onClose={onClose}
     >
       <button
@@ -464,9 +479,9 @@ export function ImportTableDialog({ onClose }: { onClose: () => void }) {
           {previewImport.isPending ? <UploadCloud size={28} className="animate-pulse" /> : <FileSpreadsheet size={28} />}
         </span>
         <span className="font-bold text-zinc-900 dark:text-zinc-100">
-          {previewImport.isPending ? "جارٍ قراءة الملف..." : "اسحب الملف هنا أو اضغط للاختيار"}
+          {previewImport.isPending ? t("جارٍ قراءة الملف...", "Reading the file...") : t("اسحب الملف هنا أو اضغط للاختيار", "Drag the file here or click to choose")}
         </span>
-        <span className="text-xs text-zinc-500">xlsx فقط · حتى 5 ميجابايت · حتى 1000 متعلم و50 عمود</span>
+        <span className="text-xs text-zinc-500">{t("xlsx فقط · حتى 5 ميجابايت · حتى 1000 متعلم و50 عمود", "xlsx only · up to 5 MB · up to 1000 learners and 50 columns")}</span>
       </button>
       <input
         ref={inputRef}

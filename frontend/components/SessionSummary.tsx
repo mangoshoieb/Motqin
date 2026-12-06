@@ -6,6 +6,7 @@ import { cn } from "@/app/lib/utils";
 import { daysPhrase, formatReviewDate, informationPhrase } from "@/app/lib/review-dates";
 import type { SessionOutcome } from "@/app/hooks/useLessonSession";
 import { SessionCelebration } from "@/components/SessionCelebration";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Accuracy from which a finished session earns the badge instead of the check.
 const EXCELLENT_ACCURACY = 90;
@@ -46,6 +47,7 @@ const Stat = ({
 // early via the "End session" escape hatch, §8) it closes the session with
 // the whole session's numbers.
 export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextRound }: SessionSummaryProps) => {
+  const { t } = useI18n();
   const { stats, blockStats } = summary;
   const totalAnswers = stats.correct + stats.wrong;
   const accuracy = totalAnswers > 0 ? Math.round((stats.correct / totalAnswers) * 100) : 0;
@@ -83,37 +85,37 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
         <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
           {counted
             ? excellent
-              ? "أداء ممتاز! أكملت الجلسة"
-              : "أحسنت! أكملت الجلسة"
+              ? t("أداء ممتاز! أكملت الجلسة", "Excellent! You finished the session")
+              : t("أحسنت! أكملت الجلسة", "Well done! You finished the session")
             : early
-              ? "أنهيت كل المعلومات"
+              ? t("أنهيت كل المعلومات", "You finished every fact")
               : summary.isLastBlock
-                ? "انتهت الجلسة"
-                : "انتهت المجموعة"}
+                ? t("انتهت الجلسة", "Session over")
+                : t("انتهت المجموعة", "Set over")}
         </h2>
         {summary.totalBlocks > 0 && (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            المجموعة {summary.blockNumber} من {summary.totalBlocks}
+            {t(`المجموعة ${summary.blockNumber} من ${summary.totalBlocks}`, `Set ${summary.blockNumber} of ${summary.totalBlocks}`)}
           </p>
         )}
       </div>
 
       {summary.isLastBlock ? (
-        <div className="grid grid-cols-2 gap-4 w-full text-right">
-          <Stat value={`${accuracy}%`} label="نسبة الدقة" accent="text-blue-600 dark:text-blue-400" {...statMotion(0)} />
-          <Stat value={stats.testCards} label="أسئلة تم اختبارها" {...statMotion(1)} />
-          <Stat value={stats.fillerCards} label="أسئلة مراجعة" {...statMotion(2)} />
-          <Stat value={stats.wrong} label="إجابات خاطئة" {...statMotion(3)} />
+        <div className="grid grid-cols-2 gap-4 w-full text-start">
+          <Stat value={`${accuracy}%`} label={t("نسبة الدقة", "Accuracy")} accent="text-blue-600 dark:text-blue-400" {...statMotion(0)} />
+          <Stat value={stats.testCards} label={t("أسئلة تم اختبارها", "Questions tested")} {...statMotion(1)} />
+          <Stat value={stats.fillerCards} label={t("أسئلة مراجعة", "Review questions")} {...statMotion(2)} />
+          <Stat value={stats.wrong} label={t("إجابات خاطئة", "Wrong answers")} {...statMotion(3)} />
         </div>
       ) : (
-        <div className="grid grid-cols-3 gap-4 w-full text-right">
+        <div className="grid grid-cols-3 gap-4 w-full text-start">
           <Stat
             value={`${summary.blockDoneCount}/${summary.blockQuestionCount}`}
-            label="معلومات منجزة"
+            label={t("معلومات منجزة", "Facts done")}
             accent="text-blue-600 dark:text-blue-400"
           />
-          <Stat value={blockStats.correct} label="إجابات صحيحة" accent="text-emerald-600 dark:text-emerald-400" />
-          <Stat value={blockStats.wrong} label="إجابات خاطئة" accent="text-red-600 dark:text-red-400" />
+          <Stat value={blockStats.correct} label={t("إجابات صحيحة", "Correct answers")} accent="text-emerald-600 dark:text-emerald-400" />
+          <Stat value={blockStats.wrong} label={t("إجابات خاطئة", "Wrong answers")} accent="text-red-600 dark:text-red-400" />
         </div>
       )}
 
@@ -127,13 +129,13 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-800 transition"
           >
             <PlayCircle className="size-4" />
-            متابعة المعلومات المتبقية
+            {t("متابعة المعلومات المتبقية", "Continue the remaining facts")}
           </button>
           <Link
             href={backHref}
             className="px-6 py-2.5 rounded-full border border-zinc-200 text-zinc-700 font-medium hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800 transition"
           >
-            العودة إلى الدرس
+            {t("العودة إلى الدرس", "Back to the lesson")}
           </Link>
         </div>
       ) : summary.isLastBlock ? (
@@ -141,7 +143,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
           href={backHref}
           className="px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-500 transition"
         >
-          العودة إلى الدرس
+          {t("العودة إلى الدرس", "Back to the lesson")}
         </Link>
       ) : (
         <button
@@ -149,7 +151,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
           onClick={onContinue}
           className="px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-500 transition"
         >
-          متابعة إلى المجموعة التالية
+          {t("متابعة إلى المجموعة التالية", "Continue to the next set")}
         </button>
       )}
     </div>
@@ -172,7 +174,7 @@ function Note({
   children: React.ReactNode;
 }) {
   return (
-    <div className={cn("flex w-full items-start gap-2.5 rounded-2xl border px-4 py-3 text-right text-sm leading-relaxed", NOTE_TONE[tone])}>
+    <div className={cn("flex w-full items-start gap-2.5 rounded-2xl border px-4 py-3 text-start text-sm leading-relaxed", NOTE_TONE[tone])}>
       <span className="mt-0.5 shrink-0">{icon}</span>
       <div className="flex flex-col gap-1">{children}</div>
     </div>
@@ -186,11 +188,12 @@ function Note({
 //   - counted: the next review's date (or that all reviews are done), and
 //     whether it came in late.
 function Outcome({ outcome }: { outcome: SessionOutcome }) {
+  const { t } = useI18n();
   if (outcome.status === "pending") {
     return (
       <p className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
         <Loader2 className="size-4 animate-spin" />
-        جاري حفظ نتيجتك...
+        {t("جاري حفظ نتيجتك...", "Saving your result...")}
       </p>
     );
   }
@@ -198,7 +201,7 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
   if (outcome.status === "failed") {
     return (
       <Note tone="warning" icon={<AlertTriangle className="size-4" />}>
-        <p>تعذّر حفظ نتيجة هذه الجلسة، لذلك قد لا يظهر تقدمك في المراجعة.</p>
+        <p>{t("تعذّر حفظ نتيجة هذه الجلسة، لذلك قد لا يظهر تقدمك في المراجعة.", "Couldn't save this session's result, so your progress may not show in the review.")}</p>
       </Note>
     );
   }
@@ -208,8 +211,8 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
   if (!result.lessonCompleted) {
     return result.remainingQuestions > 0 ? (
       <Note tone="info" icon={<PlayCircle className="size-4" />}>
-        <p className="font-semibold">باقي {informationPhrase(result.remainingQuestions)} في هذه المراجعة</p>
-        <p>أكملها لتُحسب المراجعة ويتحدد موعد المراجعة التالية.</p>
+        <p className="font-semibold">{t(`باقي ${informationPhrase(result.remainingQuestions)} في هذه المراجعة`, `${informationPhrase(result.remainingQuestions)} left in this review`)}</p>
+        <p>{t("أكملها لتُحسب المراجعة ويتحدد موعد المراجعة التالية.", "Finish them so the review counts and the next review date is set.")}</p>
       </Note>
     ) : null;
   }
@@ -219,14 +222,14 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
       <Note tone="warning" icon={<CalendarClock className="size-4" />}>
         <p className="font-semibold">
           {result.daysEarly > 0
-            ? `أنهيتها قبل موعدها بـ${daysPhrase(result.daysEarly)}، لذلك لن تُحسب بعد`
-            : "أنهيتها قبل موعدها، لذلك لن تُحسب بعد"}
+            ? t(`أنهيتها قبل موعدها بـ${daysPhrase(result.daysEarly)}، لذلك لن تُحسب بعد`, `You finished it ${daysPhrase(result.daysEarly)} early, so it doesn't count yet`)
+            : t("أنهيتها قبل موعدها، لذلك لن تُحسب بعد", "You finished it early, so it doesn't count yet")}
         </p>
         <p>
           {result.nextReviewDate
-            ? `موعد هذه المراجعة ${formatReviewDate(result.nextReviewDate)}. `
+            ? t(`موعد هذه المراجعة ${formatReviewDate(result.nextReviewDate)}. `, `This review is due ${formatReviewDate(result.nextReviewDate)}. `)
             : ""}
-          المعلومات وأسئلتها متاحة لك من جديد للتدرّب حتى ذلك اليوم.
+          {t("المعلومات وأسئلتها متاحة لك من جديد للتدرّب حتى ذلك اليوم.", "The facts and their questions are open again for practice until that day.")}
         </p>
       </Note>
     );
@@ -236,13 +239,13 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
     <Note tone="success" icon={<CheckCircle2 className="size-4" />}>
       <p className="font-semibold">
         {result.nextReviewDate
-          ? `حُسبت هذه المراجعة. المراجعة التالية ${formatReviewDate(result.nextReviewDate)}`
-          : "أنهيت كل مراجعات هذا الدرس"}
+          ? t(`حُسبت هذه المراجعة. المراجعة التالية ${formatReviewDate(result.nextReviewDate)}`, `This review counted. Next review ${formatReviewDate(result.nextReviewDate)}`)
+          : t("أنهيت كل مراجعات هذا الدرس", "You finished every review of this lesson")}
       </p>
-      {result.daysLate > 0 && <p>جاءت متأخرة {daysPhrase(result.daysLate)}، لكنها حُسبت.</p>}
+      {result.daysLate > 0 && <p>{t(`جاءت متأخرة ${daysPhrase(result.daysLate)}، لكنها حُسبت.`, `It came ${daysPhrase(result.daysLate)} late, but it counted.`)}</p>}
       {result.intervalsSource === "systemPlanLimit" && (
         <p className="text-xs opacity-80">
-          باقتك لا تشمل الفترات المخصصة، فحُدد موعد المراجعة التالية بالفترات الافتراضية.
+          {t("باقتك لا تشمل الفترات المخصصة، فحُدد موعد المراجعة التالية بالفترات الافتراضية.", "Your plan doesn't include custom intervals, so the next review was set with the default ones.")}
         </p>
       )}
     </Note>

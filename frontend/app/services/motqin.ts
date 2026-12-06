@@ -488,12 +488,20 @@ export const studyPlansService = {
   },
 };
 
+// POST /api/ai/plan-with-ai — the AI's summary (Markdown: a short
+// paragraph, then up to 3 "- " bullets; it never names days), the week it
+// planned, and the tasks it created there.
+export interface AiPlanResult {
+  brief?: string | null;
+  weekStart?: string | null;
+  weekEnd?: string | null;
+  planList?: { items: StudyPlanItem[]; total: number } | null;
+}
+
 export const aiService = {
-  // Swagger documents no response body; callers refetch the study plans
-  // instead of relying on what comes back.
-  async planWithAi(items: ToBePlannedPlanPayload[]): Promise<unknown> {
-    const { data } = await axiosInstance.post(API_ROUTES.AI.PLAN_WITH_AI, items);
-    return unwrap(data);
+  async planWithAi(items: ToBePlannedPlanPayload[]): Promise<AiPlanResult | null> {
+    const { data } = await axiosInstance.post<AiPlanResult | ApiEnvelope<AiPlanResult>>(API_ROUTES.AI.PLAN_WITH_AI, items);
+    return unwrap(data) ?? null;
   },
 };
 

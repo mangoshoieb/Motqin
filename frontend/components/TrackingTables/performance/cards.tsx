@@ -12,6 +12,8 @@ import {
 } from "@/app/types/tracking-table.types";
 import { DistributionChart, StandingBar } from "./charts";
 import { num, pct, signed, spreadWord } from "./format";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
 export type StandingPick = { standing: Standing; examId?: string };
 
@@ -19,14 +21,15 @@ const card = "flex flex-col gap-4 rounded-3xl border border-zinc-200 bg-white p-
 
 // Arabic agreement: امتحانين, 3–10 امتحانات, 11+ امتحانًا.
 const examsLabel = (count: number) =>
+  isEnglish() ? `${formatNumber(count)} exams` :
   count === 2
-    ? "امتحانين"
+    ? "امتحانين" // i18n-ok
     : count <= 10
-      ? `${formatNumber(count)} امتحانات`
-      : `${formatNumber(count)} امتحانًا`;
+      ? `${formatNumber(count)} امتحانات` // i18n-ok
+      : `${formatNumber(count)} امتحانًا`; // i18n-ok
 
 const Spread = ({ stdDev }: { stdDev: number | null }) => (
-  <span title={stdDev == null ? undefined : `الانحراف المعياري ${formatNumber(stdDev)}`} className="cursor-help underline decoration-dotted underline-offset-4">
+  <span title={stdDev == null ? undefined : tx(`الانحراف المعياري ${formatNumber(stdDev)}`, `Standard deviation ${formatNumber(stdDev)}`)} className="cursor-help underline decoration-dotted underline-offset-4">
     {spreadWord(stdDev)}
   </span>
 );
@@ -44,26 +47,27 @@ export function OverallCard({
   pick: StandingPick | null;
   onPick: (pick: StandingPick) => void;
 }) {
+  const { t } = useI18n();
   return (
     <section className={card}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold text-zinc-500">متوسط الفصل في {examsLabel(examNames.length)}</p>
+          <p className="text-sm font-semibold text-zinc-500">{t(`متوسط الفصل في ${examsLabel(examNames.length)}`, `Class average over ${examsLabel(examNames.length)}`)}</p>
           <p className="mt-1 text-5xl font-bold tabular-nums text-zinc-900 dark:text-zinc-100">{pct(overall.mean)}</p>
           <p className="mt-1 text-sm text-zinc-500">
-            الوسيط {pct(overall.median)} · أقل {pct(overall.min)} · أعلى {pct(overall.max)}
+            {t("الوسيط", "Median")} {pct(overall.median)} · {t("أقل", "Low")} {pct(overall.min)} · {t("أعلى", "High")} {pct(overall.max)}
           </p>
         </div>
         <div className="flex flex-col gap-1 text-sm text-zinc-600 dark:text-zinc-300">
           <p>
-            مستوى الفصل: <span className="font-bold text-zinc-900 dark:text-zinc-100"><Spread stdDev={overall.stdDev} /></span>
+            {t("مستوى الفصل:", "Class level:")} <span className="font-bold text-zinc-900 dark:text-zinc-100"><Spread stdDev={overall.stdDev} /></span>
           </p>
           {overall.averageFrom != null && overall.averageTo != null && (
             <p>
-              المتوسط من {pct(overall.averageFrom)} إلى {pct(overall.averageTo)}
+              {t("المتوسط من", "Average from")} {pct(overall.averageFrom)} {t("إلى", "to")} {pct(overall.averageTo)}
             </p>
           )}
-          <p>{formatNumber(overall.counted)} متعلم</p>
+          <p>{formatNumber(overall.counted)} {t("متعلم", "learners")}</p>
         </div>
       </div>
       <StandingBar
@@ -91,15 +95,16 @@ export function ExamCard({
   pick: StandingPick | null;
   onPick: (pick: StandingPick) => void;
 }) {
+  const { t } = useI18n();
   return (
     <section className={card}>
       <div>
         <h3 className="font-bold text-zinc-900 dark:text-zinc-100">
-          {exam.name} <span className="font-normal text-zinc-500">(من {formatNumber(exam.maxScore)})</span>
+          {exam.name} <span className="font-normal text-zinc-500">({t("من", "out of")} {formatNumber(exam.maxScore)})</span>
         </h3>
         <p className="mt-0.5 text-xs text-zinc-500">
-          حضر {formatNumber(exam.counted)} · غاب {formatNumber(exam.absent)}
-          {exam.missing > 0 && ` · لم تُسجَّل ${formatNumber(exam.missing)}`}
+          {t("حضر", "Present")} {formatNumber(exam.counted)} · {t("غاب", "Absent")} {formatNumber(exam.absent)}
+          {exam.missing > 0 && t(` · لم تُسجَّل ${formatNumber(exam.missing)}`, ` · ${formatNumber(exam.missing)} not entered`)}
         </p>
       </div>
 
@@ -109,27 +114,27 @@ export function ExamCard({
           <span className="text-lg font-semibold text-zinc-500">({pct(exam.mean)})</span>
         </p>
         <p className="mt-1 text-xs text-zinc-500">
-          الوسيط {pct(exam.median)} · أقل {pct(exam.min)} · أعلى {pct(exam.max)}
+          {t("الوسيط", "Median")} {pct(exam.median)} · {t("أقل", "Low")} {pct(exam.min)} · {t("أعلى", "High")} {pct(exam.max)}
         </p>
       </div>
 
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600 dark:text-zinc-300">
         <span>
-          المستوى: <span className="font-bold text-zinc-900 dark:text-zinc-100"><Spread stdDev={exam.stdDev} /></span>
+          {t("المستوى:", "Level:")} <span className="font-bold text-zinc-900 dark:text-zinc-100"><Spread stdDev={exam.stdDev} /></span>
         </span>
         {exam.passRate != null && (
           <span>
-            نسبة النجاح <span className="font-bold text-zinc-900 dark:text-zinc-100">{pct(exam.passRate)}</span>
+            {t("نسبة النجاح", "Pass rate")} <span className="font-bold text-zinc-900 dark:text-zinc-100">{pct(exam.passRate)}</span>
           </span>
         )}
         {exam.fullMarks > 0 && (
           <span>
-            <span className="font-bold text-zinc-900 dark:text-zinc-100">{formatNumber(exam.fullMarks)}</span> درجة نهائية
+            <span className="font-bold text-zinc-900 dark:text-zinc-100">{formatNumber(exam.fullMarks)}</span> {t("درجة نهائية", "full marks")}
           </span>
         )}
         {exam.averageFrom != null && exam.averageTo != null && (
           <span>
-            المتوسط من {pct(exam.averageFrom)} إلى {pct(exam.averageTo)}
+            {t("المتوسط من", "Average from")} {pct(exam.averageFrom)} {t("إلى", "to")} {pct(exam.averageTo)}
           </span>
         )}
       </div>
@@ -179,13 +184,14 @@ export function Highlights({
   multiExam: boolean;
   onFollowUp: (student: PerformanceHighlight) => void;
 }) {
+  const { t } = useI18n();
   const { top, needsFollowUp, mostImproved, mostDeclined, hardestExam, easiestExam, mostConsistent, leastConsistent } =
     highlights;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {top.length > 0 && (
-        <HighlightCard icon={Trophy} title="الأعلى معدلًا" tone="good">
+        <HighlightCard icon={Trophy} title={t("الأعلى معدلًا", "Top average")} tone="good">
           <ol className="flex flex-col gap-1">
             {top.map((student, i) => (
               <li key={student.rowId ?? i} className="flex items-center justify-between gap-2 text-sm">
@@ -201,7 +207,7 @@ export function Highlights({
       )}
 
       {needsFollowUp.length > 0 && (
-        <HighlightCard icon={AlertTriangle} title={`يحتاجون متابعة (${formatNumber(needsFollowUp.length)})`} tone="bad">
+        <HighlightCard icon={AlertTriangle} title={t(`يحتاجون متابعة (${formatNumber(needsFollowUp.length)})`, `Need follow-up (${formatNumber(needsFollowUp.length)})`)} tone="bad">
           <ul className="flex max-h-36 flex-col gap-1 overflow-y-auto">
             {needsFollowUp.map((student, i) => (
               <li key={student.rowId ?? i} className="flex items-center justify-between gap-2 text-sm">
@@ -213,7 +219,7 @@ export function Highlights({
                     onClick={() => onFollowUp(student)}
                     className="rounded-full border border-orange-300 px-2 py-0.5 text-[11px] font-bold text-orange-700 transition hover:bg-orange-50 dark:border-orange-800 dark:text-orange-300 dark:hover:bg-orange-500/10"
                   >
-                    متابعة
+                    {t("متابعة", "Follow up")}
                   </button>
                 </span>
               </li>
@@ -223,11 +229,11 @@ export function Highlights({
       )}
 
       {multiExam && (mostImproved || mostDeclined) && (
-        <HighlightCard icon={TrendingUp} title="التغيّر منذ أول امتحان">
+        <HighlightCard icon={TrendingUp} title={t("التغيّر منذ أول امتحان", "Change since the first exam")}>
           {mostImproved && (
             <p className="flex items-center justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-1.5 text-zinc-500">
-                <TrendingUp size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" /> أكثر تحسنًا:
+                <TrendingUp size={14} className="shrink-0 text-emerald-600 dark:text-emerald-400" /> {t("أكثر تحسنًا:", "Most improved:")}
                 <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">{mostImproved.name}</span>
               </span>
               <span className="shrink-0 font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{signed(mostImproved.value)}</span>
@@ -236,7 +242,7 @@ export function Highlights({
           {mostDeclined && (
             <p className="flex items-center justify-between gap-2 text-sm">
               <span className="flex min-w-0 items-center gap-1.5 text-zinc-500">
-                <TrendingDown size={14} className="shrink-0 text-orange-600 dark:text-orange-400" /> أكثر تراجعًا:
+                <TrendingDown size={14} className="shrink-0 text-orange-600 dark:text-orange-400" /> {t("أكثر تراجعًا:", "Most declined:")}
                 <span className="truncate font-semibold text-zinc-900 dark:text-zinc-100">{mostDeclined.name}</span>
               </span>
               <span className="shrink-0 font-bold tabular-nums text-orange-700 dark:text-orange-400">{signed(mostDeclined.value)}</span>
@@ -246,38 +252,38 @@ export function Highlights({
       )}
 
       {multiExam && (hardestExam || easiestExam) && (
-        <HighlightCard icon={BookOpen} title="الامتحانات">
+        <HighlightCard icon={BookOpen} title={t("الامتحانات", "Exams")}>
           {hardestExam && (
             <p className="text-sm text-zinc-500">
-              أصعب امتحان: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{hardestExam.name}</span> ({pct(hardestExam.value)})
+              {t("أصعب امتحان:", "Hardest exam:")} <span className="font-semibold text-zinc-900 dark:text-zinc-100">{hardestExam.name}</span> ({pct(hardestExam.value)})
             </p>
           )}
           {easiestExam && (
             <p className="text-sm text-zinc-500">
-              أسهل امتحان: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{easiestExam.name}</span> ({pct(easiestExam.value)})
+              {t("أسهل امتحان:", "Easiest exam:")} <span className="font-semibold text-zinc-900 dark:text-zinc-100">{easiestExam.name}</span> ({pct(easiestExam.value)})
             </p>
           )}
         </HighlightCard>
       )}
 
       {multiExam && (mostConsistent || leastConsistent) && (
-        <HighlightCard icon={Repeat} title="الثبات">
+        <HighlightCard icon={Repeat} title={t("الثبات", "Consistency")}>
           {mostConsistent && (
             <p className="text-sm text-zinc-500">
-              الأكثر ثباتًا: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{mostConsistent.name}</span>
+              {t("الأكثر ثباتًا:", "Most consistent:")} <span className="font-semibold text-zinc-900 dark:text-zinc-100">{mostConsistent.name}</span>
             </p>
           )}
           {leastConsistent && (
             <p className="text-sm text-zinc-500">
-              الأقل ثباتًا: <span className="font-semibold text-zinc-900 dark:text-zinc-100">{leastConsistent.name}</span>
+              {t("الأقل ثباتًا:", "Least consistent:")} <span className="font-semibold text-zinc-900 dark:text-zinc-100">{leastConsistent.name}</span>
             </p>
           )}
         </HighlightCard>
       )}
 
       {!multiExam && top.length === 0 && needsFollowUp.length === 0 && (
-        <HighlightCard icon={Award} title="ملاحظات">
-          <p className="text-sm text-zinc-500">لا توجد ملاحظات بعد.</p>
+        <HighlightCard icon={Award} title={t("ملاحظات", "Notes")}>
+          <p className="text-sm text-zinc-500">{t("لا توجد ملاحظات بعد.", "No notes yet.")}</p>
         </HighlightCard>
       )}
     </div>

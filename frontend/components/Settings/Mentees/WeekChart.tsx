@@ -3,12 +3,14 @@
 import { formatUsage } from "@/app/constants/focus.constants";
 import { formatDays, formatPlans, formatSessions } from "@/app/lib/mentorship";
 import { DayPerformance, WeekPerformance } from "@/app/types/mentorship.types";
+import { dateFormat } from "@/app/lib/i18n";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Days are UTC calendar days ("2026-10-27"), so they're read and named in UTC
 // — otherwise a late-evening date would slip a day.
 const dayOf = (date: string) => new Date(`${date}T00:00:00Z`);
-const weekdayFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "short", timeZone: "UTC" });
-const fullDayFormat = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+const weekdayFormat = dateFormat("ar-EG-u-nu-latn", { weekday: "short", timeZone: "UTC" });
+const fullDayFormat = dateFormat("ar-EG-u-nu-latn", {
   weekday: "long",
   day: "numeric",
   month: "long",
@@ -21,6 +23,7 @@ const PLOT_HEIGHT = 140;
 // no legend. Values live in the per-column tooltip and the table view; only
 // the best day is labelled on the chart itself.
 export const WeekChart = ({ week }: { week: WeekPerformance }) => {
+  const { t } = useI18n();
   const max = Math.max(1, ...week.days.map((day) => day.productiveMinutes));
   const best = week.days.reduce<DayPerformance | null>(
     (top, day) => (day.productiveMinutes > (top?.productiveMinutes ?? 0) ? day : top),
@@ -28,10 +31,10 @@ export const WeekChart = ({ week }: { week: WeekPerformance }) => {
   )?.date;
 
   const totals = [
-    { label: "دقائق المذاكرة", value: formatUsage(week.totalProductiveMinutes) },
-    { label: "خطط منجزة", value: String(week.totalCompletedPlansCount) },
-    { label: "جلسات مكتملة", value: String(week.totalCompletedSessionsCount) },
-    { label: "أيام نشاط", value: `${week.activeDaysCount} / ${week.days.length}` },
+    { label: t("دقائق المذاكرة", "Study minutes"), value: formatUsage(week.totalProductiveMinutes) },
+    { label: t("خطط منجزة", "Plans done"), value: String(week.totalCompletedPlansCount) },
+    { label: t("جلسات مكتملة", "Sessions completed"), value: String(week.totalCompletedSessionsCount) },
+    { label: t("أيام نشاط", "Active days"), value: `${week.activeDaysCount} / ${week.days.length}` },
   ];
 
   return (
@@ -47,7 +50,7 @@ export const WeekChart = ({ week }: { week: WeekPerformance }) => {
 
       <figure className="flex flex-col gap-2">
         <figcaption className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-          دقائق المذاكرة يومًا بيوم
+          {t("دقائق المذاكرة يومًا بيوم", "Study minutes day by day")}
         </figcaption>
 
         <div
@@ -78,7 +81,7 @@ export const WeekChart = ({ week }: { week: WeekPerformance }) => {
 
                 <div className="pointer-events-none absolute bottom-full z-10 mb-1 hidden w-max max-w-[12rem] rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs shadow-lg group-hover:block group-focus-visible:block dark:border-zinc-700 dark:bg-zinc-900">
                   <p className="font-bold text-zinc-900 dark:text-zinc-100">{fullDayFormat.format(dayOf(day.date))}</p>
-                  <p className="mt-1 text-zinc-600 dark:text-zinc-300">{formatUsage(day.productiveMinutes)} مذاكرة</p>
+                  <p className="mt-1 text-zinc-600 dark:text-zinc-300">{formatUsage(day.productiveMinutes)} {t("مذاكرة", "studying")}</p>
                   <p className="text-zinc-500 dark:text-zinc-400">
                     {formatPlans(day.completedPlansCount)} · {formatSessions(day.completedSessionsCount)}
                   </p>
@@ -98,13 +101,13 @@ export const WeekChart = ({ week }: { week: WeekPerformance }) => {
 
         {/* The same numbers for screen readers. */}
         <table className="sr-only">
-          <caption>دقائق المذاكرة والخطط والجلسات في آخر {formatDays(week.days.length)}</caption>
+          <caption>{t(`دقائق المذاكرة والخطط والجلسات في آخر ${formatDays(week.days.length)}`, `Study minutes, plans and sessions over the last ${formatDays(week.days.length)}`)}</caption>
           <thead>
             <tr>
-              <th>اليوم</th>
-              <th>دقائق المذاكرة</th>
-              <th>الخطط</th>
-              <th>الجلسات</th>
+              <th>{t("اليوم", "Day")}</th>
+              <th>{t("دقائق المذاكرة", "Study minutes")}</th>
+              <th>{t("الخطط", "Plans")}</th>
+              <th>{t("الجلسات", "Sessions")}</th>
             </tr>
           </thead>
           <tbody>

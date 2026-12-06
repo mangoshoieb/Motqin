@@ -1,3 +1,4 @@
+import { tx } from "@/app/lib/i18n";
 // Which kind of account a new user is making: set by the sign-up page they
 // start on (/sign-up, /sign-up/teacher, /sign-up/parent).
 // Kept in sessionStorage like the invite code so it survives /verify-phone
@@ -10,9 +11,9 @@ export type AccountType = "Student" | "Teacher" | "Mentor";
 const STORAGE_KEY = "accountType";
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  Student: "متعلم",
-  Teacher: "معلم",
-  Mentor: "ولي أمر أو مشرف",
+  get Student() { return tx("متعلم", "Learner"); },
+  get Teacher() { return tx("معلم", "Teacher"); },
+  get Mentor() { return tx("ولي أمر أو مشرف", "Parent or mentor"); },
 };
 
 const storage = () => {

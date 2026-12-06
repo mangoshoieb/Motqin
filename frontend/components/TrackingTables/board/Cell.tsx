@@ -26,6 +26,7 @@ import {
 } from "@/app/lib/tracking-table";
 import { CellValue, TrackingRow } from "@/app/types/tracking-table.types";
 import { Popover } from "../ui";
+import { useI18n } from "@/app/hooks/useI18n";
 
 type EditableType = "Text" | "Phone" | "Number" | "Exam" | "Date";
 
@@ -113,6 +114,7 @@ function CellDisplay({
   value: CellValue;
   maxScore: number | null;
 }) {
+  const { t } = useI18n();
   if (isEmptyValue(value)) return <span className="text-zinc-300 dark:text-zinc-700">—</span>;
 
   switch (type) {
@@ -130,7 +132,7 @@ function CellDisplay({
       if (isAbsent(value)) {
         return (
           <span className="rounded-md bg-zinc-200 px-2 py-0.5 text-xs font-semibold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">
-            غائب
+            {t("غائب", "Absent")}
           </span>
         );
       }
@@ -170,6 +172,7 @@ function InlineEditor({
   onCommit: (value: CellValue) => void;
   onCancel: () => void;
 }) {
+  const { t } = useI18n();
   const [draft, setDraft] = useState(() =>
     type === "Date" ? toDateInput(initial) : isAbsent(initial) || isEmptyValue(initial) ? "" : String(initial),
   );
@@ -198,12 +201,12 @@ function InlineEditor({
 
   const parse = (): { value: CellValue } | { error: string } => {
     const text = draft.trim();
-    if (text === "") return required ? { error: "اسم المتعلم مطلوب" } : { value: null };
+    if (text === "") return required ? { error: t("اسم المتعلم مطلوب", "The learner's name is required") } : { value: null };
     if (type === "Number" || type === "Exam") {
       const n = Number(normalizeDigits(text));
-      if (!Number.isFinite(n)) return { error: "اكتب رقمًا" };
+      if (!Number.isFinite(n)) return { error: t("اكتب رقمًا", "Enter a number") };
       if (type === "Exam" && maxScore && (n < 0 || n > maxScore)) {
-        return { error: `الدرجة من 0 إلى ${formatNumber(maxScore)}` };
+        return { error: t(`الدرجة من 0 إلى ${formatNumber(maxScore)}`, `The score is from 0 to ${formatNumber(maxScore)}`) };
       }
       return { value: n };
     }
@@ -265,7 +268,7 @@ function InlineEditor({
             onClick={() => finish(ABSENT)}
             className="shrink-0 rounded-md bg-zinc-200 px-2 py-1 text-xs font-semibold text-zinc-700 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-200"
           >
-            غائب
+            {t("غائب", "Absent")}
           </button>
         </>
       )}
@@ -274,7 +277,6 @@ function InlineEditor({
         createPortal(
           <span
             role="alert"
-            dir="rtl"
             // Under the input, lined up with its start edge (the right in RTL).
             style={{ top: errorAt.top, right: errorAt.right }}
             className="fixed z-[60] whitespace-nowrap rounded-md bg-rose-600 px-2 py-1 text-xs font-semibold text-white shadow-md dark:bg-rose-700"
@@ -289,12 +291,13 @@ function InlineEditor({
 
 // Click cycles: empty → yes → no → empty.
 function YesNoCell({ value, onChange }: { value: CellValue; onChange: (value: CellValue) => void }) {
+  const { t } = useI18n();
   const next = value === true ? false : value === false ? null : true;
   return (
     <button
       type="button"
       onClick={() => onChange(next)}
-      title="اضغط للتغيير"
+      title={t("اضغط للتغيير", "Click to change")}
       className={cn(
         "inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-xs font-bold transition",
         value === true && "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 dark:hover:bg-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-300",
@@ -305,7 +308,7 @@ function YesNoCell({ value, onChange }: { value: CellValue; onChange: (value: Ce
       )}
     >
       {value === true ? <Check size={14} /> : value === false ? <X size={14} /> : <Minus size={14} />}
-      {value === true ? "نعم" : value === false ? "لا" : ""}
+      {value === true ? t("نعم", "Yes") : value === false ? t("لا", "No") : ""}
     </button>
   );
 }
@@ -322,6 +325,7 @@ function ChoiceCell({
   options: string[];
   onChange: (value: CellValue) => void;
 }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const pick = (next: CellValue) => {
     setOpen(false);
@@ -371,7 +375,7 @@ function ChoiceCell({
             onClick={() => pick(null)}
             className="w-full rounded-xl px-2.5 py-2 text-start text-sm text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
           >
-            مسح الاختيار
+            {t("مسح الاختيار", "Clear the choice")}
           </button>
         </>
       )}

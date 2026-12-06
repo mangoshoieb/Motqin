@@ -4,6 +4,8 @@ import { AlertCircle, RotateCcw, Trophy } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import Skeleton from "@/components/ui/Skeleton";
 import UserAvatar from "@/components/ui/UserAvatar";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 // One student on a leaderboard, already formatted for display — each
 // competition maps its own row shape onto this (see CompetitionBoards).
@@ -56,7 +58,7 @@ const PODIUM_STYLE: Record<number, { block: string; ring: string; lift: string }
 
 const YouChip = () => (
   <span className="shrink-0 rounded-full bg-blue-600 dark:bg-blue-700 px-2 py-0.5 text-[10px] font-bold text-white">
-    أنت
+    {tx("أنت", "You")}
   </span>
 );
 
@@ -80,7 +82,7 @@ function PodiumCard({ row, isMe }: { row: LeaderboardRowView; isMe: boolean }) {
           size={row.rank === 1 ? 72 : 60}
           className={cn("ring-4", style.ring)}
         />
-        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-2xl" aria-label={`المركز ${row.rank}`}>
+        <span className="absolute -bottom-2 left-1/2 -translate-x-1/2 text-2xl" aria-label={tx(`المركز ${row.rank}`, `Rank ${row.rank}`)}>
           {MEDALS[row.rank]}
         </span>
       </div>
@@ -139,7 +141,7 @@ function LeaderRow({ row, isMe }: { row: LeaderboardRowView; isMe: boolean }) {
         </div>
       </div>
 
-      <div className="shrink-0 text-left">
+      <div className="shrink-0 text-end">
         <p
           className={cn(
             "text-lg font-bold tabular-nums leading-none",
@@ -169,6 +171,7 @@ export const Leaderboard = ({
   emptyText,
   notRankedText,
 }: LeaderboardProps) => {
+  const { t } = useI18n();
   const me = currentUserId ? rows?.find((row) => row.userId === currentUserId) : undefined;
   const podium = (rows ?? []).filter((row) => row.rank <= 3).sort((a, b) => a.rank - b.rank);
   // Second place on the right, first in the middle, third on the left.
@@ -176,7 +179,7 @@ export const Leaderboard = ({
   const rest = (rows ?? []).filter((row) => row.rank > 3);
 
   return (
-    <div className="flex flex-col gap-4" dir="rtl">
+    <div className="flex flex-col gap-4">
       {/* What this board ranks, and where the student stands on it */}
       <div className="flex flex-wrap items-center gap-4 rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
         <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-2xl dark:bg-blue-950/40" aria-hidden>
@@ -197,7 +200,7 @@ export const Leaderboard = ({
             )}
           >
             <Trophy size={16} aria-hidden />
-            {me ? `أنت في المركز #${me.rank} · ${me.value} ${me.valueUnit}` : notRankedText}
+            {me ? t(`أنت في المركز #${me.rank} · ${me.value} ${me.valueUnit}`, `You're #${me.rank} · ${me.value} ${me.valueUnit}`) : notRankedText}
           </div>
         )}
       </div>
@@ -216,14 +219,14 @@ export const Leaderboard = ({
       ) : isError ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-zinc-300 bg-white/60 px-4 py-10 text-center dark:border-zinc-700 dark:bg-zinc-900/60">
           <AlertCircle size={28} className="text-red-500 dark:text-red-400" />
-          <p className="text-sm text-zinc-600 dark:text-zinc-300">تعذر تحميل الترتيب</p>
+          <p className="text-sm text-zinc-600 dark:text-zinc-300">{t("تعذر تحميل الترتيب", "Couldn't load the rankings")}</p>
           <button
             type="button"
             onClick={onRetry}
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 dark:bg-blue-700 px-4 py-2 text-xs font-bold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
           >
             <RotateCcw size={14} />
-            إعادة المحاولة
+            {t("إعادة المحاولة", "Try again")}
           </button>
         </div>
       ) : !rows || rows.length === 0 ? (

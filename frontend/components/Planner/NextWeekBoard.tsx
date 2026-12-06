@@ -29,6 +29,8 @@ import { useBoardDrag } from "@/app/hooks/useBoardDrag";
 import { BoardDragGhost } from "@/components/Planner/BoardDragGhost";
 import type { BoardDrag, DropResolution } from "@/components/DayCard";
 import { ConfirmDialog } from "@/components/ExecutionBoard/ConfirmDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100";
@@ -47,6 +49,7 @@ function NextWeekTaskForm({
   item?: StudyPlanItem;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const isEditing = Boolean(item);
   const [source, setSource] = useState<"systematic" | "regular">("regular");
@@ -99,16 +102,17 @@ function NextWeekTaskForm({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
-      toast.success(isEditing ? "تم تحديث المهمة" : "تمت إضافة المهمة");
+      if (isEditing) toastSuccess("تم تحديث المهمة", "Task updated");
+      else toastSuccess("تمت إضافة المهمة", "Task added");
       onDone();
     },
     onError: (error) => {
-      if (error.message === "title-required") return void toast.error("العنوان مطلوب.");
-      if (error.message === "lesson-required") return void toast.error("يرجى اختيار المادة والدرس.");
-      if (error.message === "duration-required") return void toast.error("المدة يجب أن تكون أكبر من صفر.");
+      if (error.message === "title-required") return void toast.error(t("العنوان مطلوب.", "The title is required."));
+      if (error.message === "lesson-required") return void toast.error(t("يرجى اختيار المادة والدرس.", "Please choose the subject and lesson."));
+      if (error.message === "duration-required") return void toast.error(t("المدة يجب أن تكون أكبر من صفر.", "The duration must be more than zero."));
       // The server changed nothing, so the switch goes back to what it was.
       setCountsInPerformance(savedCounts);
-      toast.error(studyPlanErrorMessage(error, "حدث خطأ أثناء حفظ المهمة."));
+      toast.error(studyPlanErrorMessage(error, t("حدث خطأ أثناء حفظ المهمة.", "Something went wrong while saving the task.")));
     },
   });
 
@@ -127,7 +131,7 @@ function NextWeekTaskForm({
                 : "text-zinc-500",
             )}
           >
-            {value === "systematic" ? "مهمة مرتبطة بمواد الدراسة" : "مهمة أخرى"}
+            {value === "systematic" ? t("مهمة مرتبطة بمواد الدراسة", "Task linked to study subjects") : t("مهمة أخرى", "Other task")}
           </button>
         ))}
       </div>}
@@ -135,7 +139,7 @@ function NextWeekTaskForm({
       {source === "systematic" && !isEditing ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-            المادة
+            {t("المادة", "Subject")}
             <select
               value={subjectId}
               onChange={(e) => {
@@ -144,7 +148,7 @@ function NextWeekTaskForm({
               }}
               className={cn(inputClass, "mt-1")}
             >
-              <option value="">اختر المادة</option>
+              <option value="">{t("اختر المادة", "Choose the subject")}</option>
               {subjects?.map((subject) => (
                 <option key={subject.subjectID} value={subject.subjectID}>
                   {subject.name}
@@ -153,7 +157,7 @@ function NextWeekTaskForm({
             </select>
           </label>
           <label className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-            الدرس
+            {t("الدرس", "Lesson")}
             <select
               value={lessonId}
               onChange={(e) => setLessonId(e.target.value)}
@@ -161,7 +165,7 @@ function NextWeekTaskForm({
               className={cn(inputClass, "mt-1")}
             >
               <option value="">
-                {lessonsLoading ? "جاري التحميل..." : "اختر الدرس"}
+                {lessonsLoading ? t("جاري التحميل...", "Loading...") : t("اختر الدرس", "Choose the lesson")}
               </option>
               {lessonsData?.lessons?.map((lesson) => (
                 <option key={lesson.lessonId} value={lesson.lessonId}>
@@ -173,11 +177,11 @@ function NextWeekTaskForm({
         </div>
       ) : (
         <label className="block text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-          الأسم
+          {t("الأسم", "Name")}
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="مثال: قراءة الفصل الثاني"
+            placeholder={t("مثال: قراءة الفصل الثاني", "e.g. Read chapter two")}
             className={cn(inputClass, "mt-1")}
           />
         </label>
@@ -185,8 +189,8 @@ function NextWeekTaskForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="text-xs font-semibold text-zinc-700 dark:text-zinc-300 ">
-          فئة الهدف
-          <span className="font-normal text-zinc-400 ">(اختياري)</span>
+          {t("فئة الهدف", "Goal category")}
+          <span className="font-normal text-zinc-400 ">{t("(اختياري)", "(optional)")}</span>
           <div className="mt-1">
             <GoalPicker
               value={goalCategoryId}
@@ -198,13 +202,13 @@ function NextWeekTaskForm({
         <DurationFields
           minutes={Number(duration)}
           onChange={(total) => setDuration(String(total))}
-          label="المدة"
+          label={t("المدة", "Duration")}
           labelClassName="text-xs font-semibold text-zinc-600 dark:text-zinc-300 flex gap-2 items-center"
           inputClassName={inputClass}
         />
       </div>
 
-      <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} />
+      <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} className="flex w-fit" />
 
       <div className="flex justify-end gap-2">
         <button
@@ -212,7 +216,7 @@ function NextWeekTaskForm({
           onClick={onDone}
           className="rounded-lg border border-zinc-200 px-4 py-2 text-sm dark:border-zinc-700"
         >
-          إلغاء
+          {t("إلغاء", "Cancel")}
         </button>
         <button
           type="button"
@@ -220,7 +224,7 @@ function NextWeekTaskForm({
           disabled={mutation.isPending}
           className="rounded-lg bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          {mutation.isPending ? "جاري الحفظ..." : isEditing ? "حفظ التعديل" : "إضافة المهمة"}
+          {mutation.isPending ? t("جاري الحفظ...", "Saving...") : isEditing ? t("حفظ التعديل", "Save changes") : t("إضافة المهمة", "Add task")}
         </button>
       </div>
     </div>
@@ -267,6 +271,7 @@ function NextWeekDayCard({
   onTaskPointerDown: (taskId: string, event: React.PointerEvent) => void;
   registerDropResolver: (dayIndex: number, resolve: ((clientY: number) => DropResolution) | null) => void;
 }) {
+  const { t } = useI18n();
   const [showForm, setShowForm] = useState(false);
   // Next week keeps no order, so any height in the column is the same
   // drop: registering a resolver is what marks the day as a target.
@@ -296,7 +301,6 @@ function NextWeekDayCard({
 
   return (
     <div
-      dir="rtl"
       data-day-index={index}
       onClick={expanded ? undefined : onToggle}
       className={cn(
@@ -304,7 +308,7 @@ function NextWeekDayCard({
         expanded
           ? "flex-[3] shadow-inner"
           : "flex-1 cursor-pointer hover:bg-blue-50/40 dark:hover:bg-zinc-800/60",
-        !last && "border-l border-zinc-200 dark:border-zinc-800",
+        !last && "border-e border-zinc-200 dark:border-zinc-800",
         dragOver &&
           "bg-blue-50 ring-2 ring-inset ring-blue-400 dark:bg-blue-950/30",
       )}
@@ -318,7 +322,7 @@ function NextWeekDayCard({
           else onToggle();
         }}
         className={cn(
-          "flex w-full items-center justify-between border-b border-zinc-100 p-3 text-right dark:border-zinc-800",
+          "flex w-full items-center justify-between border-b border-zinc-100 p-3 text-start dark:border-zinc-800",
           expanded ? "bg-blue-600/30" : "bg-blue-600/20",
         )}
       >
@@ -331,11 +335,11 @@ function NextWeekDayCard({
           </span>
         </div>
         <div className="flex flex-col items-end gap-0.5 text-xs font-semibold text-blue-700 dark:text-blue-400">
-          <span>{items.length} مهام</span>
+          <span>{t(`${items.length} مهام`, `${items.length} tasks`)}</span>
           {totalMinutes > 0 && (
             <span className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
               <Clock size={11} />
-              {Math.round((totalMinutes / 60) * 10) / 10} س
+              {Math.round((totalMinutes / 60) * 10) / 10} {t("س", "h")}
             </span>
           )}
         </div>
@@ -345,7 +349,7 @@ function NextWeekDayCard({
       <div className="flex flex-1 flex-col gap-3 overflow-y-auto p-3">
         {items.length === 0 ? (
           <p className="py-3 text-center text-xs text-zinc-400">
-            لا توجد مهام بعد
+            {t("لا توجد مهام بعد", "No tasks yet")}
           </p>
         ) : (
           <ul className="space-y-1.5">
@@ -364,13 +368,13 @@ function NextWeekDayCard({
                 <span className="min-w-0 flex-1 truncate">{item.title}</span>
                 {expanded && (
                   <span className="shrink-0 text-xs text-zinc-400">
-                    {item.durationInMinutes} د
+                    {item.durationInMinutes} {t("د", "min")}
                   </span>
                 )}
                 <span className="flex shrink-0 items-center gap-0.5">
                   <button
                     type="button"
-                    title="تعديل المهمة"
+                    title={t("تعديل المهمة", "Edit task")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onEdit(item);
@@ -381,7 +385,7 @@ function NextWeekDayCard({
                   </button>
                   <button
                     type="button"
-                    title="حذف المهمة"
+                    title={t("حذف المهمة", "Delete task")}
                     onClick={(e) => {
                       e.stopPropagation();
                       onDelete(item);
@@ -403,11 +407,11 @@ function NextWeekDayCard({
               e.stopPropagation();
               openForm();
             }}
-            title="إضافة مهمة لهذا اليوم"
+            title={t("إضافة مهمة لهذا اليوم", "Add a task to this day")}
             className="mt-auto flex w-full items-center justify-center gap-1 rounded-lg border border-dashed border-blue-300 px-2 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950/40"
           >
             <Plus size={14} />
-            إضافة مهمة
+            {t("إضافة مهمة", "Add task")}
           </button>
         )}
 
@@ -422,7 +426,7 @@ function NextWeekDayCard({
                     ) : (
                       <BookOpen size={16} className="text-blue-600 dark:text-blue-400" />
                     )}
-                    {editing ? `تعديل: ${editing.title}` : "إضافة مهمة"}
+                    {editing ? t(`تعديل: ${editing.title}`, `Edit: ${editing.title}`) : t("إضافة مهمة", "Add task")}
                   </span>
                   <button
                     type="button"
@@ -431,7 +435,7 @@ function NextWeekDayCard({
                       setShowForm(false);
                       onEditDone();
                     }}
-                    title="إغلاق"
+                    title={t("إغلاق", "Close")}
                     className="text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                   >
                     <X size={16} />
@@ -458,7 +462,7 @@ function NextWeekDayCard({
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-blue-300 px-3 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950/40"
               >
                 <Plus size={16} />
-                إضافة مهمة لهذا اليوم
+                {t("إضافة مهمة لهذا اليوم", "Add a task to this day")}
               </button>
             )}
           </div>
@@ -474,6 +478,7 @@ function NextWeekDayCard({
 // numbers, since none of these days have happened yet.
 // ---------------------------------------------------------------------------
 export default function NextWeekBoard() {
+  const { t } = useI18n();
   // Next week, starting on the student's chosen first day.
   const weekStart = useWeekStart();
   const dates = currentWeekDates(1, weekStart);
@@ -502,11 +507,11 @@ export default function NextWeekBoard() {
   const deleteMutation = useMutation({
     mutationFn: (item: StudyPlanItem) => studyPlansService.remove(item.id),
     onSuccess: () => {
-      toast.success("تم حذف المهمة");
+      toastSuccess("تم حذف المهمة", "Task deleted");
       refresh();
     },
     // Refused (e.g. today's task while the block is on): the task stays.
-    onError: (error) => toast.error(studyPlanErrorMessage(error, "تعذر حذف المهمة")),
+    onError: (error) => toast.error(studyPlanErrorMessage(error, t("تعذر حذف المهمة", "Couldn't delete the task"))),
     onSettled: () => setPendingDelete(null),
   });
 
@@ -540,26 +545,26 @@ export default function NextWeekBoard() {
     );
     try {
       await studyPlansService.update(moved.id, { date: targetDate });
-      toast.success(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`);
+      toastSuccess(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`, `Task moved to ${formatPlannerDate(targetDate)}`);
     } catch (error) {
-      toast.error(studyPlanErrorMessage(error, "تعذر نقل المهمة إلى هذا اليوم"));
+      toast.error(studyPlanErrorMessage(error, t("تعذر نقل المهمة إلى هذا اليوم", "Couldn't move the task to this day")));
     } finally {
       refresh();
     }
   };
 
   return (
-    <div dir="rtl" className="mt-6 space-y-4">
+    <div className="mt-6 space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
         <div className="flex items-center gap-2">
           {/* <CalendarDays className="text-blue-600 dark:text-blue-400" size={20} />
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">الأسبوع القادم</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("الأسبوع القادم", "Next week")}</h2>
           <span className="text-sm text-zinc-500 dark:text-zinc-400">
             {formatPlannerDate(dates[0])} - {formatPlannerDate(dates[6])}
           </span> */}
         </div>
         <p className="text-xs text-zinc-400">
-          اضغط على أي يوم لإضافة مهام له، واسحب المهمة لنقلها إلى يوم آخر
+          {t("اضغط على أي يوم لإضافة مهام له، واسحب المهمة لنقلها إلى يوم آخر", "Click any day to add tasks to it, and drag a task to move it to another day")}
         </p>
       </div>
 
@@ -601,15 +606,15 @@ export default function NextWeekBoard() {
 
       {isLoading && (
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          جاري تحميل مهام الأسبوع القادم...
+          {t("جاري تحميل مهام الأسبوع القادم...", "Loading next week's tasks...")}
         </p>
       )}
 
       {pendingDelete && (
         <ConfirmDialog
-          title="حذف المهمة"
-          description={`سيتم حذف «${pendingDelete.title}» من خطة الأسبوع القادم.`}
-          confirmLabel={deleteMutation.isPending ? "جاري الحذف..." : "حذف"}
+          title={t("حذف المهمة", "Delete task")}
+          description={t(`سيتم حذف «${pendingDelete.title}» من خطة الأسبوع القادم.`, `"${pendingDelete.title}" will be removed from next week's plan.`)}
+          confirmLabel={deleteMutation.isPending ? t("جاري الحذف...", "Deleting...") : t("حذف", "Delete")}
           onConfirm={() => deleteMutation.mutate(pendingDelete)}
           onClose={() => setPendingDelete(null)}
         />

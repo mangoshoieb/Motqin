@@ -4,15 +4,27 @@ import { useParams, usePathname, useSearchParams } from "next/navigation";
 import { useGetSubjects } from "@/app/hooks/useGetSubjects";
 import { useGetLessons } from "@/app/hooks/useGetLessons";
 import { BreadcrumbDropdown } from "./BreadcrumbDropdown";
+import { tx } from "@/app/lib/i18n";
 
+import { useI18n } from "@/app/hooks/useI18n";
 const slugify = (name: string) => name.toLowerCase().replace(/\s+/g, "-");
 
 // Matches the ?category= values used to filter the quiz (see the lesson
 // page's CATEGORY_TABS) to the session-type label shown in the breadcrumb.
-const CATEGORY_SESSION_LABELS: Record<string, string> = {
-  "أساسيات": "جلسة مفاهيم أساسية",
-  "معلومات إضافية": "جلسة مفاهيم إضافية",
-  "معلومات مهمة": "جلسة مفاهيم متقدمة",
+const categorySessionLabel = (category: string) => {
+  switch (category) {
+    case "basics":
+    case "أساسيات": // i18n-ok: links made before the keys
+      return tx("جلسة مفاهيم أساسية", "Core concepts session");
+    case "extra":
+    case "معلومات إضافية": // i18n-ok
+      return tx("جلسة مفاهيم إضافية", "Extra concepts session");
+    case "important":
+    case "معلومات مهمة": // i18n-ok
+      return tx("جلسة مفاهيم متقدمة", "Advanced concepts session");
+    default:
+      return undefined;
+  }
 };
 
 // Notion-style breadcrumb: Subject / Lesson, each segment a dropdown of its
@@ -22,6 +34,7 @@ export const SessionBreadcrumb = () => {
   const params = useParams();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { t } = useI18n();
 
   const subjectIdSlug = params?.subjectId as string | undefined;
   const lessonId = params?.lessonId as string | undefined;
@@ -36,11 +49,14 @@ export const SessionBreadcrumb = () => {
   // gate navigation behind a confirmation while one is active.
   const inQuizSession = pathname.endsWith("/quiz");
   const confirmMessage = inQuizSession
-    ? "أنت الآن في جلسة اختبار. الانتقال من هنا سينهي الجلسة الحالية، هل أنت متأكد؟"
+    ? t(
+        "أنت الآن في جلسة اختبار. الانتقال من هنا سينهي الجلسة الحالية، هل أنت متأكد؟",
+        "You're in a quiz session. Leaving from here ends the current session. Are you sure?",
+      )
     : undefined;
 
   const category = searchParams.get("category");
-  const sessionLabel = inQuizSession && category ? CATEGORY_SESSION_LABELS[category] : undefined;
+  const sessionLabel = inQuizSession && category ? categorySessionLabel(category) : undefined;
 
   const currentSubject = subjects?.find((s) => String(s.subjectID) === numericSubjectId);
   const currentLesson = lessonsData?.lessons?.find((l) => String(l.lessonId) === lessonId);
@@ -62,7 +78,7 @@ export const SessionBreadcrumb = () => {
     })) ?? [];
 
   return (
-    <div dir="rtl" className="hidden md:flex items-center gap-2 text-sm">
+    <div className="hidden md:flex items-center gap-2 text-sm">
       <BreadcrumbDropdown
         label={currentSubject?.name ?? "..."}
         options={subjectOptions}

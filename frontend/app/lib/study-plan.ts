@@ -8,6 +8,7 @@ import { ExecutionSession, ExecutionTask } from "@/app/types/execution-board.typ
 import { PlannerDay, Task } from "@/app/types/planner.types";
 import { elapsedSinceStart, parseServerDate, restoreSessionClock } from "@/app/lib/session-clock";
 import { getWeekStart } from "@/app/lib/week-start.store";
+import { tx } from "@/app/lib/i18n";
 
 const completedStatus: number = StudyPlanItemStatus.Completed;
 
@@ -217,8 +218,9 @@ export const formatShortDuration = (minutes: number) => {
   const total = Math.max(0, Math.round(minutes));
   const hours = Math.floor(total / 60);
   const rest = total % 60;
-  if (hours === 0) return `${rest}د`;
-  return rest === 0 ? `${hours}س` : `${hours}س ${rest}د`;
+  const h = tx("س", "h"), m = tx("د", "m");
+  if (hours === 0) return `${rest}${m}`;
+  return rest === 0 ? `${hours}${h}` : `${hours}${h} ${rest}${m}`;
 };
 
 // How a day's studied hours compare with the user's daily limits (planner

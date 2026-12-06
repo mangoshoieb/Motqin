@@ -20,6 +20,7 @@ import { PlanCard } from "./PlanCard";
 import { ComparisonTable } from "./ComparisonTable";
 import { CouponBox, type CouponStatus } from "./CouponBox";
 import { errorCodeMessage } from "@/app/lib/error-codes";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const selectClasses =
   "w-full cursor-pointer rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 outline-none transition focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:focus:border-blue-500";
@@ -29,6 +30,7 @@ const selectClasses =
 // The coupon lives on the page, so the discount announcement above can
 // apply one too.
 export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (coupon: string) => void }) {
+  const { t } = useI18n();
   const { user } = useAuth();
   const kind = useAuthKind();
   // A link can ask for an audience (?audience=Mentor from a plan-limit
@@ -68,7 +70,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
     return {
       checking: !!coupon && couponPreviews.some((q) => q.isLoading),
       accepted,
-      error: accepted === 0 && results.length > 0 ? (firstError ? errorCodeMessage(firstError) ?? "الكوبون غير صالح" : "الكوبون لا ينطبق على هذه الباقات") : null,
+      error: accepted === 0 && results.length > 0 ? (firstError ? errorCodeMessage(firstError) ?? t("الكوبون غير صالح", "The coupon isn't valid") : t("الكوبون لا ينطبق على هذه الباقات", "The coupon doesn't apply to these plans")) : null,
     };
   })();
 
@@ -91,7 +93,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-start">
           <div className="flex flex-col gap-2 sm:order-2">
             <label htmlFor="term" className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              مدة الاشتراك
+              {t("مدة الاشتراك", "Subscription length")}
             </label>
             <select
               id="term"
@@ -104,7 +106,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
                 return (
                   <option key={months} value={months}>
                     {TERM_LABELS[months]}
-                    {saving > 0 ? ` — وفّر حتى ${saving}٪` : ""}
+                    {saving > 0 ? t(` — وفّر حتى ${saving}٪`, ` — save up to ${saving}%`) : ""}
                   </option>
                 );
               })}
@@ -128,7 +130,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
       {teacherLocked && (
         <p className="mx-auto mt-6 flex max-w-2xl items-start gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
           <Info size={18} className="mt-0.5 shrink-0" />
-          باقات المدرسين متاحة لحسابات المدرسين فقط. إذا كنت مدرسًا تواصل مع الدعم لتفعيل حساب المدرس.
+          {t("باقات المدرسين متاحة لحسابات المدرسين فقط. إذا كنت مدرسًا تواصل مع الدعم لتفعيل حساب المدرس.", "Teacher plans are for teacher accounts only. If you're a teacher, contact support to activate a teacher account.")}
         </p>
       )}
 
@@ -161,9 +163,9 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
 
       {!isLoading && tiers.length > 0 && (
         <section className="mx-auto mt-14 max-w-6xl">
-          <h2 className="mb-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">مقارنة كل المزايا</h2>
+          <h2 className="mb-1 text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("مقارنة كل المزايا", "Compare all features")}</h2>
           <p className="mb-4 text-sm text-zinc-500">
-            الحدود الشهرية تتجدد كل شهر من بداية اشتراكك، والحدود العامة (مثل عدد المواد) لا تتجدد.
+            {t("الحدود الشهرية تتجدد كل شهر من بداية اشتراكك، والحدود العامة (مثل عدد المواد) لا تتجدد.", "Monthly limits renew every month from the start of your subscription; overall limits (like the number of subjects) don't renew.")}
           </p>
           <ComparisonTable free={free} tiers={tiers} term={term} />
         </section>

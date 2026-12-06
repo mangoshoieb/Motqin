@@ -58,7 +58,7 @@ FeatureCardProps) => {
     <div
       
       className={cn(
-        "relative overflow-hidden rounded-3xl p-4 text-left transition-all duration-300",
+        "relative overflow-hidden rounded-3xl p-4 text-end transition-all duration-300",
         "hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]",
         "flex flex-col justify-between h-full",
         // variantStyles[variant],
@@ -68,8 +68,8 @@ FeatureCardProps) => {
       {/* Decorative elements for larger cards */}
       {(isHero || isLarge) && (
         <>
-          <div className="absolute -right-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-          <div className="absolute -bottom-4 -left-4 h-24 w-24 rounded-full bg-black/10 blur-xl" />
+          <div className="absolute -start-8 -top-8 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
+          <div className="absolute -bottom-4 -end-4 h-24 w-24 rounded-full bg-black/10 blur-xl" />
         </>
       )}
 
@@ -80,7 +80,7 @@ FeatureCardProps) => {
           fill="currentColor"
           className={cn(
             "absolute pointer-events-none z-[2]",
-            "right-6 bottom-12",
+            "start-6 bottom-12",
             isHero ? "h-64 w-64" : isLarge ? "h-56 w-48" : "h-40 w-40",
             "blur-xs rotate-12",
             ghostIconStyles[variant]

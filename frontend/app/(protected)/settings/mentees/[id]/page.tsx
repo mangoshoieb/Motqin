@@ -4,7 +4,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { BarChart3, BellRing, ChevronRight, Lock, RotateCcw, ShieldOff, UserMinus } from "lucide-react";
-import { toast } from "sonner";
 import { getCodedApiError } from "@/app/lib/api-error";
 import {
   useApproveMenteeChange,
@@ -21,6 +20,9 @@ import { PrivilegeChips, UnlockCodePanel } from "@/components/Settings/Mentees/M
 import { WeekChart } from "@/components/Settings/Mentees/WeekChart";
 import { MenteeBlocker } from "@/components/Settings/Mentees/MenteeBlocker";
 import { SignUpToUse } from "@/components/Settings/Mentors/SignUpToUse";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const BackLink = () => (
   <Link
@@ -28,7 +30,7 @@ const BackLink = () => (
     className="flex w-fit items-center gap-1 text-sm font-semibold text-zinc-500 transition hover:text-blue-600 dark:hover:text-blue-300 dark:text-zinc-400"
   >
     <ChevronRight size={16} />
-    متعلميّ
+    {tx("متعلميّ", "My learners")}
   </Link>
 );
 
@@ -59,6 +61,7 @@ const NotShared = ({ children }: { children: React.ReactNode }) => (
 );
 
 const MenteeDetailPage = () => {
+  const { t } = useI18n();
   const router = useRouter();
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
@@ -71,11 +74,11 @@ const MenteeDetailPage = () => {
   const [confirmUnlink, setConfirmUnlink] = useState(false);
 
   if (authKind === "guest") {
-    return <SignUpToUse title="متعلميّ" message="أنشئ حسابًا مجانيًا لتتابع المتعلمين الذين يدعونك." />;
+    return <SignUpToUse title={tx("متعلميّ", "My learners")} message={t("أنشئ حسابًا مجانيًا لتتابع المتعلمين الذين يدعونك.", "Create a free account to follow the learners who invite you.")} />;
   }
 
   if (authKind === "none" || isLoading) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">جاري التحميل...</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("جاري التحميل...", "Loading...")}</p>;
   }
 
   if (isError || !mentee) {
@@ -88,14 +91,14 @@ const MenteeDetailPage = () => {
         <div className="flex flex-col gap-4">
           <BackLink />
           <div className="flex flex-col items-start gap-3 rounded-2xl border border-amber-200 bg-white p-6 dark:border-amber-900/50 dark:bg-zinc-900">
-            <p className="font-bold text-zinc-900 dark:text-zinc-100">المتابعة متوقفة لانتهاء باقتك</p>
-            <p className="text-sm text-zinc-500">جددها لتتابع هذا المتعلم مرة أخرى. لم يُحذف شيء من بياناته.</p>
+            <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("المتابعة متوقفة لانتهاء باقتك", "Following is paused because your plan ended")}</p>
+            <p className="text-sm text-zinc-500">{t("جددها لتتابع هذا المتعلم مرة أخرى. لم يُحذف شيء من بياناته.", "Renew it to follow this learner again. None of their data was deleted.")}</p>
             <div className="flex flex-wrap gap-2">
               <Link
                 href="/subscription?audience=Mentor"
                 className="rounded-full bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
               >
-                اعرض العروض
+                {t("اعرض العروض", "See the offers")}
               </Link>
               <button
                 type="button"
@@ -103,15 +106,15 @@ const MenteeDetailPage = () => {
                   void unlink
                     .mutateAsync(id)
                     .then(() => {
-                      toast.success("انتهت المتابعة");
+                      toastSuccess("انتهت المتابعة", "Following ended");
                       router.replace("/settings/mentees");
                     })
-                    .catch((err) => toastMentorshipError("تعذر إنهاء المتابعة", err))
+                    .catch((err) => toastMentorshipError(t("تعذر إنهاء المتابعة", "Couldn't end following"), err))
                 }
                 disabled={unlink.isPending}
                 className="flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 disabled:opacity-50 dark:hover:bg-red-950/30"
               >
-                <UserMinus size={15} /> إلغاء المتابعة
+                <UserMinus size={15} /> {t("إلغاء المتابعة", "Stop following")}
               </button>
             </div>
           </div>
@@ -123,7 +126,7 @@ const MenteeDetailPage = () => {
         <BackLink />
         <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
           <p className="text-sm text-red-600 dark:text-red-400">
-            {gone ? "هذا المتعلم لم يعد مرتبطًا بك." : "تعذر تحميل بيانات المتعلم"}
+            {gone ? t("هذا المتعلم لم يعد مرتبطًا بك.", "This learner is no longer linked to you.") : t("تعذر تحميل بيانات المتعلم", "Couldn't load the learner's data")}
           </p>
           {!gone && (
             <button
@@ -132,7 +135,7 @@ const MenteeDetailPage = () => {
               className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
             >
               <RotateCcw size={14} />
-              إعادة المحاولة
+              {t("إعادة المحاولة", "Try again")}
             </button>
           )}
         </div>
@@ -146,22 +149,22 @@ const MenteeDetailPage = () => {
     try {
       const result = await approve.mutateAsync(mentee.id);
       if (result === null) {
-        toast.success(`انتهت متابعتك لـ ${mentee.studentName}`);
+        toastSuccess(`انتهت متابعتك لـ ${mentee.studentName}`, `You stopped following ${mentee.studentName}`);
         router.replace("/settings/mentees");
       } else {
-        toast.success("تمت الموافقة على الطلب");
+        toastSuccess("تمت الموافقة على الطلب", "Request approved");
       }
     } catch (err) {
-      toastMentorshipError("تعذرت الموافقة", err);
+      toastMentorshipError(t("تعذرت الموافقة", "Couldn't approve"), err);
     }
   };
 
   const handleReject = async () => {
     try {
       await reject.mutateAsync(mentee.id);
-      toast.success("تم رفض الطلب، وبقيت الصلاحيات كما هي");
+      toastSuccess("تم رفض الطلب، وبقيت الصلاحيات كما هي", "Request declined; the permissions stay as they are");
     } catch (err) {
-      toastMentorshipError("تعذر رفض الطلب", err);
+      toastMentorshipError(t("تعذر رفض الطلب", "Couldn't decline the request"), err);
     }
   };
 
@@ -169,10 +172,10 @@ const MenteeDetailPage = () => {
     setConfirmUnlink(false);
     try {
       await unlink.mutateAsync(mentee.id);
-      toast.success(`انتهت متابعتك لـ ${mentee.studentName}`);
+      toastSuccess(`انتهت متابعتك لـ ${mentee.studentName}`, `You stopped following ${mentee.studentName}`);
       router.replace("/settings/mentees");
     } catch (err) {
-      toastMentorshipError("تعذر إنهاء المتابعة", err);
+      toastMentorshipError(t("تعذر إنهاء المتابعة", "Couldn't end following"), err);
     }
   };
 
@@ -180,9 +183,9 @@ const MenteeDetailPage = () => {
     <div className="flex flex-col gap-6">
       {confirmUnlink && (
         <ConfirmDialog
-          title={`إنهاء متابعة ${mentee.studentName}؟`}
-          description="تنتهي كل صلاحياتك فورًا، ومنها قفل الحجب إن كان معك."
-          confirmLabel="إنهاء المتابعة"
+          title={t(`إنهاء متابعة ${mentee.studentName}؟`, `Stop following ${mentee.studentName}?`)}
+          description={t("تنتهي كل صلاحياتك فورًا، ومنها قفل الحجب إن كان معك.", "All your permissions end right away, including the blocker lock if you hold it.")}
+          confirmLabel={t("إنهاء المتابعة", "Stop following")}
           onConfirm={() => void handleUnlink()}
           onClose={() => setConfirmUnlink(false)}
         />
@@ -206,7 +209,7 @@ const MenteeDetailPage = () => {
           className="flex items-center gap-1.5 rounded-full border border-red-200 px-4 py-2 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
         >
           <UserMinus size={15} />
-          إنهاء المتابعة
+          {t("إنهاء المتابعة", "Stop following")}
         </button>
       </div>
 
@@ -216,15 +219,20 @@ const MenteeDetailPage = () => {
           <p className="flex items-center gap-2 font-bold">
             <BellRing size={18} />
             {mentee.endRequested
-              ? `طلب من ${mentee.studentName}: إنهاء المتابعة`
-              : `طلب من ${mentee.studentName}: إيقاف ${mentee.removalRequested
-                  .map((name) => `«${PRIVILEGE_LABEL[name] ?? name}»`)
-                  .join(" و")}`}
+              ? t(`طلب من ${mentee.studentName}: إنهاء المتابعة`, `Request from ${mentee.studentName}: stop following`)
+              : t(
+                  `طلب من ${mentee.studentName}: إيقاف ${mentee.removalRequested
+                    .map((name) => `«${PRIVILEGE_LABEL[name] ?? name}»`)
+                    .join(" و")}`, // i18n-ok
+                  `Request from ${mentee.studentName}: turn off ${mentee.removalRequested
+                    .map((name) => `"${PRIVILEGE_LABEL[name] ?? name}"`)
+                    .join(" and ")}`,
+                )}
           </p>
           <p className="text-sm opacity-90">
             {mentee.endRequested
-              ? "بالموافقة تنتهي المتابعة وكل صلاحياتها. بالرفض تبقى كما هي."
-              : "بالموافقة تتوقف هذه الصلاحية. بالرفض تبقى كما هي."}
+              ? t("بالموافقة تنتهي المتابعة وكل صلاحياتها. بالرفض تبقى كما هي.", "Approving ends the following and all its permissions. Declining keeps them.")
+              : t("بالموافقة تتوقف هذه الصلاحية. بالرفض تبقى كما هي.", "Approving turns this permission off. Declining keeps it.")}
           </p>
           <div className="flex gap-2">
             <button
@@ -233,7 +241,7 @@ const MenteeDetailPage = () => {
               disabled={busy}
               className="rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-50"
             >
-              {approve.isPending ? "جاري..." : "موافقة"}
+              {approve.isPending ? t("جاري...", "Working...") : t("موافقة", "Approve")}
             </button>
             <button
               type="button"
@@ -241,7 +249,7 @@ const MenteeDetailPage = () => {
               disabled={busy}
               className="rounded-full border border-blue-300 px-5 py-2 text-sm font-semibold text-blue-800 transition hover:bg-blue-100 disabled:opacity-50 dark:border-blue-800 dark:text-blue-200 dark:hover:bg-blue-900/40"
             >
-              {reject.isPending ? "جاري..." : "رفض"}
+              {reject.isPending ? t("جاري...", "Working...") : t("رفض", "Decline")}
             </button>
           </div>
         </div>
@@ -258,24 +266,27 @@ const MenteeDetailPage = () => {
         mentee.canLockBlocker && (
           <p className="flex items-start gap-2 rounded-2xl border border-violet-200 bg-violet-50 p-4 text-sm text-violet-900 dark:border-violet-900/60 dark:bg-violet-950/30 dark:text-violet-200">
             <Lock size={16} className="mt-0.5 shrink-0" />
-            معك قفل حجب {mentee.studentName}. حين يُطلب رمز فتح يظهر هنا، فتشاركه ليُدخَل في التطبيق.
+            {t(
+              `معك قفل حجب ${mentee.studentName}. حين يُطلب رمز فتح يظهر هنا، فتشاركه ليُدخَل في التطبيق.`,
+              `You hold ${mentee.studentName}'s blocker lock. When an unlock code is requested it shows here, so you can share it to be entered in the app.`,
+            )}
           </p>
         )
       )}
 
-      <Section icon={BarChart3} title="الأداء في آخر 7 أيام">
+      <Section icon={BarChart3} title={t("الأداء في آخر 7 أيام", "Performance in the last 7 days")}>
         {mentee.week ? (
           <WeekChart week={mentee.week} />
         ) : (
-          <NotShared>لم تُشارَك بيانات الأداء معك.</NotShared>
+          <NotShared>{t("لم تُشارَك بيانات الأداء معك.", "Performance data isn't shared with you.")}</NotShared>
         )}
       </Section>
 
-      <Section icon={ShieldOff} title="منع المشتتات">
+      <Section icon={ShieldOff} title={t("منع المشتتات", "Distraction blocker")}>
         {mentee.blocker ? (
           <MenteeBlocker blocker={mentee.blocker} />
         ) : (
-          <NotShared>لم تُشارَك إعدادات الحجب معك.</NotShared>
+          <NotShared>{t("لم تُشارَك إعدادات الحجب معك.", "Blocking settings aren't shared with you.")}</NotShared>
         )}
       </Section>
     </div>

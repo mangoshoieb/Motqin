@@ -6,14 +6,16 @@ import { arabicPlanTitle, formatDateTime, formatEgp, formatMoney } from "@/app/l
 import { formatMoment } from "@/app/lib/date";
 import { PartnerReport, SalesLine } from "@/app/types/payment.types";
 import { Segmented } from "@/components/TrackingTables/ui";
+import { dateFormat, tx } from "@/app/lib/i18n";
+import { useI18n } from "@/app/hooks/useI18n";
 
 export type SalesRange = "month" | "lastMonth" | "quarter" | "all";
 
 const RANGE_OPTIONS: { value: SalesRange; label: string }[] = [
-  { value: "month", label: "هذا الشهر" },
-  { value: "lastMonth", label: "الشهر الماضي" },
-  { value: "quarter", label: "آخر 3 أشهر" },
-  { value: "all", label: "كل الوقت" },
+  { value: "month", get label() { return tx("هذا الشهر", "This month"); } },
+  { value: "lastMonth", get label() { return tx("الشهر الماضي", "Last month"); } },
+  { value: "quarter", get label() { return tx("آخر 3 أشهر", "Last 3 months"); } },
+  { value: "all", get label() { return tx("كل الوقت", "All time"); } },
 ];
 
 // from is inclusive, to exclusive, at local midnight.
@@ -32,7 +34,7 @@ export const rangeDates = (range: SalesRange): { from: string; to: string } => {
   }
 };
 
-const monthFormat = new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric" });
+const monthFormat = dateFormat("ar-EG", { month: "long", year: "numeric" });
 const monthName = (key: string) => {
   const [y, m] = key.split("-").map(Number);
   return y && m ? monthFormat.format(new Date(y, m - 1, 1)) : key;
@@ -50,6 +52,7 @@ export function PartnerReportView({
   onRangeChange: (range: SalesRange) => void;
   loading?: boolean;
 }) {
+  const { t } = useI18n();
   const maxMonth = Math.max(1, ...report.byMonth.map((m) => m.revenue));
 
   return (
@@ -58,29 +61,31 @@ export function PartnerReportView({
         <div>
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{report.partner.name}</h2>
           <p className="text-sm text-zinc-500">
-            {report.partner.type === "Center" ? "سنتر" : "مدرس"} · عمولة {formatMoney(report.partner.commissionPercent)}٪
-            {!report.partner.isActive && " · موقوف"}
-            {report.partner.createdAt && ` · شريك منذ ${formatMoment(report.partner.createdAt, "date")}`}
+            {report.partner.type === "Center" ? t("سنتر", "Center") : t("مدرس", "Teacher")} · {t("عمولة", "Commission")}{" "}
+            {formatMoney(report.partner.commissionPercent)}%
+            {!report.partner.isActive && t(" · موقوف", " · Suspended")}
+            {report.partner.createdAt &&
+              t(` · شريك منذ ${formatMoment(report.partner.createdAt, "date")}`, ` · Partner since ${formatMoment(report.partner.createdAt, "date")}`)}
           </p>
         </div>
         <Segmented value={range} onChange={onRangeChange} options={RANGE_OPTIONS} className="w-full whitespace-nowrap sm:w-[26rem]" />
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat Icon={Receipt} label="المبيعات" value={formatMoney(report.sales)} />
-        <Stat Icon={Users} label="المتعلمون" value={formatMoney(report.students)} />
-        <Stat Icon={Coins} label="الإيرادات" value={formatEgp(report.revenue)} />
-        <Stat Icon={BadgePercent} label="العمولة" value={formatEgp(report.commission)} accent />
+        <Stat Icon={Receipt} label={t("المبيعات", "Sales")} value={formatMoney(report.sales)} />
+        <Stat Icon={Users} label={t("المتعلمون", "Learners")} value={formatMoney(report.students)} />
+        <Stat Icon={Coins} label={t("الإيرادات", "Revenue")} value={formatEgp(report.revenue)} />
+        <Stat Icon={BadgePercent} label={t("العمولة", "Commission")} value={formatEgp(report.commission)} accent />
       </div>
 
       {report.sales === 0 ? (
         <p className="rounded-3xl border-2 border-dashed border-zinc-300 bg-white px-6 py-12 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900">
-          لا توجد مبيعات في هذه الفترة. تظهر هنا كل عملية شراء تمت بكوبوناتك أو بباقاتك.
+          {t("لا توجد مبيعات في هذه الفترة. تظهر هنا كل عملية شراء تمت بكوبوناتك أو بباقاتك.", "No sales in this period. Every purchase made with your coupons or plans shows here.")}
         </p>
       ) : (
         <>
           {report.byMonth.length > 0 && (
-            <Card title="حسب الشهر">
+            <Card title={t("حسب الشهر", "By month")}>
               <ul className="flex flex-col gap-3">
                 {report.byMonth.map((m) => (
                   <li key={m.name} className="grid grid-cols-[7rem_1fr_auto] items-center gap-3 text-sm">
@@ -89,7 +94,7 @@ export function PartnerReportView({
                       <span className="block h-full rounded-full bg-blue-600 dark:bg-blue-700" style={{ width: `${(m.revenue / maxMonth) * 100}%` }} />
                     </span>
                     <span className="tabular-nums text-zinc-900 dark:text-zinc-100">
-                      {formatEgp(m.revenue)} <span className="text-xs text-zinc-500">· {m.count} عملية</span>
+                      {formatEgp(m.revenue)} <span className="text-xs text-zinc-500">· {t(`${m.count} عملية`, `${m.count} sales`)}</span>
                     </span>
                   </li>
                 ))}
@@ -98,21 +103,21 @@ export function PartnerReportView({
           )}
 
           <div className="grid gap-6 lg:grid-cols-2">
-            <LinesCard title="حسب الباقة" lines={report.byBundle.map((line) => ({ ...line, name: arabicPlanTitle(line.name) }))} />
-            <LinesCard title="حسب الكوبون" lines={report.byCode} code />
+            <LinesCard title={t("حسب الباقة", "By plan")} lines={report.byBundle.map((line) => ({ ...line, name: arabicPlanTitle(line.name) }))} />
+            <LinesCard title={t("حسب الكوبون", "By coupon")} lines={report.byCode} code />
           </div>
 
-          <Card title="آخر المبيعات">
+          <Card title={t("آخر المبيعات", "Latest sales")}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead>
                   <tr className="text-xs text-zinc-500">
-                    <th className="pb-2 text-start font-semibold">المتعلم</th>
-                    <th className="pb-2 text-start font-semibold">الباقة</th>
-                    <th className="pb-2 text-start font-semibold">الكوبون</th>
-                    <th className="pb-2 text-end font-semibold">المدفوع</th>
-                    <th className="pb-2 text-end font-semibold">العمولة</th>
-                    <th className="pb-2 text-end font-semibold">التاريخ</th>
+                    <th className="pb-2 text-start font-semibold">{t("المتعلم", "Learner")}</th>
+                    <th className="pb-2 text-start font-semibold">{t("الباقة", "Plan")}</th>
+                    <th className="pb-2 text-start font-semibold">{t("الكوبون", "Coupon")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("المدفوع", "Paid")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("العمولة", "Commission")}</th>
+                    <th className="pb-2 text-end font-semibold">{t("التاريخ", "Date")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -165,6 +170,7 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
 }
 
 function LinesCard({ title, lines, code }: { title: string; lines: SalesLine[]; code?: boolean }) {
+  const { t } = useI18n();
   return (
     <Card title={title}>
       {lines.length === 0 ? (
@@ -176,7 +182,7 @@ function LinesCard({ title, lines, code }: { title: string; lines: SalesLine[]; 
               <span className={cn("min-w-0 flex-1 truncate font-semibold text-zinc-900 dark:text-zinc-100", code && "font-mono")} dir={code ? "ltr" : undefined}>
                 {line.name}
               </span>
-              <span className="text-xs text-zinc-500">{line.count} عملية</span>
+              <span className="text-xs text-zinc-500">{t(`${line.count} عملية`, `${line.count} sales`)}</span>
               <span className="w-24 text-end tabular-nums">{formatEgp(line.revenue)}</span>
               <span className="w-20 text-end tabular-nums text-emerald-600 dark:text-emerald-400">{formatEgp(line.commission)}</span>
             </li>

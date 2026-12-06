@@ -9,6 +9,7 @@ import {
   formatTimeLeft,
 } from "@/app/constants/competition.constants";
 import { Challenge } from "@/app/types/competition.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface ChallengeCardProps {
   challenge: Challenge;
@@ -17,6 +18,7 @@ interface ChallengeCardProps {
 }
 
 export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardProps) => {
+  const { t } = useI18n();
   const metric = CHALLENGE_METRIC_META[challenge.metric];
   const isDuel = challenge.kind === "duel";
   const hasEnded = challenge.status === "ended";
@@ -30,7 +32,6 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
           ? "border-zinc-200 opacity-75 dark:border-zinc-800"
           : "border-zinc-200 hover:border-blue-300 hover:shadow-md dark:border-zinc-800 dark:hover:border-blue-800"
       )}
-      dir="rtl"
     >
       {/* Header: title + countdown */}
       <div className="flex items-start justify-between gap-3">
@@ -38,7 +39,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1 rounded-full bg-zinc-100 px-2.5 py-1 text-[11px] font-bold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
               {isDuel ? <Swords size={12} /> : <span aria-hidden>{metric.icon}</span>}
-              {isDuel ? "تحدٍ ثنائي" : metric.label}
+              {isDuel ? t("تحدٍ ثنائي", "Duel") : metric.label}
             </span>
 
             {challenge.subjectName && (
@@ -53,7 +54,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
           </h3>
         </div>
 
-        <div className="shrink-0 text-left">
+        <div className="shrink-0 text-end">
           <p
             className={cn(
               "text-sm font-bold",
@@ -62,7 +63,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
           >
             {formatTimeLeft(challenge.endDate)}
           </p>
-          {!hasEnded && <p className="text-[11px] text-zinc-400">متبقية</p>}
+          {!hasEnded && <p className="text-[11px] text-zinc-400">{t("متبقية", "left")}</p>}
         </div>
       </div>
 
@@ -74,13 +75,13 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
       {isDuel && challenge.opponent && challenge.myEntry && (
         <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-zinc-50 p-3 dark:border-zinc-800 dark:bg-zinc-950/40">
           <DuelSide
-            name="أنت"
+            name={t("أنت", "You")}
             emoji="🎯"
             score={challenge.myEntry.score}
             unit={metric.unit}
             winning={challenge.myEntry.score >= challenge.opponent.score}
           />
-          <span className="shrink-0 text-xs font-bold text-zinc-400">مقابل</span>
+          <span className="shrink-0 text-xs font-bold text-zinc-400">{t("مقابل", "vs")}</span>
           <DuelSide
             name={challenge.opponent.displayName}
             emoji={challenge.opponent.avatarEmoji}
@@ -99,7 +100,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
           {challenge.myEntry.score > 0 ? (
             <>
               <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-                ترتيبك الحالي #{challenge.myEntry.rank}
+                {t("ترتيبك الحالي", "Your current rank")} #{challenge.myEntry.rank}
               </span>
               <span className="text-sm font-bold text-blue-700 dark:text-blue-300">
                 {formatPoints(challenge.myEntry.score)} {metric.unit}
@@ -107,7 +108,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
             </>
           ) : (
             <span className="text-sm font-semibold text-blue-700 dark:text-blue-300">
-              أنت مشترك — يبدأ ترتيبك بالظهور بعد أول نقاطك
+              {t("أنت مشترك — يبدأ ترتيبك بالظهور بعد أول نقاطك", "You've joined — your rank shows after your first points")}
             </span>
           )}
         </div>
@@ -133,17 +134,17 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
         <span className="inline-flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
           <Users size={14} />
-          {formatPoints(challenge.participants)} مشارك
+          {formatPoints(challenge.participants)} {t("مشارك", "participants")}
         </span>
 
         {hasEnded ? (
           <span className="rounded-full bg-zinc-100 px-4 py-2 text-sm font-semibold text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-            انتهى
+            {t("انتهى", "Ended")}
           </span>
         ) : isJoined ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
             <Check size={15} />
-            مشترك
+            {t("مشترك", "Joined")}
           </span>
         ) : (
           <button
@@ -152,7 +153,7 @@ export const ChallengeCard = ({ challenge, onJoin, isJoining }: ChallengeCardPro
             disabled={isJoining}
             className="rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-bold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isJoining ? "جارٍ الانضمام…" : "انضم للمسابقة"}
+            {isJoining ? t("جارٍ الانضمام…", "Joining…") : t("انضم للمسابقة", "Join the competition")}
           </button>
         )}
       </div>

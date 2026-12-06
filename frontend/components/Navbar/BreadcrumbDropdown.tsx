@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 
+import { useI18n } from "@/app/hooks/useI18n";
 interface BreadcrumbOption {
   key: string | number;
   label: string;
@@ -27,6 +28,7 @@ interface BreadcrumbDropdownProps {
 const CLOSE_DELAY_MS = 500;
 
 export const BreadcrumbDropdown = ({ label, options, confirmMessage }: BreadcrumbDropdownProps) => {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -84,7 +86,7 @@ export const BreadcrumbDropdown = ({ label, options, confirmMessage }: Breadcrum
 
       {isOpen && options.length > 0 && (
         // max-h-36 (144px) = exactly 4 rows (py-2 + text-sm ≈ 36px each); the rest scrolls.
-        <div className="absolute top-9 right-0 z-50 max-h-36 w-56 overflow-y-auto rounded-2xl border border-zinc-200 bg-white py-2 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="absolute top-9 start-0 z-50 max-h-36 w-56 overflow-y-auto rounded-2xl border border-zinc-200 bg-white py-2 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           {options.map((option) => (
             <Link
               key={option.key}
@@ -104,10 +106,10 @@ export const BreadcrumbDropdown = ({ label, options, confirmMessage }: Breadcrum
 
       {pendingHref && (
         <ConfirmDialog
-          title="إنهاء الجلسة؟"
-          message={confirmMessage ?? "الانتقال الآن سينهي جلسة الاختبار الحالية."}
-          confirmLabel="نعم، إنهاء الجلسة"
-          cancelLabel="إلغاء"
+          title={t("إنهاء الجلسة؟", "End the session?")}
+          message={confirmMessage ?? t("الانتقال الآن سينهي جلسة الاختبار الحالية.", "Leaving now ends the current quiz session.")}
+          confirmLabel={t("نعم، إنهاء الجلسة", "Yes, end the session")}
+          cancelLabel={t("إلغاء", "Cancel")}
           onCancel={() => setPendingHref(null)}
           onConfirm={() => {
             const href = pendingHref;

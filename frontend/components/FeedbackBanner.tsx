@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, XCircle } from "lucide-react";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface FeedbackBannerProps {
   correct: boolean;
@@ -12,6 +13,7 @@ interface FeedbackBannerProps {
 // auto-dismisses on its own (see useLessonSession's feedback timer) rather
 // than waiting for a tap, so re-teach still feels immediate per spec.
 export const FeedbackBanner = ({ correct }: FeedbackBannerProps) => {
+  const { t } = useI18n();
   return (
     <div className="fixed bottom-6 inset-x-0 z-50 flex justify-center px-6 pointer-events-none">
       <div
@@ -31,7 +33,7 @@ export const FeedbackBanner = ({ correct }: FeedbackBannerProps) => {
             correct ? "text-emerald-700 dark:text-emerald-300" : "text-red-700 dark:text-red-300"
           }`}
         >
-          {correct ? "إجابة صحيحة!" : "إجابة خاطئة"}
+          {correct ? t("إجابة صحيحة!", "Correct!") : t("إجابة خاطئة", "Wrong answer")}
         </p>
       </div>
     </div>

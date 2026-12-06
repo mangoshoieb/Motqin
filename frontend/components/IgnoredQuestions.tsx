@@ -6,6 +6,8 @@ import { ChevronDown, EyeOff, RotateCcw } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { getApiErrorMessage } from "@/app/lib/api-error";
 import { useIgnoredQuestions, useRestoreQuestion } from "@/app/hooks/useIgnoredQuestions";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 interface IgnoredQuestionsProps {
   lessonId: string;
@@ -16,6 +18,7 @@ interface IgnoredQuestionsProps {
 // active category (GET /questions/ignored), each with a restore button. Hidden
 // entirely while there are none.
 export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) => {
+  const { t } = useI18n();
   const { data: ignored } = useIgnoredQuestions(lessonId, category);
   const restore = useRestoreQuestion(lessonId);
   const [open, setOpen] = useState(false);
@@ -32,10 +35,10 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       >
         <EyeOff className="size-4 text-zinc-400" />
         <span className="flex-1 text-start">
-          المعلومات المتجاهلة <span className="tabular-nums text-zinc-400">({ignored.length})</span>
+          {t("المعلومات المتجاهلة", "Ignored facts")} <span className="tabular-nums text-zinc-400">({ignored.length})</span>
         </span>
         <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
-          {open ? "إخفاء" : "عرض"}
+          {open ? t("إخفاء", "Hide") : t("عرض", "Show")}
         </span>
         <ChevronDown className={cn("size-4 text-zinc-400 transition-transform", open && "rotate-180")} />
       </button>
@@ -43,12 +46,12 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       {open && (
         <div className="flex flex-col gap-3 border-t border-dashed border-zinc-300 px-5 pb-5 pt-4 dark:border-zinc-700">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            المعلومات التي تستعيدها تعود إلى قائمة الدرس مع أسئلتها، وتُضاف إلى المراجعة الحالية.
+            {t("المعلومات التي تستعيدها تعود إلى قائمة الدرس مع أسئلتها، وتُضاف إلى المراجعة الحالية.", "Facts you restore go back to the lesson list with their questions and join the current review.")}
           </p>
 
           {ignored.map((question) => {
             const title =
-              question.title || question.infoCard?.title || question.mcqCard?.text || "معلومة بدون عنوان";
+              question.title || question.infoCard?.title || question.mcqCard?.text || t("معلومة بدون عنوان", "Untitled fact");
             const restoring = restore.isPending && restore.variables?.informationID === question.informationID;
 
             return (
@@ -71,14 +74,14 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
                   disabled={restoring}
                   onClick={() =>
                     restore.mutate(question, {
-                      onSuccess: () => toast.success("تمت استعادة المعلومة"),
+                      onSuccess: () => toastSuccess("تمت استعادة المعلومة", "Fact restored"),
                       onError: (error) => toast.error(getApiErrorMessage(error)),
                     })
                   }
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 px-3.5 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-50 disabled:opacity-50 dark:border-blue-900 dark:text-blue-300 dark:hover:bg-blue-950/40"
                 >
                   <RotateCcw className="size-3.5" />
-                  {restoring ? "جاري الاستعادة..." : "استعادة"}
+                  {restoring ? t("جاري الاستعادة...", "Restoring...") : t("استعادة", "Restore")}
                 </button>
               </div>
             );

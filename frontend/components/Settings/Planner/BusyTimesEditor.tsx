@@ -2,6 +2,7 @@
 
 import { Plus, X } from "lucide-react";
 import { BusyTimeEntry, BusyTimesByDay, WEEKDAYS, WeekDay } from "@/app/types/planner-preferences.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface BusyTimesEditorProps {
   value: BusyTimesByDay;
@@ -15,6 +16,7 @@ const inputClass =
 // specific start-end range or, via the "all day" checkbox, the whole day
 // (covers both "busy from 1 to 6" and a full rest day with one mechanism).
 export const BusyTimesEditor = ({ value, onChange }: BusyTimesEditorProps) => {
+  const { t } = useI18n();
   const addEntry = (day: WeekDay) => {
     const entry: BusyTimeEntry = {
       id: crypto.randomUUID(),
@@ -50,7 +52,7 @@ export const BusyTimesEditor = ({ value, onChange }: BusyTimesEditorProps) => {
                     checked={entry.allDay}
                     onChange={(e) => updateEntry(key, entry.id, { allDay: e.target.checked })}
                   />
-                  كل اليوم
+                  {t("كل اليوم", "All day")}
                 </label>
 
                 {!entry.allDay && (
@@ -63,7 +65,7 @@ export const BusyTimesEditor = ({ value, onChange }: BusyTimesEditorProps) => {
                       }
                       className={inputClass}
                     />
-                    <span className="text-xs text-zinc-400 dark:text-zinc-500">إلى</span>
+                    <span className="text-xs text-zinc-400 dark:text-zinc-500">{t("إلى", "to")}</span>
                     <input
                       type="time"
                       value={entry.range.end}
@@ -78,7 +80,7 @@ export const BusyTimesEditor = ({ value, onChange }: BusyTimesEditorProps) => {
                 <button
                   type="button"
                   onClick={() => removeEntry(key, entry.id)}
-                  title="حذف"
+                  title={t("حذف", "Delete")}
                   className="text-zinc-400 transition hover:text-red-600 dark:hover:text-red-400"
                 >
                   <X size={14} />
@@ -91,7 +93,7 @@ export const BusyTimesEditor = ({ value, onChange }: BusyTimesEditorProps) => {
               onClick={() => addEntry(key)}
               className="flex items-center gap-1 self-start text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
             >
-              <Plus size={14} /> إضافة وقت مشغول
+              <Plus size={14} /> {t("إضافة وقت مشغول", "Add a busy time")}
             </button>
           </div>
         </div>

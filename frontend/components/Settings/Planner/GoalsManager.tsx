@@ -14,6 +14,9 @@ import { UserGoal } from "@/app/services/motqin";
 import { cn } from "@/app/lib/utils";
 import Skeleton from "@/components/ui/Skeleton";
 import { ConfirmDialog } from "@/components/ExecutionBoard/ConfirmDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const fieldClass =
   "w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:ring-blue-950";
@@ -33,9 +36,9 @@ const draftFrom = (goal: UserGoal): GoalDraft => ({
 });
 
 const validateDraft = (draft: GoalDraft) => {
-  if (!draft.title.trim()) return "عنوان الهدف مطلوب.";
+  if (!draft.title.trim()) return tx("عنوان الهدف مطلوب.", "The goal title is required.");
   if (draft.startDate && draft.endDate && draft.endDate < draft.startDate) {
-    return "تاريخ النهاية يجب أن يكون بعد تاريخ البداية.";
+    return tx("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.", "The end date must be after the start date.");
   }
   return null;
 };
@@ -52,6 +55,7 @@ function GoalFields({
   onSubmit: () => void;
   autoFocus?: boolean;
 }) {
+  const { t } = useI18n();
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       e.preventDefault();
@@ -62,19 +66,19 @@ function GoalFields({
   return (
     <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto]">
       <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-        عنوان الهدف
+        {t("عنوان الهدف", "Goal title")}
         <input
           autoFocus={autoFocus}
           value={draft.title}
           maxLength={250}
           onChange={(e) => onChange({ ...draft, title: e.target.value })}
           onKeyDown={onEnter}
-          placeholder="مثال: إتقان الفصل الأول في الفيزياء"
+          placeholder={t("مثال: إتقان الفصل الأول في الفيزياء", "e.g. Master chapter one in physics")}
           className={cn(fieldClass, "mt-1")}
         />
       </label>
       <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-        تاريخ البداية
+        {t("تاريخ البداية", "Start date")}
         <input
           type="date"
           value={draft.startDate}
@@ -84,7 +88,7 @@ function GoalFields({
         />
       </label>
       <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-        تاريخ النهاية
+        {t("تاريخ النهاية", "End date")}
         <input
           type="date"
           value={draft.endDate}
@@ -100,10 +104,11 @@ function GoalFields({
 
 const formatRange = (goal: UserGoal) => {
   if (!goal.startDate && !goal.endDate) return null;
-  return `${goal.startDate ?? "…"} ← ${goal.endDate ?? "…"}`;
+  return `${goal.startDate ?? "…"} ${tx("←", "→")} ${goal.endDate ?? "…"}`;
 };
 
 export default function GoalsManager() {
+  const { t } = useI18n();
   const { data: goals = [], isLoading, isError } = useUserGoals();
   const createGoal = useCreateUserGoal();
   const updateGoal = useUpdateUserGoal();
@@ -126,11 +131,11 @@ export default function GoalsManager() {
       },
       {
         onSuccess: () => {
-          toast.success("تمت إضافة الهدف");
+          toastSuccess("تمت إضافة الهدف", "Goal added");
           setNewDraft(emptyDraft);
           setAdding(false);
         },
-        onError: () => toast.error("تعذر إضافة الهدف."),
+        onError: () => toast.error(t("تعذر إضافة الهدف.", "Couldn't add the goal.")),
       },
     );
   };
@@ -153,10 +158,10 @@ export default function GoalsManager() {
       },
       {
         onSuccess: () => {
-          toast.success("تم تحديث الهدف");
+          toastSuccess("تم تحديث الهدف", "Goal updated");
           setEditingId(null);
         },
-        onError: () => toast.error("تعذر تحديث الهدف."),
+        onError: () => toast.error(t("تعذر تحديث الهدف.", "Couldn't update the goal.")),
       },
     );
   };
@@ -166,20 +171,17 @@ export default function GoalsManager() {
     const target = pendingDelete;
     setPendingDelete(null);
     deleteGoal.mutate(target.id, {
-      onSuccess: () => toast.success("تم حذف الهدف"),
-      onError: () => toast.error("تعذر حذف الهدف."),
+      onSuccess: () => toastSuccess("تم حذف الهدف", "Goal deleted"),
+      onError: () => toast.error(t("تعذر حذف الهدف.", "Couldn't delete the goal.")),
     });
   };
 
   return (
-    <section
-      dir="rtl"
-      className="mt-10 rounded-3xl border border-zinc-200 bg-zinc-100 p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
-    >
+    <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Target className="text-blue-600 dark:text-blue-400" size={22} />
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">أهدافي</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("أهدافي", "My goals")}</h2>
           {goals.length > 0 && (
             <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
               {goals.length}
@@ -193,7 +195,7 @@ export default function GoalsManager() {
             className="flex items-center gap-1.5 rounded-xl bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
           >
             <Plus size={16} />
-            إضافة هدف
+            {t("إضافة هدف", "Add a goal")}
           </button>
         )}
       </div>
@@ -210,7 +212,7 @@ export default function GoalsManager() {
               }}
               className="rounded-xl border border-zinc-300 px-4 py-2 text-sm dark:border-zinc-700"
             >
-              إلغاء
+              {t("إلغاء", "Cancel")}
             </button>
             <button
               type="button"
@@ -218,7 +220,7 @@ export default function GoalsManager() {
               disabled={createGoal.isPending || !newDraft.title.trim()}
               className="rounded-xl bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {createGoal.isPending ? "جاري الحفظ..." : "حفظ الهدف"}
+              {createGoal.isPending ? t("جاري الحفظ...", "Saving...") : t("حفظ الهدف", "Save the goal")}
             </button>
           </div>
         </div>
@@ -231,7 +233,7 @@ export default function GoalsManager() {
           <Skeleton className="h-14 w-full" />
         </div>
       ) : isError ? (
-        <p className="text-sm text-red-500 dark:text-red-400">تعذر تحميل الأهداف. حاول تحديث الصفحة.</p>
+        <p className="text-sm text-red-500 dark:text-red-400">{t("تعذر تحميل الأهداف. حاول تحديث الصفحة.", "Couldn't load the goals. Try refreshing the page.")}</p>
       ) : goals.length === 0 && !adding ? (
         <button
           type="button"
@@ -239,7 +241,7 @@ export default function GoalsManager() {
           className="flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-zinc-300 px-4 py-8 text-sm text-zinc-500 transition hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-300 dark:border-zinc-700"
         >
           <Target size={28} className="text-zinc-300 dark:text-zinc-600" />
-          لا توجد أهداف بعد — أضف هدفك الأول لتربط به مهامك
+          {t("لا توجد أهداف بعد — أضف هدفك الأول لتربط به مهامك", "No goals yet — add your first one to link your tasks to it")}
         </button>
       ) : (
         <ul className="space-y-2">
@@ -267,7 +269,7 @@ export default function GoalsManager() {
                         className="flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs dark:border-zinc-700"
                       >
                         <X size={14} />
-                        إلغاء
+                        {t("إلغاء", "Cancel")}
                       </button>
                       <button
                         type="button"
@@ -276,7 +278,7 @@ export default function GoalsManager() {
                         className="flex items-center gap-1 rounded-xl bg-blue-600 dark:bg-blue-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800 disabled:opacity-60"
                       >
                         <Check size={14} />
-                        {updateGoal.isPending ? "جاري الحفظ..." : "حفظ"}
+                        {updateGoal.isPending ? t("جاري الحفظ...", "Saving...") : t("حفظ", "Save")}
                       </button>
                     </div>
                   </div>
@@ -295,13 +297,13 @@ export default function GoalsManager() {
                           {range}
                         </p>
                       ) : (
-                        <p className="mt-0.5 text-xs text-zinc-400">بدون تاريخ محدد</p>
+                        <p className="mt-0.5 text-xs text-zinc-400">{t("بدون تاريخ محدد", "No set date")}</p>
                       )}
                     </div>
                     <button
                       type="button"
                       onClick={() => startEdit(goal)}
-                      title="تعديل الهدف"
+                      title={t("تعديل الهدف", "Edit the goal")}
                       className="rounded-lg p-2 text-zinc-400 transition hover:bg-zinc-100 hover:text-blue-600 dark:hover:bg-zinc-800 dark:hover:text-blue-400"
                     >
                       <Pencil size={16} />
@@ -309,7 +311,7 @@ export default function GoalsManager() {
                     <button
                       type="button"
                       onClick={() => setPendingDelete(goal)}
-                      title="حذف الهدف"
+                      title={t("حذف الهدف", "Delete the goal")}
                       className="rounded-lg p-2 text-zinc-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                     >
                       <Trash2 size={16} />
@@ -324,9 +326,12 @@ export default function GoalsManager() {
 
       {pendingDelete && (
         <ConfirmDialog
-          title="هل تريد حذف هذا الهدف؟"
-          description={`سيتم حذف "${pendingDelete.title}" نهائيًا، ولن يظهر في قائمة الأهداف عند إضافة المهام.`}
-          confirmLabel="حذف"
+          title={t("هل تريد حذف هذا الهدف؟", "Delete this goal?")}
+          description={t(
+            `سيتم حذف "${pendingDelete.title}" نهائيًا، ولن يظهر في قائمة الأهداف عند إضافة المهام.`,
+            `"${pendingDelete.title}" will be deleted for good and won't show in the goals list when adding tasks.`,
+          )}
+          confirmLabel={t("حذف", "Delete")}
           onConfirm={confirmDelete}
           onClose={() => setPendingDelete(null)}
         />

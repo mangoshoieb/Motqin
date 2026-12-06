@@ -17,16 +17,20 @@ import Skeleton from "@/components/ui/Skeleton";
 // The server counts days in the student's own country now, so "today" is the device's.
 import { calendarDay, todayLocal } from "@/app/lib/date";
 import QuoteComments from "./QuoteComments";
+import { useI18n } from "@/app/hooks/useI18n";
+import { isEnglish } from "@/app/lib/i18n";
 
 
 // Arabic counted noun: يوم واحد / يومان / 3–10 أيام / 11+ يومًا.
 const daysLabel = (n: number) =>
-  n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يومًا`;
+  isEnglish() ? (n === 1 ? "1 day" : `${n} days`) :
+  n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يومًا`; // i18n-ok
 
 // "Day N of the school year" plus a progress bar of the year, with a tick
 // at its midpoint. Hidden when there's no calendar for the student, before
 // the year starts, and once it's over.
 function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
+  const { t } = useI18n();
   if (!day || !day.dayNumber || calendarDay(day.endDate) < todayLocal()) return null;
 
   const total = Math.max(day.totalDays, 1);
@@ -34,12 +38,12 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
   const pastHalf = day.dayNumber >= total / 2;
 
   return (
-    <div dir="rtl" className="mx-auto mb-6 w-full max-w-sm">
+    <div className="mx-auto mb-6 w-full max-w-sm">
       {/* One centered pill: the day and how far through the year. */}
       <div className="flex justify-center">
         <span className="flex items-center gap-2 rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
           <CalendarDays size={14} />
-          اليوم {day.dayNumber} من العام الدراسي
+          {t(`اليوم ${day.dayNumber} من العام الدراسي`, `Day ${day.dayNumber} of the school year`)}
           <span aria-hidden className="h-3 w-px bg-blue-200 dark:bg-blue-800" />
           <span className="tabular-nums">{Math.round(percent)}%</span>
         </span>
@@ -48,11 +52,11 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
       {/* 80% of the column's width, centered under the pill. */}
       <div
         role="progressbar"
-        aria-label="التقدم في العام الدراسي"
+        aria-label={t("التقدم في العام الدراسي", "School-year progress")}
         aria-valuemin={0}
         aria-valuemax={total}
         aria-valuenow={day.dayNumber}
-        aria-valuetext={`مضى ${daysLabel(day.dayNumber)} من ${daysLabel(total)}`}
+        aria-valuetext={t(`مضى ${daysLabel(day.dayNumber)} من ${daysLabel(total)}`, `${daysLabel(day.dayNumber)} of ${daysLabel(total)} gone`)}
         className="relative mx-auto mt-3 h-2 w-4/5 rounded-full bg-zinc-100 dark:bg-zinc-800"
       >
         {/* Fills from the right (start of the year in RTL). */}
@@ -69,7 +73,7 @@ function AcademicDayProgress({ day }: { day: AcademicDay | null | undefined }) {
         />
       </div>
 
-      <p className="mt-1.5 text-center text-[10px] text-zinc-400">منتصف العام</p>
+      <p className="mt-1.5 text-center text-[10px] text-zinc-400">{t("منتصف العام", "Mid-year")}</p>
     </div>
   );
 }
@@ -83,6 +87,7 @@ function ReactionBar({
   userReaction: ReactionType | null | undefined;
   currentUserId?: string | null;
 }) {
+  const { t } = useI18n();
   // Per-type counts come from the reactions list; today's quote only carries
   // the total.
   const { data: reactions } = useQuoteReactions(quoteId);
@@ -145,6 +150,7 @@ function ReactionBar({
 }
 
 export default function QuoteSection() {
+  const { t } = useI18n();
   const { data: quote, isLoading, isError } = useTodayQuote();
   const { data: educationalDay } = useEducationalDay();
   const { user } = useAuth();
@@ -176,7 +182,7 @@ export default function QuoteSection() {
             size={32}
           />
           <p className="text-zinc-500 dark:text-zinc-400">
-            لا يوجد اقتباس متاح اليوم، حاول مرة أخرى لاحقًا
+            {t("لا يوجد اقتباس متاح اليوم، حاول مرة أخرى لاحقًا", "No quote today, try again later")}
           </p>
         </div>
       ) : (
@@ -198,21 +204,20 @@ export default function QuoteSection() {
           )}
 
           <div
-            dir="rtl"
             className="mt-3 flex items-center justify-center gap-4 text-xs text-zinc-400"
           >
             {quote.viewsCount != null && (
               <span className="flex items-center gap-1">
-                <Eye size={13} /> {quote.viewsCount} مشاهدة
+                <Eye size={13} /> {quote.viewsCount} {t("مشاهدة", "views")}
               </span>
             )}
             <span className="flex items-center gap-1">
               <Heart size={13} />{" "}
               {reactionTotal === 1
-                ? "تفاعل واحد"
+                ? t("تفاعل واحد", "1 reaction")
                 : reactionTotal === 2
-                  ? "تفاعلان"
-                  : `${reactionTotal} تفاعلات`}
+                  ? t("تفاعلان", "2 reactions")
+                  : t(`${reactionTotal} تفاعلات`, `${reactionTotal} reactions`)}
             </span>
           </div>
 

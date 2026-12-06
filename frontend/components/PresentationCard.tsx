@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface PresentationCardProps {
   // Only the information side — the lesson page shows it outside a session.
@@ -12,6 +13,7 @@ interface PresentationCardProps {
 // §5 PresentationCard — shows title, description, image, audio. No
 // answering. Advanced by the CONTINUE event (the parent renders the button).
 export const PresentationCard = ({ item, className }: PresentationCardProps) => {
+  const { t } = useI18n();
   return (
     <div
       className={cn(
@@ -20,7 +22,7 @@ export const PresentationCard = ({ item, className }: PresentationCardProps) => 
       )}
     >
       <span className="self-start px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
-        معلومة
+        {t("معلومة", "Fact")}
       </span>
 
       {item.title && (

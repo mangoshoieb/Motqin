@@ -5,7 +5,7 @@ export const Sidebar = () => {
         w-72 p-4 hidden md:block
         bg-[var(--sidebar-bg)]
         text-[var(--sidebar-text)]
-        border-r border-[var(--input-border)]
+        border-s border-[var(--input-border)]
         transition-colors
       "
     >

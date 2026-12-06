@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 type Period = "AM" | "PM";
 
@@ -57,6 +58,7 @@ export function TimeSelect({
   ariaLabel,
   className,
 }: TimeSelectProps) {
+  const { t } = useI18n();
   const parsed = parse(value);
   // What's picked so far — kept locally so a half-picked time (hour but no
   // minute yet) isn't lost while `value` is still empty.
@@ -106,7 +108,7 @@ export function TimeSelect({
       )}
     >
       <select
-        aria-label="الساعة"
+        aria-label={t("الساعة", "Hour")}
         value={hour ?? ""}
         onChange={(event) => update(event.target.value ? Number(event.target.value) : null, minute, period)}
         className={cn(selectClass, "w-8")}
@@ -122,7 +124,7 @@ export function TimeSelect({
       </select>
       <span className="text-sm text-zinc-400">:</span>
       <select
-        aria-label="الدقائق"
+        aria-label={t("الدقائق", "Minutes")}
         value={minute ?? ""}
         onChange={(event) => update(hour, event.target.value ? Number(event.target.value) : null, period)}
         className={cn(selectClass, "w-8")}
@@ -137,13 +139,13 @@ export function TimeSelect({
         ))}
       </select>
       <select
-        aria-label="صباحًا أو مساءً"
+        aria-label={t("صباحًا أو مساءً", "AM or PM")}
         value={period}
         onChange={(event) => update(hour, minute, event.target.value as Period)}
         className={cn(selectClass, "ms-1 w-9 font-semibold text-blue-700 dark:text-blue-300")}
       >
-        <option value="AM">ص</option>
-        <option value="PM">م</option>
+        <option value="AM">{t("ص", "AM")}</option>
+        <option value="PM">{t("م", "PM")}</option>
       </select>
     </div>
   );

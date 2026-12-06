@@ -6,11 +6,13 @@ import { featureLabel } from "@/app/lib/payments";
 import { BundleFeature, BundleFeatureInput, FeatureAccess, FeatureCatalogueItem, FeatureType } from "@/app/types/payment.types";
 import { Segmented } from "@/components/TrackingTables/ui";
 import { Chip } from "./AdminHeader";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 const TYPE_LABELS: Record<FeatureType, string> = {
-  Usage: "استخدام شهري",
-  Allowance: "عدد في نفس الوقت",
-  Access: "تفعيل فقط",
+  get Usage() { return tx("استخدام شهري", "Monthly usage"); },
+  get Allowance() { return tx("عدد في نفس الوقت", "Count at a time"); },
+  get Access() { return tx("تفعيل فقط", "On/off only"); },
 };
 
 const numberInput =
@@ -44,6 +46,7 @@ export function FeaturesEditor({
   value: BundleFeatureInput[];
   onChange: (value: BundleFeatureInput[]) => void;
 }) {
+  const { t } = useI18n();
   const byKey = new Map(value.map((f) => [f.feature, f]));
   const set = (key: string, patch: Partial<BundleFeatureInput>) => {
     const base = byKey.get(key) ?? { feature: key, access: "Off" as FeatureAccess, limit: null };
@@ -89,8 +92,8 @@ export function FeaturesEditor({
                         value={current.access === "Off" ? "Off" : "Unlimited"}
                         onChange={(access) => set(item.feature, { access })}
                         options={[
-                          { value: "Off", label: "مغلق" },
-                          { value: "Unlimited", label: "متاح" },
+                          { value: "Off", label: t("مغلق", "Off") },
+                          { value: "Unlimited", label: t("متاح", "On") },
                         ]}
                         className="w-40"
                       />
@@ -99,9 +102,9 @@ export function FeaturesEditor({
                         value={current.access}
                         onChange={(access) => set(item.feature, { access, limit: access === "Limited" ? current.limit ?? 1 : null })}
                         options={[
-                          { value: "Off", label: "مغلق" },
-                          { value: "Limited", label: "محدود" },
-                          { value: "Unlimited", label: "بلا حدود" },
+                          { value: "Off", label: t("مغلق", "Off") },
+                          { value: "Limited", label: t("محدود", "Limited") },
+                          { value: "Unlimited", label: t("بلا حدود", "Unlimited") },
                         ]}
                         className="w-56"
                       />
@@ -112,41 +115,41 @@ export function FeaturesEditor({
                         inputMode="numeric"
                         value={current.limit ?? ""}
                         onChange={(e) => set(item.feature, { limit: toInt(e.target.value) })}
-                        aria-label="الحد"
+                        aria-label={t("الحد", "Limit")}
                         className={cn(numberInput, missingLimit && "border-rose-400")}
                       />
                     )}
                   </div>
                   {item.type === "Usage" && current.access !== "Off" && (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
-                      <span>حد السرعة (اختياري):</span>
+                      <span>{t("حد السرعة (اختياري):", "Rate limit (optional):")}</span>
                       <input
                         dir="ltr"
                         inputMode="numeric"
                         value={current.rateLimitCount ?? ""}
                         onChange={(e) => set(item.feature, { rateLimitCount: toInt(e.target.value) })}
-                        placeholder="عدد"
+                        placeholder={t("عدد", "Count")}
                         className={numberInput}
                       />
-                      <span>كل</span>
+                      <span>{t("كل", "per")}</span>
                       <input
                         dir="ltr"
                         inputMode="numeric"
                         value={current.rateLimitWindowMinutes ?? ""}
                         onChange={(e) => set(item.feature, { rateLimitWindowMinutes: toInt(e.target.value) })}
-                        placeholder="دقيقة"
+                        placeholder={t("دقيقة", "minutes")}
                         className={numberInput}
                       />
-                      <span>دقيقة، ثم انتظار</span>
+                      <span>{t("دقيقة، ثم انتظار", "minutes, then wait")}</span>
                       <input
                         dir="ltr"
                         inputMode="numeric"
                         value={current.cooldownMinutes ?? ""}
                         onChange={(e) => set(item.feature, { cooldownMinutes: toInt(e.target.value) })}
-                        placeholder="دقيقة"
+                        placeholder={t("دقيقة", "minutes")}
                         className={numberInput}
                       />
-                      <span>دقيقة</span>
+                      <span>{t("دقيقة", "minutes")}</span>
                     </div>
                   )}
                 </div>
@@ -164,12 +167,13 @@ export const featuresProblem = (catalogue: FeatureCatalogueItem[], value: Bundle
   const byKey = new Map(value.map((f) => [f.feature, f]));
   for (const item of catalogue) {
     const f = byKey.get(item.feature);
-    if (!f) return `حدد ${featureLabel(item.feature, item.displayName)}`;
-    if (f.access === "Limited" && (!f.limit || f.limit < 1)) return `حد ${featureLabel(item.feature, item.displayName)} يجب أن يكون أكبر من صفر`;
+    const name = featureLabel(item.feature, item.displayName);
+    if (!f) return tx(`حدد ${name}`, `Set ${name}`);
+    if (f.access === "Limited" && (!f.limit || f.limit < 1)) return tx(`حد ${name} يجب أن يكون أكبر من صفر`, `The ${name} limit must be more than zero`);
     const count = f.rateLimitCount ?? null;
     const window = f.rateLimitWindowMinutes ?? null;
-    if ((count === null) !== (window === null)) return `حد السرعة لـ ${featureLabel(item.feature, item.displayName)}: اكتب العدد والمدة معًا`;
-    if (f.cooldownMinutes && count === null) return `مدة الانتظار لـ ${featureLabel(item.feature, item.displayName)} تحتاج حد سرعة`;
+    if ((count === null) !== (window === null)) return tx(`حد السرعة لـ ${name}: اكتب العدد والمدة معًا`, `${name} rate limit: enter the count and the window together`);
+    if (f.cooldownMinutes && count === null) return tx(`مدة الانتظار لـ ${name} تحتاج حد سرعة`, `The ${name} wait needs a rate limit`);
   }
   return null;
 };

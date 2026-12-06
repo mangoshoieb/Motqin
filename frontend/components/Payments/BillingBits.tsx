@@ -26,6 +26,9 @@ import { bundleName, formatDateTime, formatDay, formatEgp, formatMoney, toUtcDat
 import { paymentService } from "@/app/services/payment.service";
 import { BundleKind, MySubscription, WalletTransaction } from "@/app/types/payment.types";
 import { ghostButton, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // The plan's Arabic name, looked up by id (the subscription only carries
 // the catalogue's English title).
@@ -43,10 +46,11 @@ const daysLeft = (iso: string | null) => {
 
 // The main features a customised plan kept, as chips.
 export function KeptGroups({ groups, className }: { groups: string[] | null | undefined; className?: string }) {
+  const { t } = useI18n();
   if (!groups?.length) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5 text-xs", className)}>
-      <span className="text-zinc-500">باقتك تشمل:</span>
+      <span className="text-zinc-500">{t("باقتك تشمل:", "Your plan includes:")}</span>
       {groups.map((g) => (
         <span key={g} className="rounded-md bg-blue-50 px-2 py-0.5 font-semibold text-blue-700 dark:bg-blue-500/10 dark:text-blue-300">
           {FEATURE_GROUP_LABELS[g] ?? g}
@@ -59,6 +63,7 @@ export function KeptGroups({ groups, className }: { groups: string[] | null | un
 // The current plan and the grace-days warning. Every plan is active at
 // once, so there is never one waiting to start.
 export function PlanSummaryCard({ me, showLimitsLink }: { me: MySubscription; showLimitsLink?: boolean }) {
+  const { t } = useI18n();
   const { current } = me;
   const paid = current.kind === "Paid";
   const left = daysLeft(current.endDate);
@@ -72,22 +77,25 @@ export function PlanSummaryCard({ me, showLimitsLink }: { me: MySubscription; sh
           <Sparkles size={22} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-zinc-500">باقتك الحالية</p>
+          <p className="text-sm text-zinc-500">{t("باقتك الحالية", "Your current plan")}</p>
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
             <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} />
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
             {current.kind === "Guest"
-              ? "تجربة مجانية لا تتجدد حدودها. أنشئ حسابك للحصول على الباقة المجانية الشهرية."
+              ? t("تجربة مجانية لا تتجدد حدودها. أنشئ حسابك للحصول على الباقة المجانية الشهرية.", "A free trial whose limits don't renew. Create your account to get the monthly free plan.")
               : paid
-                ? `من ${formatDay(current.startDate)} إلى ${formatDay(current.endDate)}${left !== null && !current.inGrace ? ` · يتبقى ${left} يوم` : ""}`
-                : "الباقة المجانية متاحة دائمًا وتتجدد حدودها كل شهر."}
+                ? t(
+                    `من ${formatDay(current.startDate)} إلى ${formatDay(current.endDate)}${left !== null && !current.inGrace ? ` · يتبقى ${left} يوم` : ""}`,
+                    `From ${formatDay(current.startDate)} to ${formatDay(current.endDate)}${left !== null && !current.inGrace ? ` · ${left} days left` : ""}`,
+                  )
+                : t("الباقة المجانية متاحة دائمًا وتتجدد حدودها كل شهر.", "The free plan is always available and its limits renew every month.")}
           </p>
           {paid && current.pricePaid > 0 && (
             <p className="mt-1 text-xs text-zinc-400">
-              دفعت {formatEgp(current.pricePaid)}
-              {current.discountAmount > 0 && ` بعد خصم ${formatEgp(current.discountAmount)}`}
-              {current.couponCode && ` (كوبون ${current.couponCode})`}
+              {t("دفعت", "You paid")} {formatEgp(current.pricePaid)}
+              {current.discountAmount > 0 && t(` بعد خصم ${formatEgp(current.discountAmount)}`, ` after a ${formatEgp(current.discountAmount)} discount`)}
+              {current.couponCode && t(` (كوبون ${current.couponCode})`, ` (coupon ${current.couponCode})`)}
             </p>
           )}
           <KeptGroups groups={current.groups} className="mt-2" />
@@ -97,16 +105,16 @@ export function PlanSummaryCard({ me, showLimitsLink }: { me: MySubscription; sh
               server allows upgrades only. */}
           {paid && current.inGrace && (
             <Link href={renewHref} className={primaryButton}>
-              تجديد
+              {t("تجديد", "Renew")}
             </Link>
           )}
           {showLimitsLink && (
             <Link href="/settings/billing/limits" className={secondaryButton}>
-              حدود باقتي
+              {t("حدود باقتي", "My plan limits")}
             </Link>
           )}
           <Link href="/subscription" className={secondaryButton}>
-            {paid && current.inGrace ? "اختر باقة أخرى" : "ترقية الباقة"}
+            {paid && current.inGrace ? t("اختر باقة أخرى", "Choose another plan") : t("ترقية الباقة", "Upgrade the plan")}
           </Link>
         </div>
       </div>
@@ -115,11 +123,11 @@ export function PlanSummaryCard({ me, showLimitsLink }: { me: MySubscription; sh
         <div className="mt-5 flex flex-wrap items-start gap-3 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
           <AlertTriangle size={18} className="mt-0.5 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="font-bold">انتهت باقتك، وما زالت مزاياها متاحة حتى {formatDay(current.graceEndsAt)}</p>
-            <p className="mt-0.5">جدّد الآن حتى لا تتوقف مزاياك، أو اختر أي باقة أخرى.</p>
+            <p className="font-bold">{t(`انتهت باقتك، وما زالت مزاياها متاحة حتى ${formatDay(current.graceEndsAt)}`, `Your plan has ended; its features stay available until ${formatDay(current.graceEndsAt)}`)}</p>
+            <p className="mt-0.5">{t("جدّد الآن حتى لا تتوقف مزاياك، أو اختر أي باقة أخرى.", "Renew now so your features don't stop, or choose any other plan.")}</p>
           </div>
           <Link href={renewHref} className={cn(primaryButton, "bg-amber-500 dark:bg-amber-700 hover:bg-amber-600 dark:hover:bg-amber-700")}>
-            جدّد الآن
+            {t("جدّد الآن", "Renew now")}
           </Link>
         </div>
       )}
@@ -142,15 +150,18 @@ export function TransactionRow({ transaction: t }: { transaction: WalletTransact
     try {
       const recharge = await paymentService.getRecharge(t.reference);
       if (recharge.status === "Succeeded") {
-        toast.success(`تم شحن محفظتك بمبلغ ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`);
+        toastSuccess(
+          `تم شحن محفظتك بمبلغ ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`, // i18n-ok
+          `Your wallet was topped up with ${formatEgp(recharge.receivedAmount ?? recharge.requestedAmount)}`,
+        );
       } else if (recharge.status === "Pending") {
-        toast.info("جارٍ تأكيد الدفع، سنضيف المبلغ لمحفظتك فور تأكيده");
+        toast.info(tx("جارٍ تأكيد الدفع، سنضيف المبلغ لمحفظتك فور تأكيده", "Confirming the payment; we'll add the amount to your wallet once it's confirmed"));
       } else {
-        toast.error(recharge.status === "Expired" ? "انتهت مهلة الدفع" : "لم تتم عملية الدفع");
+        toast.error(recharge.status === "Expired" ? tx("انتهت مهلة الدفع", "The payment timed out") : tx("لم تتم عملية الدفع", "The payment didn't go through"));
       }
       void queryClient.invalidateQueries({ queryKey: PAYMENT_KEYS.wallet });
     } catch (error) {
-      toastApiError("تعذر التحقق من العملية", error);
+      toastApiError(tx("تعذر التحقق من العملية", "Couldn't check the transaction"), error);
     } finally {
       setChecking(false);
     }
@@ -180,12 +191,12 @@ export function TransactionRow({ transaction: t }: { transaction: WalletTransact
       )}
       {t.status === "Succeeded" && (
         <Link href={`/subscription/receipt/${t.id}`} className={ghostButton}>
-          <ReceiptText size={14} /> إيصال
+          <ReceiptText size={14} /> {tx("إيصال", "Receipt")}
         </Link>
       )}
       {t.type === "Deposit" && t.status === "Pending" && t.reference && (
         <button type="button" onClick={() => void check()} disabled={checking} className={ghostButton}>
-          {checking ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} تحقق
+          {checking ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} {tx("تحقق", "Check")}
         </button>
       )}
       <span

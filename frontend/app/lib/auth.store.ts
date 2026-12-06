@@ -19,7 +19,11 @@ interface AuthStore {
   phoneCountry: number | null;
   inviterCodeAsked: boolean;
   username: string;
-  resendCooldownSeconds: number;
+  // When the next code may be asked for (ms since epoch; 0 = now), from
+  // resendCooldownSeconds in each answer or retryAfterSeconds of a 429.
+  // A time rather than seconds, so every answer restarts the countdown,
+  // even one with the same 120 as the last.
+  resendAt: number;
   resendsRemaining: number;
   // The Google ID token of a sign-up that isn't finished: POST /auth/google
   // answered needsProfile or needsPhone. Memory only — it lasts about an
@@ -30,8 +34,9 @@ interface AuthStore {
   // The name Google gave, to prefill the form.
   googleFullName: string;
   googleProfile: GoogleProfile | null;
-  // Test only, until the SMS provider is connected: the unsent message.
-  codeDebug: SmsResult | null;
+  // The last code answer's sms: whether the SMS went out (only Egyptian
+  // mobiles get one) and, while testing, the code shown on the page.
+  sms: SmsResult | null;
 
   setPhoneData: (phoneNumber: string, username?: string) => void;
   setPhone: (phoneNumber: string) => void;
@@ -42,13 +47,10 @@ interface AuthStore {
   setGoogleProfile: (profile: GoogleProfile | null) => void;
   // Keeps a code answer's sms: the number to show and the test-only box.
   setCodeSent: (phoneNumber: string, sms: SmsResult | null | undefined) => void;
-  setCodeDebug: (sms: SmsResult | null | undefined) => void;
+  setSms: (sms: SmsResult | null | undefined) => void;
 
   clearPhoneData: () => void;
 }
-
-// Only kept while the server says it didn't send the message.
-const unsent = (sms: SmsResult | null | undefined) => (sms && !sms.sent ? sms : null);
 
 export const useAuthStore = create<AuthStore>((set) => ({
   phoneNumber: "",
@@ -56,13 +58,13 @@ export const useAuthStore = create<AuthStore>((set) => ({
   phoneCountry: null,
   inviterCodeAsked: false,
   username: "",
-  resendCooldownSeconds: 0,
+  resendAt: 0,
   resendsRemaining: 0,
   googleIdToken: "",
   googleNeedsProfile: false,
   googleFullName: "",
   googleProfile: null,
-  codeDebug: null,
+  sms: null,
 
   setPhoneData: (phoneNumber, username) =>
     set({
@@ -76,7 +78,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   setPhoneSignup: ({ country, inviterCodeAsked }) => set({ phoneCountry: country, inviterCodeAsked }),
   setResendInfo: (resendCooldownSeconds, resendsRemaining) =>
     set({
-      resendCooldownSeconds,
+      resendAt: Date.now() + Math.max(resendCooldownSeconds, 0) * 1000,
       resendsRemaining,
     }),
   setGoogleIdToken: (googleIdToken) =>
@@ -91,12 +93,12 @@ export const useAuthStore = create<AuthStore>((set) => ({
       googleProfile: null,
       phoneNumber: "",
       phoneDisplay: "",
-      codeDebug: null,
+      sms: null,
     }),
   setGoogleProfile: (googleProfile) => set({ googleProfile }),
   setCodeSent: (phoneNumber, sms) =>
-    set({ phoneNumber, phoneDisplay: sms?.to || phoneNumber, codeDebug: unsent(sms) }),
-  setCodeDebug: (sms) => set({ codeDebug: unsent(sms) }),
+    set({ phoneNumber, phoneDisplay: sms?.to || phoneNumber, sms: sms ?? null }),
+  setSms: (sms) => set({ sms: sms ?? null }),
 
   clearPhoneData: () =>
     set({
@@ -105,12 +107,12 @@ export const useAuthStore = create<AuthStore>((set) => ({
       phoneCountry: null,
       inviterCodeAsked: false,
       username: "",
-      resendCooldownSeconds: 0,
+      resendAt: 0,
       resendsRemaining: 0,
       googleIdToken: "",
       googleNeedsProfile: false,
       googleFullName: "",
       googleProfile: null,
-      codeDebug: null,
+      sms: null,
     }),
 }));

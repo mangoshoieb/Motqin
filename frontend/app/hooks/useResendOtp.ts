@@ -6,10 +6,12 @@ import { authService } from "../services/auth.services";
 import { useAuthStore } from "../lib/auth.store";
 import { otpErrorMessage, otpRetryAfterSeconds } from "../lib/otp-errors";
 import { codeResultOf } from "../types/auth.types";
+import { codeSentToast } from "../lib/sms-status";
 
 // Reuses the phone login-request endpoint to resend an OTP — no dedicated
 // resend endpoint needed, the backend treats it the same way and returns
-// resendCooldownSeconds / resendsRemaining for rate limiting.
+// resendCooldownSeconds / resendsRemaining, which restart the countdown
+// (120 after an SMS, 0 when none went out).
 export function useResendOtp() {
   const setResendInfo = useAuthStore((state) => state.setResendInfo);
 
@@ -17,8 +19,10 @@ export function useResendOtp() {
     mutationFn: authService.logInPhone,
 
     onSuccess: (data) => {
-      useAuthStore.getState().setCodeDebug(codeResultOf(data));
-      toast.success("تم إرسال رمز تحقق جديد");
+      const sms = codeResultOf(data);
+      useAuthStore.getState().setSms(sms);
+      setResendInfo(data.resendCooldownSeconds, data.resendsRemaining);
+      toast.success(codeSentToast(sms, true));
     },
 
     onError: (error) => {

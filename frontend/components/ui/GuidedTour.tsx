@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 export interface TourStep {
   // Matches an element rendered with data-tour="<target>".
@@ -43,6 +44,7 @@ const CARD_GAP = 14;
  * the components it points at.
  */
 export default function GuidedTour({ steps, open, onStepChange, onFinish, onSkip }: GuidedTourProps) {
+  const { t } = useI18n();
   const [index, setIndex] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   // Portals need document.body, which doesn't exist during SSR.
@@ -143,7 +145,6 @@ export default function GuidedTour({ steps, open, onStepChange, onFinish, onSkip
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-[70]"
-          dir="rtl"
           role="dialog"
           aria-modal="true"
           aria-label={step.title}
@@ -173,12 +174,12 @@ export default function GuidedTour({ steps, open, onStepChange, onFinish, onSkip
           >
             <div className="flex items-start justify-between gap-3">
               <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-blue-700 dark:bg-blue-950/50 dark:text-blue-300">
-                الخطوة {index + 1} من {steps.length}
+                {t(`الخطوة ${index + 1} من ${steps.length}`, `Step ${index + 1} of ${steps.length}`)}
               </span>
               <button
                 type="button"
                 onClick={onSkip}
-                aria-label="إغلاق الشرح"
+                aria-label={t("إغلاق الشرح", "Close the tour")}
                 className="-m-1 flex size-7 items-center justify-center rounded-full text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-600 dark:hover:text-zinc-300 dark:hover:bg-zinc-800"
               >
                 <X size={15} />
@@ -209,7 +210,7 @@ export default function GuidedTour({ steps, open, onStepChange, onFinish, onSkip
                     onClick={onSkip}
                     className="rounded-lg px-3 py-1.5 text-xs font-semibold text-zinc-500 transition hover:text-zinc-800 dark:hover:text-zinc-200"
                   >
-                    تخطي
+                    {t("تخطي", "Skip")}
                   </button>
                 )}
                 <button
@@ -218,7 +219,7 @@ export default function GuidedTour({ steps, open, onStepChange, onFinish, onSkip
                   onClick={next}
                   className="flex items-center gap-1 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-1.5 text-xs font-bold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
                 >
-                  {isLast ? "فهمت، لنبدأ" : "التالي"}
+                  {isLast ? t("فهمت، لنبدأ", "Got it, let's start") : t("التالي", "Next")}
                   {!isLast && <ChevronLeft size={14} />}
                 </button>
               </div>

@@ -1,3 +1,4 @@
+import { tx, getLanguage } from "@/app/lib/i18n";
 // What happens the moment a study session's clock runs out: a short chime
 // and a browser notification. The chime is synthesised with the Web Audio
 // API so there's no sound file to ship, and it still works when the tab is
@@ -76,10 +77,10 @@ export const startSessionRing = (): (() => void) => {
 export const notifySessionFinished = (sessionTitle: string) => {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try {
-    const notification = new Notification("انتهت الجلسة", {
-      body: `${sessionTitle} — حان وقت الاستراحة أو الجلسة التالية`,
+    const notification = new Notification(tx("انتهت الجلسة", "Session over"), {
+      body: tx(`${sessionTitle} — حان وقت الاستراحة أو الجلسة التالية`, `${sessionTitle} — time for a break or the next session`),
       dir: "rtl",
-      lang: "ar",
+      lang: getLanguage(),
       tag: "motqin-session-finished",
     });
     // Clicking it brings the student back to the board.
@@ -140,10 +141,10 @@ export const startBreakRing = (): (() => void) => {
 export const notifyBreakFinished = () => {
   if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
   try {
-    const notification = new Notification("انتهت الاستراحة", {
-      body: "حان وقت العودة إلى المذاكرة — أكّد انتهاء الاستراحة من لوحة اليوم",
+    const notification = new Notification(tx("انتهت الاستراحة", "Break over"), {
+      body: tx("حان وقت العودة إلى المذاكرة — أكّد انتهاء الاستراحة من لوحة اليوم", "Time to get back to studying — confirm the break is over from today's board"),
       dir: "rtl",
-      lang: "ar",
+      lang: getLanguage(),
       tag: "motqin-break-finished",
     });
     notification.onclick = () => {

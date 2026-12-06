@@ -467,3 +467,17 @@ html[data-text-size="xl"] {
     100% { opacity: 1; transform: translateY(0); }
   }
 }
+
+/* The icons were picked for the Arabic (RTL) layout: "next" points left,
+   "back" points right. In English the page is mirrored, so the horizontal
+   arrows are too. `scale` is its own property, so it adds to any rotate or
+   translate classes on the icon. Add .no-flip to an icon that means a fixed
+   direction on screen. */
+[dir="ltr"] :is(
+  .lucide-chevron-left, .lucide-chevron-right,
+  .lucide-chevrons-left, .lucide-chevrons-right,
+  .lucide-arrow-left, .lucide-arrow-right,
+  .lucide-move-left, .lucide-move-right
+):not(.no-flip) {
+  scale: -1 1;
+}

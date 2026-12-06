@@ -15,6 +15,7 @@ import {
 import { useAllowReport, useReport, useStopReport } from "@/app/hooks/useTrackingTables";
 import { ReportBatchMessage, ReportCounts, ReportMessageStatus } from "@/app/types/tracking-table.types";
 import { Modal, primaryButton, secondaryButton } from "../ui";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const SEGMENTS: { key: keyof ReportCounts; status: ReportMessageStatus; bar: string }[] = [
   { key: "sent", status: "Sent", bar: "bg-emerald-500 dark:bg-emerald-700" },
@@ -50,12 +51,13 @@ export function StatusChip({ status }: { status: ReportMessageStatus }) {
 
 // Shown when a send is refused for the plan: the way to fix it.
 export function PlanNotice({ message }: { message: string }) {
+  const { t } = useI18n();
   return (
     <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
       <p className="font-semibold">{message}</p>
-      <p className="mt-1 text-xs opacity-80">رسائل أولياء الأمور جزء من باقات المعلمين.</p>
+      <p className="mt-1 text-xs opacity-80">{t("رسائل أولياء الأمور جزء من باقات المعلمين.", "Parent messages are part of the teacher plans.")}</p>
       <Link href="/subscription" className="mt-3 inline-flex rounded-lg bg-amber-500 dark:bg-amber-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-amber-600 dark:hover:bg-amber-700">
-        عرض الباقات
+        {t("عرض الباقات", "See the plans")}
       </Link>
     </div>
   );
@@ -65,6 +67,7 @@ export function PlanNotice({ message }: { message: string }) {
 // hold) opens the WhatsApp text the parent would get. whatsApp is null on
 // every status but Sent.
 function MessageRow({ message: m }: { message: ReportBatchMessage }) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const preview = m.status === "Sent" && m.whatsApp && !m.whatsApp.sent ? m.whatsApp : null;
   const detail = m.error
@@ -82,7 +85,7 @@ function MessageRow({ message: m }: { message: ReportBatchMessage }) {
             <p className={cn("truncate text-xs", detail.className)}>{detail.text}</p>
           ) : (
             m.phone && (
-              <p dir="ltr" className="text-right text-xs tabular-nums text-zinc-500">
+              <p dir="ltr" className="text-start text-xs tabular-nums text-zinc-500">
                 {m.phone}
               </p>
             )
@@ -95,7 +98,7 @@ function MessageRow({ message: m }: { message: ReportBatchMessage }) {
             aria-expanded={open}
             className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
           >
-            <MessageSquareText size={14} /> الرسالة
+            <MessageSquareText size={14} /> {t("الرسالة", "Message")}
           </button>
         )}
         <StatusChip status={m.status} />
@@ -103,7 +106,7 @@ function MessageRow({ message: m }: { message: ReportBatchMessage }) {
       {preview && open && (
         <div className="mt-2 rounded-2xl bg-[#e5ddd5] p-3 dark:bg-zinc-800">
           <p className="mb-2 text-center text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-            لم تُرسل فعلياً — هذا ما سيصل لولي الأمر
+            {t("لم تُرسل فعلياً — هذا ما سيصل لولي الأمر", "Not actually sent — this is what the parent would get")}
           </p>
           <div className="ms-auto max-w-[90%] rounded-xl rounded-se-sm bg-[#dcf8c6] px-3 py-2 text-[13px] leading-6 text-zinc-900 shadow-sm dark:bg-emerald-900/60 dark:text-zinc-100">
             <p dir="auto" className="whitespace-pre-line break-words">
@@ -121,6 +124,7 @@ function MessageRow({ message: m }: { message: ReportBatchMessage }) {
 
 // Live progress of one report, per parent. Polls while anything is waiting.
 export function ReportStatusView({ batchId }: { batchId: string }) {
+  const { t } = useI18n();
   const { data: report, isLoading } = useReport(batchId);
   const stop = useStopReport();
   const allow = useAllowReport();
@@ -156,7 +160,7 @@ export function ReportStatusView({ batchId }: { batchId: string }) {
           </p>
           {active > 0 && (
             <span className="flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-              <Loader2 size={12} className="animate-spin" /> جارٍ الإرسال
+              <Loader2 size={12} className="animate-spin" /> {t("جارٍ الإرسال", "Sending")}
             </span>
           )}
         </div>
@@ -186,7 +190,7 @@ export function ReportStatusView({ batchId }: { batchId: string }) {
           disabled={stop.isPending}
           className={cn(secondaryButton, "text-rose-600 dark:text-rose-400")}
         >
-          <Ban size={16} /> إيقاف ما لم يُرسل بعد
+          <Ban size={16} /> {t("إيقاف ما لم يُرسل بعد", "Stop what hasn't been sent")}
         </button>
       )}
 
@@ -194,10 +198,10 @@ export function ReportStatusView({ batchId }: { batchId: string }) {
         <div className="flex flex-col gap-3 rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/50">
           <label className="flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-            أؤكد أن أولياء الأمور وافقوا على استلام هذه الرسائل.
+            {t("أؤكد أن أولياء الأمور وافقوا على استلام هذه الرسائل.", "I confirm the parents agreed to receive these messages.")}
           </label>
           <button type="button" onClick={resume} disabled={!consent || allow.isPending} className={primaryButton}>
-            <RotateCcw size={16} /> {allow.isPending ? "جارٍ البدء..." : "إرسال الرسائل المتبقية"}
+            <RotateCcw size={16} /> {allow.isPending ? t("جارٍ البدء...", "Starting...") : t("إرسال الرسائل المتبقية", "Send the remaining messages")}
           </button>
         </div>
       )}
@@ -213,8 +217,9 @@ export function ReportStatusView({ batchId }: { batchId: string }) {
 }
 
 export function ReportStatusDialog({ batchId, onClose }: { batchId: string; onClose: () => void }) {
+  const { t } = useI18n();
   return (
-    <Modal title="حالة التقرير" description="الرسائل المرسلة لا يمكن استرجاعها." onClose={onClose}>
+    <Modal title={t("حالة التقرير", "Report status")} description={t("الرسائل المرسلة لا يمكن استرجاعها.", "Sent messages can't be recalled.")} onClose={onClose}>
       <ReportStatusView batchId={batchId} />
     </Modal>
   );

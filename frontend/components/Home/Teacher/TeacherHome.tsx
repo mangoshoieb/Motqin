@@ -28,6 +28,8 @@ import { ReportBatch, TrackingTableSummary } from "@/app/types/tracking-table.ty
 import { BundleName } from "@/components/Payments/BillingBits";
 import { TableCard } from "@/components/TrackingTables/TableCard";
 import Skeleton from "@/components/ui/Skeleton";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 // A plan ending within this many days, or a limit used this much, goes on
 // the attention list.
@@ -107,8 +109,9 @@ function Hero({
   reportsFailed: boolean;
   assistantsCount: number | null | "error";
 }) {
+  const { t } = useI18n();
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? "صباح الخير" : "مساء الخير";
+  const greeting = hour < 12 ? t("صباح الخير", "Good morning") : t("مساء الخير", "Good evening");
   const own = tables?.filter((t) => isOwnTable(t) && !t.isDeleted);
   const students = own?.reduce((sum, t) => sum + t.rows, 0);
   const sentThisWeek = reports
@@ -119,38 +122,38 @@ function Hero({
     <section className="flex flex-col gap-5">
       <div>
         <h1 className="text-3xl font-extrabold text-zinc-900 dark:text-zinc-100 sm:text-4xl">
-          {greeting}، <span className="text-blue-700 dark:text-blue-400">أ. {name}</span>
+          {greeting}{t("، ", ", ")}<span className="text-blue-700 dark:text-blue-400">{t("أ.", "Mr./Ms.")} {name}</span>
         </h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400 sm:text-base">
-          إليك ملخص مجموعاتك ومتعلميك اليوم.
+          {t("إليك ملخص مجموعاتك ومتعلميك اليوم.", "Here's a summary of your groups and learners today.")}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile
           icon={Table2}
-          label="جداول المتابعة"
+          label={t("جداول المتابعة", "Tracking tables")}
           value={own ? own.length : null}
           tone="bg-blue-600/10 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300"
           href="/tracking-tables"
         />
         <StatTile
           icon={Users}
-          label="المتعلمون في كل الجداول"
+          label={t("المتعلمون في كل الجداول", "Learners across all tables")}
           value={students ?? null}
           tone="bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300"
           href="/tracking-tables"
         />
         <StatTile
           icon={Send}
-          label="رسائل أُرسلت هذا الأسبوع"
+          label={t("رسائل أُرسلت هذا الأسبوع", "Messages sent this week")}
           value={sentThisWeek ?? (reportsFailed ? "—" : null)}
           tone="bg-violet-600/10 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300"
           href="/tracking-tables?tab=reports"
         />
         <StatTile
           icon={UsersRound}
-          label="المساعدون"
+          label={t("المساعدون", "Assistants")}
           value={assistantsCount === "error" ? "—" : assistantsCount}
           tone="bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300"
           href="/settings/assistants"
@@ -163,6 +166,7 @@ function Hero({
 // ---- Recent tables ------------------------------------------------------------
 
 function RecentTables({ tables, isLoading }: { tables: TrackingTableSummary[] | undefined; isLoading: boolean }) {
+  const { t } = useI18n();
   const own = (tables ?? [])
     .filter((t) => isOwnTable(t) && !t.isDeleted)
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -170,10 +174,10 @@ function RecentTables({ tables, isLoading }: { tables: TrackingTableSummary[] | 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">آخر جداولك</h2>
+        <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("آخر جداولك", "Your latest tables")}</h2>
         {own.length > RECENT_TABLES && (
           <Link href="/tracking-tables" className="flex items-center gap-1 text-sm font-semibold text-blue-700 hover:underline dark:text-blue-400">
-            كل الجداول ({own.length}) <ArrowLeft size={14} />
+            {t("كل الجداول", "All tables")} ({own.length}) <ArrowLeft size={14} />
           </Link>
         )}
       </div>
@@ -189,20 +193,20 @@ function RecentTables({ tables, isLoading }: { tables: TrackingTableSummary[] | 
           <span className="flex size-14 items-center justify-center rounded-3xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-lg shadow-blue-600/25 dark:from-blue-700 dark:to-indigo-800">
             <Table2 size={26} />
           </span>
-          <p className="mt-4 font-bold text-zinc-900 dark:text-zinc-100">ابدأ أول جدول متابعة</p>
-          <p className="mt-1 max-w-sm text-sm text-zinc-500">أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين من Excel.</p>
+          <p className="mt-4 font-bold text-zinc-900 dark:text-zinc-100">{t("ابدأ أول جدول متابعة", "Start your first tracking table")}</p>
+          <p className="mt-1 max-w-sm text-sm text-zinc-500">{t("أنشئ جدولًا لكل مجموعة، أو استورد كشف المتعلمين من Excel.", "Create a table for each group, or import the learner list from Excel.")}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link
               href="/tracking-tables?dialog=import"
               className="flex items-center gap-2 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
-              <FileSpreadsheet size={16} /> استيراد من Excel
+              <FileSpreadsheet size={16} /> {t("استيراد من Excel", "Import from Excel")}
             </Link>
             <Link
               href="/tracking-tables?dialog=create"
               className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
             >
-              <Plus size={16} /> جدول جديد
+              <Plus size={16} /> {t("جدول جديد", "New table")}
             </Link>
           </div>
         </div>
@@ -220,6 +224,7 @@ function RecentTables({ tables, isLoading }: { tables: TrackingTableSummary[] | 
 // ---- Bundle usage -------------------------------------------------------------
 
 function QuotaBar({ quota: q }: { quota: Quota }) {
+  const { t } = useI18n();
   const unlimited = q.access === "Unlimited" || q.remaining === null;
   const ratio = usedRatio(q);
   return (
@@ -230,11 +235,11 @@ function QuotaBar({ quota: q }: { quota: Quota }) {
         </span>
         {unlimited ? (
           <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            <InfinityIcon size={14} /> غير محدود
+            <InfinityIcon size={14} /> {t("غير محدود", "Unlimited")}
           </span>
         ) : (
           <span className="shrink-0 text-xs text-zinc-500">
-            متبقي <b className="tabular-nums text-zinc-900 dark:text-zinc-100">{formatMoney(q.remaining ?? 0)}</b> من{" "}
+            {t("متبقي", "Left:")} <b className="tabular-nums text-zinc-900 dark:text-zinc-100">{formatMoney(q.remaining ?? 0)}</b> {t("من", "of")}{" "}
             <span className="tabular-nums">{formatMoney(q.limit ?? 0)}</span>
           </span>
         )}
@@ -260,6 +265,7 @@ function QuotaBar({ quota: q }: { quota: Quota }) {
 
 // The plan and what's left of each teacher limit.
 function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoading: boolean }) {
+  const { t } = useI18n();
   // Taken once: how far through the plan period we are doesn't need to
   // tick while the page is open.
   const [now] = useState(() => Date.now());
@@ -296,7 +302,7 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
           <Sparkles size={20} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-zinc-500">باقتك الحالية</p>
+          <p className="text-xs font-semibold text-zinc-500">{t("باقتك الحالية", "Your current plan")}</p>
           <h2 className="truncate text-lg font-bold text-zinc-900 dark:text-zinc-100">
             <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} />
           </h2>
@@ -308,14 +314,14 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
           <div className="flex items-baseline justify-between text-xs text-zinc-500">
             <span>
               {current.inGrace
-                ? `انتهت · متاحة حتى ${formatDay(current.graceEndsAt)}`
+                ? t(`انتهت · متاحة حتى ${formatDay(current.graceEndsAt)}`, `Ended · available until ${formatDay(current.graceEndsAt)}`)
                 : left !== null
                   ? left <= 0
-                    ? "تنتهي اليوم"
-                    : `يتبقى ${left} ${left <= 10 ? "أيام" : "يومًا"}`
+                    ? t("تنتهي اليوم", "Ends today")
+                    : t(`يتبقى ${left} ${left <= 10 ? "أيام" : "يومًا"}`, `${left} days left`)
                   : null}
             </span>
-            <span>تنتهي {formatDay(current.endDate)}</span>
+            <span>{t(`تنتهي ${formatDay(current.endDate)}`, `Ends ${formatDay(current.endDate)}`)}</span>
           </div>
           {periodRatio !== null && (
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
@@ -332,7 +338,7 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
           )}
         </div>
       ) : (
-        <p className="mt-3 text-sm text-zinc-500">الباقة المجانية متاحة دائمًا وتتجدد حدودها كل شهر.</p>
+        <p className="mt-3 text-sm text-zinc-500">{t("الباقة المجانية متاحة دائمًا وتتجدد حدودها كل شهر.", "The free plan is always available and its limits renew every month.")}</p>
       )}
 
       {quotas.length > 0 && (
@@ -349,7 +355,7 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
             href={renewHref}
             className="flex-1 rounded-xl bg-blue-600 px-4 py-2 text-center text-sm font-bold text-white transition hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800"
           >
-            تجديد
+            {t("تجديد", "Renew")}
           </Link>
         )}
         <Link
@@ -361,14 +367,14 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
               : "bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-800",
           )}
         >
-          {paid ? "تغيير الباقة" : "ترقية الباقة"}
+          {paid ? t("تغيير الباقة", "Change the plan") : t("ترقية الباقة", "Upgrade the plan")}
         </Link>
       </div>
       <Link
         href="/settings/billing/limits"
         className="mt-3 flex items-center justify-center gap-1 text-xs font-semibold text-zinc-500 hover:text-blue-700 dark:hover:text-blue-400"
       >
-        كل حدود باقتي <ArrowLeft size={12} />
+        {t("كل حدود باقتي", "All my plan limits")} <ArrowLeft size={12} />
       </Link>
     </section>
   );
@@ -378,25 +384,25 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
 
 const QUICK_ACTIONS: { label: string; href: string; icon: LucideIcon; tone: string }[] = [
   {
-    label: "جدول جديد",
+    get label() { return tx("جدول جديد", "New table"); },
     href: "/tracking-tables?dialog=create",
     icon: Plus,
     tone: "bg-blue-600/10 text-blue-700 dark:bg-blue-400/10 dark:text-blue-300",
   },
   {
-    label: "استيراد من Excel",
+    get label() { return tx("استيراد من Excel", "Import from Excel"); },
     href: "/tracking-tables?dialog=import",
     icon: FileSpreadsheet,
     tone: "bg-emerald-600/10 text-emerald-700 dark:bg-emerald-400/10 dark:text-emerald-300",
   },
   {
-    label: "التقارير المرسلة",
+    get label() { return tx("التقارير المرسلة", "Sent reports"); },
     href: "/tracking-tables?tab=reports",
     icon: Send,
     tone: "bg-violet-600/10 text-violet-700 dark:bg-violet-400/10 dark:text-violet-300",
   },
   {
-    label: "المساعدون",
+    get label() { return tx("المساعدون", "Assistants"); },
     href: "/settings/assistants",
     icon: UsersRound,
     tone: "bg-amber-500/10 text-amber-700 dark:bg-amber-400/10 dark:text-amber-300",
@@ -404,9 +410,10 @@ const QUICK_ACTIONS: { label: string; href: string; icon: LucideIcon; tone: stri
 ];
 
 function QuickActions() {
+  const { t } = useI18n();
   return (
     <section className={card}>
-      <h2 className="mb-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">إجراءات سريعة</h2>
+      <h2 className="mb-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("إجراءات سريعة", "Quick actions")}</h2>
       <div className="grid grid-cols-2 gap-2">
         {QUICK_ACTIONS.map((action) => {
           const Icon = action.icon;
@@ -440,10 +447,10 @@ export default function TeacherHome() {
   const { data: me, isLoading: planLoading } = useMySubscription();
 
   return (
-    <div dir="rtl" className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-10 sm:px-6">
       <Hero
         // Some teachers already put "أ." in their name; don't say it twice.
-        name={shortName(user?.fullName?.replace(/^\s*أ\s*\.\s*/, ""))}
+        name={shortName(user?.fullName?.replace(/^\s*أ\s*\.\s*/, ""))} // i18n-ok
         tables={tables}
         reports={reports}
         reportsFailed={reportsFailed}

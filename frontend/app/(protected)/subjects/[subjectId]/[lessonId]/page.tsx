@@ -22,7 +22,9 @@ import { cn } from "@/app/lib/utils";
 import {
   QUESTION_CATEGORIES as CATEGORY_TABS,
   type QuestionCategoryValue as CategoryValue,
+  toCategoryKey,
 } from "@/app/constants/question.constants";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // There is deliberately no question-type filter. Every information row has
 // both an MCQ and a fill-in-the-blank form, and the session algorithm chooses
@@ -30,6 +32,7 @@ import {
 // graduation gate. Letting the student pin one form would defeat that.
 
 const LessonQuestionsPage = () => {
+  const { t } = useI18n();
   const params = useParams();
   const subjectIdSlug = params.subjectId as string;
   const subjectId = subjectIdSlug.split("-")[0];
@@ -74,9 +77,9 @@ const LessonQuestionsPage = () => {
   const handleIgnore = (item: LessonInformation) =>
     ignoreQuestion.mutate(item, {
       onSuccess: () =>
-        toast("تم تجاهل المعلومة", {
+        toast(t("تم تجاهل المعلومة", "Fact ignored"), {
           action: {
-            label: "تراجع",
+            label: t("تراجع", "Undo"),
             onClick: () =>
               restoreQuestion.mutate(item, {
                 onError: (error) => toast.error(getApiErrorMessage(error)),
@@ -127,7 +130,7 @@ const LessonQuestionsPage = () => {
   // already left out by the backend.
   const categoryQuestions = useMemo(() => {
     return (information ?? [])
-      .filter((item) => (item.informationCategory ?? "").trim() === activeCategory)
+      .filter((item) => toCategoryKey(item.informationCategory) === activeCategory)
       .sort((a, b) => a.displayOrder - b.displayOrder);
   }, [information, activeCategory]);
 
@@ -136,7 +139,7 @@ const LessonQuestionsPage = () => {
   if (isLoading) {
     return (
       <div className="p-10 text-zinc-500 dark:text-zinc-400">
-        جاري تحميل المعلومات...
+        {t("جاري تحميل المعلومات...", "Loading the facts...")}
       </div>
     );
   }
@@ -144,17 +147,17 @@ const LessonQuestionsPage = () => {
   if (error) {
     return (
       <div className="p-10 text-red-600 dark:text-red-400">
-        حدث خطأ أثناء تحميل المعلومات
+        {t("حدث خطأ أثناء تحميل المعلومات", "Something went wrong while loading the facts")}
       </div>
     );
   }
 
   return (
-    <div dir="rtl" className="bg-zinc-100 dark:bg-zinc-950 min-h-screen px-10 py-10">
+    <div className="bg-zinc-100 dark:bg-zinc-950 min-h-screen px-10 py-10">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <h1 className="text-3xl font-bold text-blue-950 dark:text-blue-100">
-          {lessonTitle ?? "معلومات الدرس"}
+          {lessonTitle ?? t("معلومات الدرس", "Lesson facts")}
         </h1>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -162,7 +165,7 @@ const LessonQuestionsPage = () => {
           {finishedCount > 0 && (
             <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
               <CheckCircle2 className="size-4" />
-              أنهيت <span className="tabular-nums">{finishedCount}</span> من{" "}
+              {t("أنهيت", "Finished")} <span className="tabular-nums">{finishedCount}</span> {t("من", "of")}{" "}
               <span className="tabular-nums">{categoryQuestions.length}</span>
             </span>
           )}
@@ -210,7 +213,7 @@ const LessonQuestionsPage = () => {
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-dashed border-blue-400 text-blue-600 font-medium transition hover:bg-blue-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-950/40"
           >
             <Plus className="size-4" />
-            إضافة معلومة
+            {t("إضافة معلومة", "Add a fact")}
           </button>
 
           <button
@@ -219,7 +222,7 @@ const LessonQuestionsPage = () => {
             className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold transition hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70"
           >
             <ImageIcon className="size-4" />
-            اضافة معلومة من صورة
+            {t("اضافة معلومة من صورة", "Add a fact from an image")}
             <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" />
           </button>
 
@@ -231,7 +234,7 @@ const LessonQuestionsPage = () => {
             {/* Light sweep on hover */}
             <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer" />
             <FileText className="size-4" />
-            معلومات PDF
+            {t("معلومات PDF", "PDF facts")}
             <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" />
           </button>
         </div>
@@ -241,7 +244,7 @@ const LessonQuestionsPage = () => {
       <div className="flex flex-col gap-4">
         {categoryQuestions.length === 0 ? (
           <p className="text-zinc-500 dark:text-zinc-400 py-6">
-            لا توجد معلومات مضافة بعد
+            {t("لا توجد معلومات مضافة بعد", "No facts added yet")}
           </p>
         ) : (
           categoryQuestions.map((item) => (

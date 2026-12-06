@@ -9,6 +9,7 @@ import {
   UpdatePlannerPreferencesRequest,
 } from "@/app/types/planner-preferences.types";
 import { userPreferencesService } from "@/app/services/user-preferences.service";
+import { tx } from "@/app/lib/i18n";
 
 function formatTimeForInput(time?: string): string {
   if (!time) return "";
@@ -148,7 +149,7 @@ export function usePlannerPreferences() {
         error
       );
 
-      setError("فشل تحميل تفضيلات المخطط.");
+      setError(tx("فشل تحميل تفضيلات المخطط.", "Couldn't load the planner preferences."));
 
       // Still give the UI valid defaults
       setPreferences(DEFAULT_PLANNER_PREFERENCES);
@@ -195,7 +196,7 @@ export function usePlannerPreferences() {
           error
         );
 
-        setError("فشل حفظ تفضيلات المخطط.");
+        setError(tx("فشل حفظ تفضيلات المخطط.", "Couldn't save the planner preferences."));
         throw error;
       } finally {
         setIsSaving(false);
@@ -243,7 +244,7 @@ export function usePlannerPreferences() {
           error
         );
 
-        setError("فشل تحديث تفضيلات المخطط.");
+        setError(tx("فشل تحديث تفضيلات المخطط.", "Couldn't update the planner preferences."));
         throw error;
       } finally {
         setIsSaving(false);
@@ -271,7 +272,7 @@ export function usePlannerPreferences() {
         error
       );
 
-      setError("فشل حذف تفضيلات المخطط.");
+      setError(tx("فشل حذف تفضيلات المخطط.", "Couldn't delete the planner preferences."));
       throw error;
     } finally {
       setIsSaving(false);

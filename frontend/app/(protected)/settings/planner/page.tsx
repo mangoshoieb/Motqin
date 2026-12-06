@@ -21,8 +21,12 @@ import {
 import { SettingsField } from "@/components/Settings/SettingsField";
 import { CourseScheduleEditor } from "@/components/Settings/Planner/CourseScheduleEditor";
 import { RegularBusyTimeEditor } from "@/components/Settings/Planner/RegularBusyTimeEditor";
+import GoalsManager from "@/components/Settings/Planner/GoalsManager";
 import { UnsavedChangesDialog } from "@/components/Settings/UnsavedChangesDialog";
 import GuidedTour, { TourStep } from "@/components/ui/GuidedTour";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // First-visit walkthrough of the three preferences the AI planner can't
 // work without. Dismissing it is remembered so it doesn't nag, but coming
@@ -31,21 +35,18 @@ const TOUR_DONE_KEY = "planner-settings-tour-done";
 const TOUR_STEPS: TourStep[] = [
   {
     target: "sleep",
-    title: "أولًا: وقت نومك",
-    description:
-      "أدخل الوقت الذي تنام فيه عادةً ووقت استيقاظك. لن يضع المخطط أي مهمة خلال هذه الساعات.",
+    get title() { return tx("أولًا: وقت نومك", "First: your sleep time"); },
+    get description() { return tx("أدخل الوقت الذي تنام فيه عادةً ووقت استيقاظك. لن يضع المخطط أي مهمة خلال هذه الساعات.", "Enter the time you usually sleep and wake up. The planner won't put any task in these hours."); },
   },
   {
     target: "hours",
-    title: "ثانيًا: ساعات الدراسة اليومية",
-    description:
-      "حدد أقل عدد ساعات تلتزم به يوميًا، وأقصى ما يمكنك تحمله. يوزع المخطط مهامك بين هذين الحدين.",
+    get title() { return tx("ثانيًا: ساعات الدراسة اليومية", "Second: daily study hours"); },
+    get description() { return tx("حدد أقل عدد ساعات تلتزم به يوميًا، وأقصى ما يمكنك تحمله. يوزع المخطط مهامك بين هذين الحدين.", "Set the fewest hours you commit to each day and the most you can handle. The planner spreads your tasks between the two."); },
   },
   {
     target: "lessons",
-    title: "ثالثًا: جدول دروسك",
-    description:
-      "أضف دروسك تحت كل يوم حتى لا تتعارض مع مهامك. تُحفظ كل درس فور إضافتها، ولا تنسَ حفظ التفضيلات بالأعلى بعد الانتهاء.",
+    get title() { return tx("ثالثًا: جدول دروسك", "Third: your class schedule"); },
+    get description() { return tx("أضف دروسك تحت كل يوم حتى لا تتعارض مع مهامك. تُحفظ كل درس فور إضافتها، ولا تنسَ حفظ التفضيلات بالأعلى بعد الانتهاء.", "Add your classes under each day so they don't clash with your tasks. Each class is saved as soon as you add it; don't forget to save the preferences at the top when you're done."); },
   },
 ];
 
@@ -55,13 +56,13 @@ const numberInputClass =
 
 // DayOfWeek, as the backend numbers it (0 = Sunday … 6 = Saturday).
 const WEEK_START_OPTIONS: { value: number; label: string }[] = [
-  { value: 6, label: "السبت" },
-  { value: 0, label: "الأحد" },
-  { value: 1, label: "الاثنين" },
-  { value: 2, label: "الثلاثاء" },
-  { value: 3, label: "الأربعاء" },
-  { value: 4, label: "الخميس" },
-  { value: 5, label: "الجمعة" },
+  { value: 6, get label() { return tx("السبت", "Saturday"); } },
+  { value: 0, get label() { return tx("الأحد", "Sunday"); } },
+  { value: 1, get label() { return tx("الاثنين", "Monday"); } },
+  { value: 2, get label() { return tx("الثلاثاء", "Tuesday"); } },
+  { value: 3, get label() { return tx("الأربعاء", "Wednesday"); } },
+  { value: 4, get label() { return tx("الخميس", "Thursday"); } },
+  { value: 5, get label() { return tx("الجمعة", "Friday"); } },
 ];
 
 type BusyTab = "courses" | "other";
@@ -69,19 +70,20 @@ type BusyTab = "courses" | "other";
 const BUSY_TABS: { value: BusyTab; label: string; description: string; icon: typeof GraduationCap }[] = [
   {
     value: "courses",
-    label: "جدول الدروس",
-    description: "أضف دروسك تحت كل يوم من أيام الأسبوع.",
+    get label() { return tx("جدول الدروس", "Class schedule"); },
+    get description() { return tx("أضف دروسك تحت كل يوم من أيام الأسبوع.", "Add your classes under each day of the week."); },
     icon: GraduationCap,
   },
   {
     value: "other",
-    label: "أوقات مشغولة أخرى",
-    description: "أضف موعدًا بعنوان، إما بوقت البداية والنهاية أو بمدة تقريبية.",
+    get label() { return tx("أوقات مشغولة أخرى", "Other busy times"); },
+    get description() { return tx("أضف موعدًا بعنوان، إما بوقت البداية والنهاية أو بمدة تقريبية.", "Add an appointment with a title, either with start and end times or a rough duration."); },
     icon: CalendarClock,
   },
 ];
 
 const PlannerSettingsPage = () => {
+  const { t } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   // "?return=/planner?tab=ai" — set by the AI-planning intro card so the
@@ -105,7 +107,7 @@ const PlannerSettingsPage = () => {
   useEffect(() => {
     if (!safeReturn || !coursesLoaded) return;
     if (wasCompleteRef.current === false && coursesComplete) {
-      toast.success("اكتملت مواعيد الدروس — اضغط حفظ للعودة إلى المخطط الذكي");
+      toastSuccess("اكتملت مواعيد الدروس — اضغط حفظ للعودة إلى المخطط الذكي", "Class times are complete — press save to go back to the smart planner");
     }
     wasCompleteRef.current = coursesComplete;
   }, [safeReturn, coursesLoaded, coursesComplete]);
@@ -169,7 +171,7 @@ const PlannerSettingsPage = () => {
   if (isLoading || !draft) {
     return (
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        جاري التحميل...
+        {t("جاري التحميل...", "Loading...")}
       </p>
     );
   }
@@ -183,16 +185,16 @@ const PlannerSettingsPage = () => {
     sleptMinutes === null
       ? null
       : sleptMinutes === 0
-        ? "وقت النوم ووقت الاستيقاظ لا يمكن أن يكونا في نفس الوقت."
+        ? t("وقت النوم ووقت الاستيقاظ لا يمكن أن يكونا في نفس الوقت.", "Sleep time and wake time can't be the same.")
         : sleptMinutes < 120
-          ? "يجب أن يكون بين وقت النوم ووقت الاستيقاظ ساعتان على الأقل."
+          ? t("يجب أن يكون بين وقت النوم ووقت الاستيقاظ ساعتان على الأقل.", "There must be at least two hours between sleep time and wake time.")
           : null;
 
   const handleSave = async (): Promise<boolean> => {
     // Basic client-side validation — the sleep and hours fields start
     // empty for a new user, so these are what stop a blank save.
     if (!draft.startSleepTime || !draft.endSleepTime) {
-      toast.error("يرجى تحديد وقت النوم والاستيقاظ.");
+      toast.error(t("يرجى تحديد وقت النوم والاستيقاظ.", "Please set your sleep and wake times."));
       return false;
     }
 
@@ -203,21 +205,21 @@ const PlannerSettingsPage = () => {
 
     if (draft.minWorkHours < 1) {
       toast.error(
-        "الحد الأدنى لساعات الدراسة يجب أن يكون ساعة واحدة على الأقل.",
+        t("الحد الأدنى لساعات الدراسة يجب أن يكون ساعة واحدة على الأقل.", "The minimum study hours must be at least one hour."),
       );
       return false;
     }
 
     if (draft.maxWorkHours < 1) {
       toast.error(
-        "الحد الأقصى لساعات الدراسة يجب أن يكون ساعة واحدة على الأقل.",
+        t("الحد الأقصى لساعات الدراسة يجب أن يكون ساعة واحدة على الأقل.", "The maximum study hours must be at least one hour."),
       );
       return false;
     }
 
     if (draft.minWorkHours > draft.maxWorkHours) {
       toast.error(
-        "الحد الأدنى لساعات الدراسة لا يمكن أن يكون أكبر من الحد الأقصى.",
+        t("الحد الأدنى لساعات الدراسة لا يمكن أن يكون أكبر من الحد الأقصى.", "The minimum study hours can't be more than the maximum."),
       );
       return false;
     }
@@ -232,10 +234,10 @@ const PlannerSettingsPage = () => {
       // week's first day) picks up what was just saved.
       void queryClient.invalidateQueries({ queryKey: ["user-preferences"] });
 
-      toast.success("تم حفظ التفضيلات");
+      toastSuccess("تم حفظ التفضيلات", "Preferences saved");
       return true;
     } catch {
-      toast.error("حدث خطأ أثناء حفظ التفضيلات.");
+      toast.error(t("حدث خطأ أثناء حفظ التفضيلات.", "Something went wrong while saving the preferences."));
       return false;
     }
   };
@@ -256,12 +258,12 @@ const PlannerSettingsPage = () => {
       })
       .catch(() => null);
     if (!validation) {
-      toast.error("تعذر التحقق من مواعيد الدروس، حاول مرة أخرى.");
+      toast.error(t("تعذر التحقق من مواعيد الدروس، حاول مرة أخرى.", "Couldn't check the class times, try again."));
       return;
     }
     if (!validation.isComplete) {
-      const names = validation.missingSubjects.map((subject) => subject.name).join("، ");
-      toast.error(names ? `أضف مواعيد الدروس لـ: ${names} أولًا` : "أكمل مواعيد دروسك الأسبوعية أولًا");
+      const names = validation.missingSubjects.map((subject) => subject.name).join(t("، ", ", "));
+      toast.error(names ? t(`أضف مواعيد الدروس لـ: ${names} أولًا`, `Add class times for: ${names} first`) : t("أكمل مواعيد دروسك الأسبوعية أولًا", "Complete your weekly class times first"));
       setBusyTab("courses");
       document
         .querySelector('[data-tour="lessons"]')
@@ -303,7 +305,7 @@ const PlannerSettingsPage = () => {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">
-            تفضيلات المخطط
+            {t("تفضيلات المخطط", "Planner preferences")}
           </h1>
 
           {error && <p className="mt-1 text-sm text-red-500 dark:text-red-400">{error}</p>}
@@ -317,7 +319,7 @@ const PlannerSettingsPage = () => {
             className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-5 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-white dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <ArrowRight size={16} />
-            رجوع إلى المخطط الذكي
+            {t("رجوع إلى المخطط الذكي", "Back to the smart planner")}
           </Link>
         )}
         {/* Save */}
@@ -327,10 +329,10 @@ const PlannerSettingsPage = () => {
           // Nothing to save until a field differs from what's stored —
           // unless saving is also the way back to the AI planner.
           disabled={isSaving || !canSave}
-          title={canSave ? undefined : "لا توجد تغييرات لحفظها"}
+          title={canSave ? undefined : t("لا توجد تغييرات لحفظها", "No changes to save")}
           className="rounded-full bg-blue-600 dark:bg-blue-700 px-6 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSaving ? "جاري الحفظ..." : safeReturn ? "حفظ والعودة إلى المخطط الذكي" : "حفظ التفضيلات"}
+          {isSaving ? t("جاري الحفظ...", "Saving...") : safeReturn ? t("حفظ والعودة إلى المخطط الذكي", "Save and go back to the smart planner") : t("حفظ التفضيلات", "Save preferences")}
         </button>
       </div>
       </div>
@@ -340,14 +342,14 @@ const PlannerSettingsPage = () => {
         {/* Sleep Time */}
         <div data-tour="sleep">
           <SettingsField
-            label="وقت النوم"
-            description="يُستخدم لاستبعاد ساعات نومك عند جدولة المهام"
+            label={t("وقت النوم", "Sleep time")}
+            description={t("يُستخدم لاستبعاد ساعات نومك عند جدولة المهام", "Used to keep tasks out of your sleep hours")}
           >
             <div className="flex items-center gap-3">
               {/* Bedtime is usually at night (م), waking in the morning (ص)
                   — each starts on that half of the day. */}
               <TimeSelect
-                ariaLabel="وقت النوم"
+                ariaLabel={t("وقت النوم", "Sleep time")}
                 value={draft.startSleepTime}
                 defaultPeriod="PM"
                 invalid={!!sleepError}
@@ -355,11 +357,11 @@ const PlannerSettingsPage = () => {
               />
   
               <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                إلى
+                {t("إلى", "to")}
               </span>
   
               <TimeSelect
-                ariaLabel="وقت الاستيقاظ"
+                ariaLabel={t("وقت الاستيقاظ", "Wake time")}
                 value={draft.endSleepTime}
                 defaultPeriod="AM"
                 invalid={!!sleepError}
@@ -375,13 +377,13 @@ const PlannerSettingsPage = () => {
         {/* Minimum + Maximum Study Hours */}
         <div data-tour="hours">
           <SettingsField
-            label="ساعات الدراسة اليومية"
-            description="حدد الحد الأدنى والحد الأقصى لساعات الدراسة اليومية"
+            label={t("ساعات الدراسة اليومية", "Daily study hours")}
+            description={t("حدد الحد الأدنى والحد الأقصى لساعات الدراسة اليومية", "Set the minimum and maximum daily study hours")}
           >
             <div className="flex flex-wrap items-end gap-4">
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  الحد الأدنى
+                  {t("الحد الأدنى", "Minimum")}
                 </span>
   
                 <input
@@ -389,7 +391,7 @@ const PlannerSettingsPage = () => {
                   min={1}
                   max={14}
                   value={draft.minWorkHours || ""}
-                  placeholder="مثال: 2"
+                  placeholder={t("مثال: 2", "e.g. 2")}
                   onChange={(e) =>
                     setDraft({
                       ...draft,
@@ -402,7 +404,7 @@ const PlannerSettingsPage = () => {
   
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  الحد الأقصى
+                  {t("الحد الأقصى", "Maximum")}
                 </span>
   
                 <input
@@ -410,7 +412,7 @@ const PlannerSettingsPage = () => {
                   min={1}
                   max={14}
                   value={draft.maxWorkHours || ""}
-                  placeholder="مثال: 5"
+                  placeholder={t("مثال: 5", "e.g. 5")}
                   onChange={(e) =>
                     setDraft({
                       ...draft,
@@ -426,8 +428,8 @@ const PlannerSettingsPage = () => {
 
         {/* Pomodoro */}
         <SettingsField
-          label="مدة الجلسة والاستراحة"
-          description="المدة الافتراضية للجلسة، ومدة الاستراحة نفسها"
+          label={t("مدة الجلسة والاستراحة", "Session and break length")}
+          description={t("المدة الافتراضية للجلسة، ومدة الاستراحة نفسها", "The default session length, and the break length")}
         >
           <div className="flex flex-wrap items-center gap-3">
             <input
@@ -444,7 +446,7 @@ const PlannerSettingsPage = () => {
             />
 
             <span className="text-sm text-zinc-500 dark:text-zinc-400">
-              دقيقة جلسة، ثم
+              {t("دقيقة جلسة، ثم", "minute session, then")}
             </span>
 
             <input
@@ -461,15 +463,15 @@ const PlannerSettingsPage = () => {
             />
 
             <span className="text-sm text-zinc-500 dark:text-zinc-400">
-              دقيقة استراحة
+              {t("دقيقة استراحة", "minute break")}
             </span>
           </div>
         </SettingsField>
 
         {/* Week start (startOfWeek) */}
         <SettingsField
-          label="بداية الأسبوع"
-          description="اليوم الذي يبدأ به أسبوعك في المخطط"
+          label={t("بداية الأسبوع", "Week start")}
+          description={t("اليوم الذي يبدأ به أسبوعك في المخطط", "The day your week starts on in the planner")}
         >
           <select
             value={draft.startOfWeek}
@@ -524,12 +526,12 @@ const PlannerSettingsPage = () => {
           coursesComplete ? (
             <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300">
               <CheckCircle2 size={16} className="shrink-0" />
-              اكتملت مواعيد الدروس — اضغط «حفظ والعودة إلى المخطط الذكي» بالأعلى
+              {t("اكتملت مواعيد الدروس — اضغط «حفظ والعودة إلى المخطط الذكي» بالأعلى", "Class times are complete — press \"Save and go back to the smart planner\" at the top")}
             </div>
           ) : (
             <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-900/50 dark:bg-amber-950/30">
               <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">
-                بقي أن تضيف مواعيد الدروس لـ:
+                {t("بقي أن تضيف مواعيد الدروس لـ:", "Still to add class times for:")}
               </span>
               {missingSubjects.map((subject) => (
                 <span
@@ -545,6 +547,9 @@ const PlannerSettingsPage = () => {
 
         {busyTab === "courses" ? <CourseScheduleEditor /> : <RegularBusyTimeEditor />}
       </div>
+
+      {/* The goals tasks are tied to (goalCategoryId) — moved here from the profile page. */}
+      <GoalsManager />
     </div>
   );
 };

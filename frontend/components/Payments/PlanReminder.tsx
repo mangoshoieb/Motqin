@@ -9,6 +9,7 @@ import { useMySubscription } from "@/app/hooks/usePayments";
 import { featureLabel, formatDay, toUtcDate } from "@/app/lib/payments";
 import { todayLocal } from "@/app/lib/date";
 import { MySubscription } from "@/app/types/payment.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // How close is "close": a plan ending within this many days, a monthly
 // limit used this much.
@@ -57,6 +58,7 @@ const wasDismissed = (kind: string) => {
 // a monthly limit is nearly used — before the "limit reached" popup. Hidden
 // for the rest of the day once dismissed.
 export function PlanReminder({ className, limitsOnly }: { className?: string; limitsOnly?: boolean }) {
+  const { t } = useI18n();
   const registered = useAuthKind() === "user";
   const { data: me } = useMySubscription(registered);
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -80,7 +82,6 @@ export function PlanReminder({ className, limitsOnly }: { className?: string; li
 
   return (
     <div
-      dir="rtl"
       className={cn(
         "flex flex-wrap items-center gap-3 rounded-2xl border p-4 text-sm",
         urgent
@@ -99,22 +100,34 @@ export function PlanReminder({ className, limitsOnly }: { className?: string; li
       <p className="min-w-0 flex-1">
         {reminder.kind === "grace" && (
           <>
-            <b>انتهت باقتك.</b> مزاياها متاحة حتى {formatDay(reminder.until)} فقط. جدّد الآن حتى لا تتوقف مزاياك، أو اختر أي باقة أخرى.
+            <b>{t("انتهت باقتك.", "Your plan has ended.")}</b>{" "}
+            {t(
+              `مزاياها متاحة حتى ${formatDay(reminder.until)} فقط. جدّد الآن حتى لا تتوقف مزاياك، أو اختر أي باقة أخرى.`,
+              `Its features stay available only until ${formatDay(reminder.until)}. Renew now so they don't stop, or pick any other plan.`,
+            )}
           </>
         )}
         {reminder.kind === "ending" && (
           <>
             <b>
-              باقتك تنتهي{" "}
-              {reminder.days === 0 ? "اليوم" : reminder.days === 1 ? "غدًا" : reminder.days === 2 ? "بعد يومين" : `خلال ${reminder.days} أيام`}.
+              {t("باقتك تنتهي", "Your plan ends")}{" "}
+              {reminder.days === 0
+                ? t("اليوم", "today")
+                : reminder.days === 1
+                  ? t("غدًا", "tomorrow")
+                  : reminder.days === 2
+                    ? t("بعد يومين", "in two days")
+                    : t(`خلال ${reminder.days} أيام`, `in ${reminder.days} days`)}
+              .
             </b>{" "}
-            يمكنك تجديدها أو اختيار أي باقة بعد انتهائها، أو الترقية الآن.
+            {t("يمكنك تجديدها أو اختيار أي باقة بعد انتهائها، أو الترقية الآن.", "You can renew it or pick any plan once it ends, or upgrade now.")}
           </>
         )}
         {reminder.kind === "limits" && (
           <>
-            <b>اقتربت من حدود باقتك:</b>{" "}
-            {reminder.items.map((item) => `${item.label} (${item.percent}٪)`).join("، ")}. رقِّ باقتك حتى لا تتوقف.
+            <b>{t("اقتربت من حدود باقتك:", "You're near your plan's limits:")}</b>{" "}
+            {reminder.items.map((item) => `${item.label} (${item.percent}%)`).join(t("، ", ", "))}.{" "}
+            {t("رقِّ باقتك حتى لا تتوقف.", "Upgrade your plan so nothing stops.")}
           </>
         )}
       </p>
@@ -127,14 +140,14 @@ export function PlanReminder({ className, limitsOnly }: { className?: string; li
           urgent ? "bg-rose-600 dark:bg-rose-700 hover:bg-rose-700 dark:hover:bg-rose-800" : "bg-amber-500 dark:bg-amber-700 hover:bg-amber-600 dark:hover:bg-amber-700",
         )}
       >
-        {reminder.kind === "grace" ? "جدّد الآن" : "اعرض العروض"}
+        {reminder.kind === "grace" ? t("جدّد الآن", "Renew now") : t("اعرض العروض", "See the offers")}
       </Link>
       {reminder.kind === "limits" && (
         <Link href="/settings/billing/limits" className="text-xs font-semibold underline-offset-2 hover:underline">
-          حدود باقتي
+          {t("حدود باقتي", "My plan limits")}
         </Link>
       )}
-      <button type="button" onClick={dismiss} aria-label="إخفاء اليوم" className="rounded-full p-1 opacity-60 hover:opacity-100">
+      <button type="button" onClick={dismiss} aria-label={t("إخفاء اليوم", "Hide for today")} className="rounded-full p-1 opacity-60 hover:opacity-100">
         <X size={16} />
       </button>
     </div>

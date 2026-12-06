@@ -6,11 +6,14 @@ import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
 import { DESCRIPTION_MAX, profileErrors } from "@/app/lib/profile";
 import { useUpdateMe } from "@/app/hooks/useUpdateMe";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // الوصف: shown as text (line breaks kept) with an edit icon, or as
 // "+ إضافة وصف" when empty. Editing happens in place and saves on its own
 // (PUT /users/me { description }), apart from the تعديل form.
 export default function DescriptionField({ description }: { description: string | null }) {
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -29,7 +32,8 @@ export default function DescriptionField({ description }: { description: string 
       {
         onSuccess: (user) => {
           setEditing(false);
-          toast.success(user.description ? "تم حفظ الوصف" : "تم حذف الوصف");
+          if (user.description) toastSuccess("تم حفظ الوصف", "Description saved");
+          else toastSuccess("تم حذف الوصف", "Description deleted");
         },
         onError: (err) => {
           const errors = profileErrors(err);
@@ -41,7 +45,7 @@ export default function DescriptionField({ description }: { description: string 
 
   return (
     <div>
-      <label className="mb-2 block font-medium">الوصف</label>
+      <label className="mb-2 block font-medium">{t("الوصف", "Description")}</label>
 
       {editing ? (
         <div className="flex flex-col gap-2">
@@ -51,7 +55,7 @@ export default function DescriptionField({ description }: { description: string 
             value={draft}
             maxLength={DESCRIPTION_MAX}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="اكتب نبذة قصيرة عنك..."
+            placeholder={t("اكتب نبذة قصيرة عنك...", "Write a short bio...")}
             className={cn(
               "w-full resize-y rounded-xl border bg-white px-4 py-3 dark:bg-zinc-900",
               error ? "border-red-400 dark:border-red-500/60" : "border-zinc-400 dark:border-zinc-700",
@@ -77,7 +81,7 @@ export default function DescriptionField({ description }: { description: string 
                   className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:text-red-400 dark:hover:bg-red-500/10"
                 >
                   <Trash2 size={15} />
-                  حذف الوصف
+                  {t("حذف الوصف", "Delete the description")}
                 </button>
               )}
               <button
@@ -86,7 +90,7 @@ export default function DescriptionField({ description }: { description: string 
                 disabled={isPending}
                 className="rounded-xl border border-zinc-300 px-4 py-2 text-sm transition hover:bg-zinc-200 disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
               >
-                إلغاء
+                {t("إلغاء", "Cancel")}
               </button>
               <button
                 type="button"
@@ -94,7 +98,7 @@ export default function DescriptionField({ description }: { description: string 
                 disabled={isPending}
                 className="rounded-xl bg-blue-600 px-4 py-2 text-sm text-white transition hover:bg-blue-700 disabled:opacity-60 dark:bg-blue-700 dark:hover:bg-blue-800"
               >
-                {isPending ? "جاري الحفظ..." : "حفظ"}
+                {isPending ? t("جاري الحفظ...", "Saving...") : t("حفظ", "Save")}
               </button>
             </div>
           </div>
@@ -105,8 +109,8 @@ export default function DescriptionField({ description }: { description: string 
           <button
             type="button"
             onClick={open}
-            title="تعديل الوصف"
-            aria-label="تعديل الوصف"
+            title={t("تعديل الوصف", "Edit the description")}
+            aria-label={t("تعديل الوصف", "Edit the description")}
             className="shrink-0 rounded-lg p-1.5 text-zinc-500 transition hover:bg-zinc-100 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-blue-400"
           >
             <Pencil size={16} />
@@ -119,7 +123,7 @@ export default function DescriptionField({ description }: { description: string 
           className="flex items-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-blue-300/30 px-4 py-3 text-zinc-500 transition hover:border-blue-500 hover:bg-blue-300/50 hover:text-blue-600 dark:border-zinc-700 dark:bg-blue-500/15 dark:hover:bg-blue-500/20 dark:hover:text-blue-300"
         >
           <Plus size={16} />
-          إضافة وصف
+          {t("إضافة وصف", "Add a description")}
         </button>
       )}
     </div>

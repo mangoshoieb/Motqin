@@ -1,0 +1,583 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Motqin Response Contract Front Guide</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style id="page-style">
+/* Layout: one reading column; a controller is a coloured band, each endpoint a card (brief, fields, good cases, bad cases, lookups, notes); each screen card ends with the front's task checklist and a notes box; manual test closes the page. Same family as the Payments guide. */
+:root {
+  --bg: #f5f7f6; --card: #ffffff; --fg: #16211d; --muted: #586560; --line: #dbe3df; --code-bg: #eef3f0;
+  --accent: #0f6b52;
+  --get: #12805c;  --get-bg: #e2f4ec;
+  --post: #2f5bd3; --post-bg: #e6edfd;
+  --put: #a66300;  --put-bg: #fcf0db;
+  --del: #c2364b;  --del-bg: #fce6e9;
+  --ok: #12805c;   --warn: #a66300;  --bad: #c2364b;
+  --u: #0f6b52;  --u-bg: #ddf1e8;
+  --a: #6a46c4;  --a-bg: #ede6fb;
+  --t: #3a7d2c;  --t-bg: #e7f3e2;
+  --bar: rgba(255,255,255,0.94);
+  --font-display: "Bricolage Grotesque", "IBM Plex Sans", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "IBM Plex Sans Arabic", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1412; --card: #151d1a; --fg: #e6eeea; --muted: #98a7a0; --line: #25332e; --code-bg: #1b2522;
+    --accent: #4fcf9f;
+    --get: #4fd29a; --get-bg: #12312a; --post: #86a8ff; --post-bg: #1a2648;
+    --put: #f3b14d; --put-bg: #3a2a10; --del: #ff8396; --del-bg: #3f1a22;
+    --ok: #4fd29a; --warn: #f3b14d; --bad: #ff8396;
+    --u: #4fcf9f; --u-bg: #12352a; --a: #b69bff; --a-bg: #261d40; --t: #8fd47d; --t-bg: #18301a;
+    --bar: rgba(21,29,26,0.95);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1412; --card: #151d1a; --fg: #e6eeea; --muted: #98a7a0; --line: #25332e; --code-bg: #1b2522;
+  --accent: #4fcf9f;
+  --get: #4fd29a; --get-bg: #12312a; --post: #86a8ff; --post-bg: #1a2648;
+  --put: #f3b14d; --put-bg: #3a2a10; --del: #ff8396; --del-bg: #3f1a22;
+  --ok: #4fd29a; --warn: #f3b14d; --bad: #ff8396;
+  --u: #4fcf9f; --u-bg: #12352a; --a: #b69bff; --a-bg: #261d40; --t: #8fd47d; --t-bg: #18301a;
+  --bar: rgba(21,29,26,0.95);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 32px 120px;
+}
+.wrap { max-width: 1000px; margin: 0 auto; display: grid; gap: 28px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(30px, 5vw, 44px); font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 26px; font-weight: 800; }
+h3 { font-size: 17px; font-weight: 600; }
+p { margin: 0; }
+code, pre { font-family: var(--font-mono); font-size: 13px; }
+:not(pre) > code { background: var(--code-bg); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+a { color: var(--accent); }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ar { font-family: "IBM Plex Sans Arabic", var(--font-body); direction: rtl; unicode-bidi: isolate; }
+
+.hero { display: grid; gap: 12px; }
+.lead { max-width: 74ch; color: var(--muted); }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--accent); font-weight: 600; }
+.nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.nav a { text-decoration: none; font-weight: 600; font-size: 13.5px; padding: 5px 11px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--fg); }
+.nav a.u { background: var(--u-bg); color: var(--u); border-color: transparent; }
+.nav a.a { background: var(--a-bg); color: var(--a); border-color: transparent; }
+.nav a.t { background: var(--t-bg); color: var(--t); border-color: transparent; }
+
+.part { display: grid; gap: 16px; }
+.ctl { display: grid; gap: 6px; padding: 16px 20px; border-radius: 14px; scroll-margin-top: 12px; }
+.ctl .num { font-family: var(--font-mono); font-size: 12.5px; font-weight: 600; }
+.ctl p { max-width: 74ch; }
+.ctl.u { background: var(--u-bg); } .ctl.u .num, .ctl.u h2 { color: var(--u); }
+.ctl.a { background: var(--a-bg); } .ctl.a .num, .ctl.a h2 { color: var(--a); }
+.ctl.t { background: var(--t-bg); } .ctl.t .num, .ctl.t h2 { color: var(--t); }
+.ctl.n { background: var(--code-bg); }
+
+.ep { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: grid; gap: 12px; min-width: 0; scroll-margin-top: 12px; }
+.ep-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.m { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; letter-spacing: 0.04em; }
+.m.get { background: var(--get-bg); color: var(--get); }
+.m.post { background: var(--post-bg); color: var(--post); }
+.m.put, .m.patch { background: var(--put-bg); color: var(--put); }
+.m.del { background: var(--del-bg); color: var(--del); }
+.path { font-family: var(--font-mono); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.tag { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; color: var(--warn); }
+.tag.chg { color: var(--a); }
+.tag.imp { color: var(--bad); }
+.todo li.important label { background: var(--del-bg); border-left: 3px solid var(--bad); }
+.todo li.important label:hover { background: var(--del-bg); }
+.who { font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--code-bg); color: var(--muted); }
+.brief { max-width: 78ch; }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+.io { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+.io > div { min-width: 0; display: grid; gap: 6px; align-content: start; }
+pre.code { margin: 0; background: var(--code-bg); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: pre; line-height: 1.5; }
+.case { border-top: 1px dashed var(--line); padding-top: 10px; display: grid; gap: 8px; min-width: 0; }
+.case > .lbl { color: var(--ok); }
+.bad > .lbl { color: var(--bad); }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th, td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+td code { white-space: pre-wrap; }
+.params td:first-child { font-family: var(--font-mono); font-size: 13px; white-space: nowrap; }
+.s { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 1px 7px; border-radius: 5px; white-space: nowrap; }
+.s.ok { background: var(--get-bg); color: var(--ok); }
+.s.b4 { background: var(--del-bg); color: var(--bad); }
+.s.b3 { background: var(--put-bg); color: var(--warn); }
+.dep { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.dep span.chip { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--code-bg); border: 1px solid var(--line); }
+.notes { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.tip { font-size: 14px; border-left: 3px solid var(--accent); padding: 6px 12px; background: var(--code-bg); border-radius: 0 8px 8px 0; }
+.tip.warn { border-left-color: var(--warn); }
+
+/* front task checklist */
+.todo-box { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 8px; min-width: 0; }
+.todo-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.todo-head .lbl { color: var(--accent); }
+.count { font-family: var(--font-mono); font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--code-bg); color: var(--muted); font-variant-numeric: tabular-nums; }
+.count.all { background: var(--get-bg); color: var(--ok); }
+.todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.todo label { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; padding: 6px 8px; border-radius: 8px; cursor: pointer; min-width: 0; }
+.todo label:hover { background: var(--code-bg); }
+.todo input[type="checkbox"] { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--ok); cursor: pointer; }
+.todo input:checked + span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }
+.todo span { min-width: 0; }
+.note-field { display: grid; gap: 4px; }
+.note-field textarea { width: 100%; min-height: 54px; resize: vertical; font: inherit; font-size: 14px; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+
+.flow ol { margin: 0; padding-left: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+.flow li { counter-increment: step; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 14px 56px; position: relative; display: grid; gap: 8px; min-width: 0; }
+.flow li::before { content: counter(step); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--t-bg); color: var(--t); font-family: var(--font-mono); font-weight: 600; font-size: 13px; display: grid; place-items: center; }
+.flow li.stage { counter-increment: none; background: none; border: 0; padding: 8px 0 0; font-family: var(--font-display); font-weight: 600; font-size: 16px; color: var(--t); }
+.flow li.stage::before { content: none; }
+.expect { color: var(--muted); font-size: 14px; }
+.expect b { color: var(--fg); }
+.foot { color: var(--muted); font-size: 13px; }
+
+/* save bar */
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--bar); border-top: 1px solid var(--line); backdrop-filter: blur(6px);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.savebar-in { max-width: 1000px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.prog { display: grid; gap: 4px; flex: 1 1 220px; min-width: 0; }
+.prog-text { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.prog-track { height: 6px; border-radius: 999px; background: var(--code-bg); overflow: hidden; }
+.prog-fill { height: 100%; width: 0; background: var(--ok); border-radius: 999px; transition: width .25s ease; }
+.save-msg { font-size: 13px; color: var(--muted); }
+.save-msg.dirty { color: var(--warn); font-weight: 600; }
+.save-msg.err { color: var(--bad); }
+.btn { font: inherit; font-weight: 600; font-size: 14px; padding: 8px 16px; border-radius: 9px; border: 0; background: var(--accent); color: var(--bg); cursor: pointer; }
+.btn[disabled] { opacity: .45; cursor: default; }
+@media (max-width: 520px) { .flow li { padding-left: 16px; padding-top: 50px; } .flow li.stage { padding-top: 8px; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+</style>
+<main id="guide" class="wrap">
+<header class="hero">
+  <span class="eyebrow">Motqin backend · response contract · for the front · updated 4 Dec 2026</span>
+  <h1>Motqin Response Contract Front Guide</h1>
+  <p class="lead">Response contract APIs for the front: tick each task when done, then press <b>Save progress</b>.</p>
+  <nav class="nav" aria-label="Sections">
+    <a class="u" href="#shape">The shape</a>
+    <a class="a" href="#lookups">Code lists</a>
+    <a class="u" href="#examples">Examples</a>
+    <a class="a" href="#changed">What changed</a>
+    <a class="u" href="#language">User language</a>
+    <a class="t" href="#test">Manual test</a>
+  </nav>
+</header>
+
+<article class="ep" id="cards">
+  <div class="ep-line"><span class="path">How each card is organized</span></div>
+  <div class="table-wrap"><table>
+    <tr><td><b>Header</b></td><td>Method (<span class="m get">GET</span> <span class="m post">POST</span> <span class="m put">PUT</span> <span class="m del">DELETE</span>), path, and <span class="who">who can call it</span>.</td></tr>
+    <tr><td><b>Brief</b></td><td>What it's for and which screen uses it.</td></tr>
+    <tr><td><b>Fields</b></td><td>Every input with its limits and meaning.</td></tr>
+    <tr><td><b style="color: var(--ok);">Valid</b></td><td>Real request and response: left is what you send, right is what you get.</td></tr>
+    <tr><td><b style="color: var(--bad);">Bad cases</b></td><td><b>Send</b> · <b>Get</b> · <b>Show</b> (the Arabic message).</td></tr>
+    <tr><td><b>Lookups</b></td><td>Endpoints it depends on.</td></tr>
+    <tr><td><b>Notes · front tasks</b></td><td>How to build the screen around it: one checkbox per thing the front must do (the counter shows how many are done). <b>Save progress</b> at the bottom saves the ticks for everyone.</td></tr>
+  </table></div>
+  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 3 Dec 2026. Responses are from a real run on the dev server.</p>
+</article>
+
+<article class="ep" id="general">
+  <div class="ep-line"><span class="path">General notes</span><span class="tag">new</span></div>
+  <div class="todo-box">
+    <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="general"></span></div>
+    <ul class="todo" data-group="general">
+      <li class="important"><label><input type="checkbox" id="t-gen-parser" data-task="gen-parser"><span><span class="tag imp">important</span> One response parser for every call: read <code>success</code>; on true use <code>data</code>, on false use <code>error.code</code>. No endpoint answers in another shape any more (except file downloads and the payment result pages).</span></label></li>
+      <li class="important"><label><input type="checkbox" id="t-gen-texts" data-task="gen-texts"><span><span class="tag imp">important</span> Never show <code>error.message</code>: it is English developer text. Show the code's <code>message</code> (Arabic) or <code>messageEn</code> from the two code lists.</span></label></li>
+      <li><label><input type="checkbox" id="t-gen-cache" data-task="gen-cache"><span>Load <code>GET /api/lookups/error-codes</code> and <code>GET /api/lookups/success-codes</code> at app start and keep them; refresh them after each release.</span></label></li>
+      <li><label><input type="checkbox" id="t-gen-unknown" data-task="gen-unknown"><span>An unknown code shows the general text of its status: <code>invalid_input</code> for 400, <code>not_found</code> for 404, <code>server_error</code> for 500.</span></label></li>
+      <li><label><input type="checkbox" id="t-gen-categories" data-task="gen-categories"><span>Question categories: send only the keys (<code>basics</code> / <code>important</code> / <code>extra</code>); the old Arabic names stop being accepted in this release.</span></label></li>
+    </ul>
+  </div>
+</article>
+
+<section class="part" id="shape">
+  <div class="ctl u"><span class="num">Every endpoint</span><h2>The shape</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">Success</span><span class="tag chg">changed</span></div>
+    <p class="brief">The payload is always in <code>data</code>. When the user should see a confirmation (a save, a delete), the reply also has <code>code</code>, a success code. Replies with nothing to show have no <code>code</code>. The old English <code>message</code> is gone.</p>
+    <div class="io">
+      <div><span class="lbl">Nothing to show</span><pre class="code">GET /api/users/me
+200
+{ "success": true,
+  "data": { "id": "362458c4-…", "fullName": "abdo sweilm",
+            …, "language": "ar" },
+  "error": null }</pre></div>
+      <div><span class="lbl">With a confirmation</span><pre class="code">DELETE /api/users/goals/90
+200
+{ "success": true, "data": null, "error": null,
+  "code": "goal_deleted" }</pre></div>
+    </div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="success"></span></div>
+      <ul class="todo" data-group="success">
+        <li><label><input type="checkbox" id="t-succ-toast" data-task="succ-toast"><span>When a success reply has <code>code</code>, show that code's text from the success-codes list (toast or banner).</span></label></li>
+        <li><label><input type="checkbox" id="t-succ-data" data-task="succ-data"><span>Every screen that read the payload at the top level (profile, lookups, subjects, plans, sessions, preferences, quotes, competition, …) now reads it from <code>data</code>.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">Failure</span><span class="tag chg">changed</span></div>
+    <p class="brief">Always <code>{ success: false, data: null, error: { code, message, details? } }</code>, with the HTTP status. <code>details</code> carries facts for the screen: field errors, a retry time, a quota.</p>
+    <div class="io">
+      <div><span class="lbl">Rule broken</span><pre class="code">PUT /api/users/me/language  { "language": "fr" }
+400
+{ "success": false, "data": null,
+  "error": { "code": "invalid_input",
+             "message": "Language must be \"ar\" or \"en\"." } }</pre></div>
+      <div><span class="lbl">Missing item</span><pre class="code">POST /api/spaced-repetition/end  { "sessionId": 99999999 }
+404
+{ "success": false, "data": null,
+  "error": { "code": "session_not_found",
+             "message": "Session not found." } }</pre></div>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">Field errors</span><span class="tag chg">changed</span></div>
+    <p class="brief"><code>error.code</code> is <code>validation_error</code>; <code>error.details</code> maps each field (camelCase, as you send it) to a list of codes. Before, the list held Arabic or English text.</p>
+    <div class="io">
+      <div><pre class="code">PUT /api/users/me
+{ "fullName": "xxx…101 chars", "description": "yyy…501 chars" }</pre></div>
+      <div><pre class="code">400
+{ "success": false, "data": null,
+  "error": { "code": "validation_error",
+    "message": "Invalid request body.",
+    "details": { "fullName": ["field_too_long"],
+                 "description": ["field_too_long"] } } }</pre></div>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Field code</th><th>When</th><th>Show</th></tr>
+      <tr><td><code>field_required</code></td><td>missing or empty</td><td class="ar">هذا الحقل مطلوب</td></tr>
+      <tr><td><code>field_too_long</code> · <code>field_too_short</code></td><td>length limits</td><td class="ar">النص أطول من المسموح · النص أقصر من المسموح</td></tr>
+      <tr><td><code>field_out_of_range</code></td><td>number limits</td><td class="ar">القيمة خارج النطاق المسموح</td></tr>
+      <tr><td><code>field_invalid_value</code></td><td>not one of the allowed values</td><td class="ar">القيمة غير صحيحة</td></tr>
+      <tr><td><code>field_invalid_format</code></td><td>wrong type or format (text for a number, bad JSON)</td><td class="ar">الصيغة غير صحيحة</td></tr>
+      <tr><td><code>invalid_phone</code> · <code>otp_required</code> · <code>invalid_inviter_code</code></td><td>phone, code and invite fields</td><td class="ar">رقم الموبايل غير صحيح · أدخل رمز التحقق · كود الدعوة غير صحيح</td></tr>
+    </table></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="fields"></span></div>
+      <ul class="todo" data-group="fields">
+        <li class="important"><label><input type="checkbox" id="t-fld-show" data-task="fld-show"><span><span class="tag imp">important</span> Show each code's text under its field. A <code>body</code> key means the whole request was unreadable: show the general message.</span></label></li>
+        <li><label><input type="checkbox" id="t-fld-upload" data-task="fld-upload"><span>Uploads answer <code>file_required</code>, <code>file_too_large</code>, <code>invalid_image</code>, <code>invalid_pdf</code>, <code>invalid_file</code> or <code>old_excel_file</code> as <code>error.code</code>.</span></label></li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="part" id="lookups">
+  <div class="ctl a"><span class="num">LookupsController · /api/lookups</span><h2>Code lists</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m get">GET</span><span class="path">/api/lookups/success-codes</span><span class="who">anyone</span><span class="tag">new</span></div>
+    <p class="brief">Every success code (102 today) with its group and both texts.</p>
+    <div class="case"><span class="lbl">Valid</span>
+      <pre class="code">{ "success": true, "data": [
+  { "code": "saved", "group": "General", "message": "تم الحفظ", "messageEn": "Saved" },
+  { "code": "goal_deleted", "group": "Profile", "message": "تم حذف الهدف", "messageEn": "Goal deleted" },
+  … ], "error": null }</pre></div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m get">GET</span><span class="path">/api/lookups/error-codes</span><span class="who">anyone</span><span class="tag chg">changed</span></div>
+    <p class="brief">Every error code (183 today) with status, group and both texts, now inside <code>data</code>. New: <code>forbidden</code>, the <code>field_*</code> codes, <code>otp_invalid</code>, <code>otp_expired</code>, <code>otp_not_requested</code>, <code>otp_blocked</code>, <code>otp_cooldown</code>, <code>phone_taken</code>, <code>same_phone</code>, <code>phone_not_verified</code>, <code>session_not_found</code>, <code>plan_block_active</code>, <code>preferences_required</code>, <code>preferences_exist</code>, <code>file_required</code>, <code>file_too_large</code>, <code>invalid_pdf</code>, <code>old_excel_file</code>.</p>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="lists"></span></div>
+      <ul class="todo" data-group="lists">
+        <li><label><input type="checkbox" id="t-lists-data" data-task="lists-data"><span>Every lookup (countries, governorates, week days, error codes, …) is now inside <code>data</code>: update the lookup loaders.</span></label></li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="part" id="examples">
+  <div class="ctl u"><span class="num">Auth layer · guests</span><h2>Examples</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">401 · 403 · guest walls</span><span class="who">any endpoint</span><span class="tag chg">changed</span></div>
+    <p class="brief">These used to come back with an empty body or their own shape; now they are ordinary failures.</p>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td>no token, or an expired one</td><td><span class="s b4">401</span> <code>unauthorized</code></td><td class="ar">يرجى تسجيل الدخول مرة أخرى</td></tr>
+        <tr><td>a bad refresh token</td><td><span class="s b4">401</span> <code>unauthorized</code></td><td class="ar">يرجى تسجيل الدخول مرة أخرى</td></tr>
+        <tr><td>a student or guest on an admin route</td><td><span class="s b4">403</span> <code>forbidden</code></td><td class="ar">ليس لديك صلاحية لهذا الإجراء</td></tr>
+        <tr><td>a guest on a registered-only route</td><td><span class="s b4">403</span> <code>registration_required</code></td><td class="ar">أنشئ حسابك للمتابعة</td></tr>
+        <tr><td>a guest past the free sessions</td><td><span class="s b4">403</span> <code>guest_limit_reached</code>, <code>details: { feature, remaining, resetsAt }</code></td><td class="ar">انتهت المحاولات المجانية، أنشئ حسابك للمتابعة</td></tr>
+        <tr><td>codes asked for too often</td><td><span class="s b4">429</span> <code>otp_blocked</code> / <code>otp_cooldown</code>, <code>details: { retryAfterSeconds, blocked }</code></td><td class="ar">طلبت أكواداً كثيرة، حاول لاحقاً · انتظر قليلاً قبل طلب كود جديد</td></tr>
+      </table></div></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="auth"></span></div>
+      <ul class="todo" data-group="auth">
+        <li><label><input type="checkbox" id="t-auth-401" data-task="auth-401"><span>On 401: refresh the token once and retry; still 401 → sign-in.</span></label></li>
+        <li><label><input type="checkbox" id="t-auth-otp" data-task="auth-otp"><span>Sign-in code screen: read <code>data.sms.code</code> for the debug code (it's no longer in a message), and <code>data.resendCooldownSeconds</code> / <code>data.resendsRemaining</code> for the countdown.</span></label></li>
+        <li><label><input type="checkbox" id="t-auth-sr" data-task="auth-sr"><span>End of a review session: show the reply's <code>code</code> (<code>review_questions_left</code>, <code>review_done_early</code>, <code>lesson_studied</code>, <code>review_done</code>, <code>all_reviews_done</code>) and build the details from <code>data</code>.</span></label></li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="part" id="changed">
+  <div class="ctl a"><span class="num">All controllers</span><h2>What changed</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">By reply type</span><span class="tag chg">changed</span></div>
+    <div class="table-wrap"><table>
+      <tr><th>Reply before</th><th>Where</th><th>Now</th></tr>
+      <tr><td>Already <code>{ success, data, error }</code></td><td>payments, tracking tables, mentors, news, questions, admin</td><td>Same; the English <code>message</code> became <code>code</code>.</td></tr>
+      <tr><td>The object itself</td><td>users/me, lookups, subjects, study plans, study sessions, spaced repetition, competition</td><td>Inside <code>data</code>.</td></tr>
+      <tr><td><code>{ success, message, data }</code> or <code>{ success, message, errors }</code></td><td>auth, users/goals, user-preferences, distraction-blocker, quotes, chat</td><td>Success in <code>data</code> (+ <code>code</code>); failure in <code>error</code>.</td></tr>
+      <tr><td>Empty body (204, 404, 401, 403)</td><td>study plans, sessions, subjects, admin users, every 401/403</td><td>Envelope; deletes and edits answer 200 with <code>deleted</code> / <code>saved</code>.</td></tr>
+      <tr><td>Chat hub errors as text</td><td>SignalR <code>/chatHub</code></td><td>The <code>HubException</code> message is an error code.</td></tr>
+    </table></div>
+    <p class="foot">Unchanged: Excel export (a file), payment result pages (HTML), webhooks and the public news pages.</p>
+  </article>
+</section>
+
+<section class="part" id="language">
+  <div class="ctl u"><span class="num">UsersController · /api/users/me</span><h2>User language</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m put">PUT</span><span class="path">/api/users/me/language</span><span class="who">registered user · guest</span><span class="tag">new</span></div>
+    <p class="brief">Called by the app's language toggle. Saves the user's language for the texts the server writes itself: the SMS code, default plan titles, the Excel export and the AI planner's summary. Every account starts in Arabic; sign-up takes no language.</p>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
+      <tr><td>language</td><td>required · <code>"ar"</code> or <code>"en"</code></td><td>The language the user picked.</td></tr>
+    </table></div>
+    <div class="case"><span class="lbl">Valid</span>
+      <div class="io">
+        <div><pre class="code">{ "language": "en" }</pre></div>
+        <div><pre class="code">200
+{ "success": true,
+  "data": { "language": "en" },
+  "error": null }</pre></div>
+      </div></div>
+    <div class="case bad"><span class="lbl">Bad cases</span>
+      <div class="table-wrap"><table>
+        <tr><th>Send</th><th>Get</th><th>Show</th></tr>
+        <tr><td><code>{ "language": "fr" }</code> or <code>{}</code></td><td><span class="s b4">400</span> <code>invalid_input</code></td><td class="ar">القيمة المدخلة غير صحيحة</td></tr>
+        <tr><td>no token</td><td><span class="s b4">401</span> <code>unauthorized</code></td><td class="ar">يرجى تسجيل الدخول مرة أخرى</td></tr>
+      </table></div></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="lang-put"></span></div>
+      <ul class="todo" data-group="lang-put">
+        <li class="important"><label><input type="checkbox" id="t-lang-send" data-task="lang-send"><span><span class="tag imp">important</span> On every toggle press, switch the app's texts and direction (RTL for Arabic, LTR for English) at once and send the new language; don't wait for the reply.</span></label></li>
+        <li><label><input type="checkbox" id="t-lang-before-signin" data-task="lang-before-signin"><span>Before sign-in there is no token: keep the choice on the device and send it right after sign-in or after the guest account is made.</span></label></li>
+        <li><label><input type="checkbox" id="t-lang-retry" data-task="lang-retry"><span>If the call fails (no network), keep the screen in the new language and send it again on the next app open.</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="ep">
+    <div class="ep-line"><span class="m get">GET</span><span class="path">/api/users/me</span><span class="who">registered user · guest</span><span class="tag chg">changed</span></div>
+    <p class="brief">The profile inside <code>data</code>, with <code>language</code> at the end: where the toggle stands.</p>
+    <div class="case"><span class="lbl">Valid</span>
+      <pre class="code">{ "success": true,
+  "data": { "id": "362458c4-…", "fullName": "abdo sweilm",
+            …, "language": "en" },
+  "error": null }</pre></div>
+    <div class="todo-box">
+      <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="lang-get"></span></div>
+      <ul class="todo" data-group="lang-get">
+        <li><label><input type="checkbox" id="t-lang-load" data-task="lang-load"><span>After sign-in on a new device, set the app's language and the toggle from <code>data.language</code>.</span></label></li>
+        <li><label><input type="checkbox" id="t-lang-texts" data-task="lang-texts"><span>Show every code's text in the toggle's language: <code>message</code> for Arabic, <code>messageEn</code> for English (error and success codes alike).</span></label></li>
+      </ul>
+    </div>
+  </article>
+</section>
+
+<section class="part" id="test">
+  <div class="ctl t"><span class="num">Manual test</span><h2>Testing the response contract</h2></div>
+
+  <article class="ep">
+    <div class="ep-line"><span class="path">What you need</span></div>
+    <div class="table-wrap"><table class="params">
+      <tr><th>Item</th><th>Value</th></tr>
+      <tr><td>Account</td><td>The test account from <code>POST /api/auth/test-phone-login</code>; a guest from <code>POST /api/auth/guest</code>.</td></tr>
+    </table></div>
+  </article>
+
+  <div class="flow"><ol>
+    <li><div class="ep-line"><span class="m get">GET</span><span class="path">/api/users/me</span> with no token</div>
+      <p class="expect"><b>401</b> <code>unauthorized</code> in the envelope.</p></li>
+    <li><div class="ep-line"><span class="m get">GET</span><span class="path">/api/users/me</span> signed in</div>
+      <p class="expect"><b>200</b>, the profile inside <code>data</code>.</p></li>
+    <li><div class="ep-line"><span class="m put">PUT</span><span class="path">/api/users/me</span> <code>{ "fullName": "" }</code>, then <code>{ "region": "Cairo" }</code></div>
+      <p class="expect"><b>400</b> <code>validation_error</code>: <code>fullName: [field_required]</code>, then <code>region: [field_invalid_format]</code>.</p></li>
+    <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/users/goals</span> <code>{ "title": "test" }</code>, then <span class="m del">DELETE</span> it</div>
+      <p class="expect"><b>200</b> with <code>code: goal_created</code>, then <code>code: goal_deleted</code>.</p></li>
+    <li><div class="ep-line"><span class="m get">GET</span><span class="path">/api/admin/bundles</span> as a guest</div>
+      <p class="expect"><b>403</b> <code>forbidden</code>. <code>GET /api/tracking-tables</code> as a guest: <b>403</b> <code>registration_required</code>.</p></li>
+    <li><div class="ep-line"><span class="m put">PUT</span><span class="path">/api/users/me/language</span> <code>{ "language": "fr" }</code>, then <code>{ "language": "en" }</code></div>
+      <p class="expect"><b>400</b> <code>invalid_input</code>, then <b>200</b> <code>data.language: "en"</code>; <code>GET /api/users/me</code> shows <code>"language": "en"</code>. Put it back to <code>"ar"</code> after.</p></li>
+  </ol></div>
+  <p class="foot">Responses captured on 3 December 2026 from a local server on the shared dev database. The test goal was deleted.</p>
+</section>
+
+</main>
+
+<div class="savebar" id="savebar">
+  <div class="savebar-in">
+    <div class="prog">
+      <span class="prog-text" id="prog-text">Front tasks</span>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill"></div></div>
+    </div>
+    <span class="save-msg" id="save-msg">Loading…</span>
+    <button class="btn" id="save-btn" type="button" disabled>Save progress</button>
+  </div>
+</div>
+
+<script type="application/json" id="page-state">{"done":{},"notes":{},"savedAt":null}</script>
+<script id="page-script">
+(function () {
+  // Capture the authored parts before anything changes the page; the saved version is rebuilt from these + state.
+  var GUIDE_SRC = document.getElementById('guide').innerHTML;
+  var SAVEBAR_SRC = document.getElementById('savebar').outerHTML;
+  var STYLE_SRC = document.getElementById('page-style').textContent;
+  var SCRIPT_SRC = document.getElementById('page-script').textContent;
+  var END = '<' + '/script>';
+  var SKELETON = '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>';
+  var HEAD_SRC = '<title>Motqin Response Contract Front Guide</title>\n'
+    + '<meta name="claude:viewport-fit-sides" content="cover">\n'
+    + '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+    + '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">\n';
+  var PENDING_KEY = 'motqinContractGuide.pending';
+  var SCROLL_KEY = 'motqinContractGuide.scroll';
+
+  function readState() {
+    try {
+      var s = JSON.parse(document.getElementById('page-state').textContent || '{}');
+      return { done: s.done || {}, notes: s.notes || {}, savedAt: s.savedAt || null };
+    } catch (e) { return { done: {}, notes: {}, savedAt: null }; }
+  }
+  function ssGet(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} }
+
+  var saved = readState();
+  var work = { done: Object.assign({}, saved.done), notes: Object.assign({}, saved.notes) };
+
+  // Changes kept from before a reload (a save that lost a race, or the reload after our own save).
+  var pending = ssGet(PENDING_KEY);
+  if (pending) {
+    ssDel(PENDING_KEY);
+    try {
+      var p = JSON.parse(pending);
+      Object.keys(p.done || {}).forEach(function (k) { work.done[k] = !!p.done[k]; });
+      Object.keys(p.notes || {}).forEach(function (k) { work.notes[k] = String(p.notes[k]); });
+    } catch (e) {}
+  }
+  var scroll = ssGet(SCROLL_KEY);
+  if (scroll) { ssDel(SCROLL_KEY); var y = parseInt(scroll, 10); if (!isNaN(y)) requestAnimationFrame(function () { window.scrollTo(0, y); }); }
+
+  var boxes = Array.prototype.slice.call(document.querySelectorAll('input[data-task]'));
+  var notes = Array.prototype.slice.call(document.querySelectorAll('textarea[data-note]'));
+  var btn = document.getElementById('save-btn');
+  var msg = document.getElementById('save-msg');
+  var progText = document.getElementById('prog-text');
+  var progFill = document.getElementById('prog-fill');
+  var art = null, ready = false, readOnly = false, busy = false, notice = '';
+
+  function changes() {
+    var d = { done: {}, notes: {} }, n = 0;
+    boxes.forEach(function (b) { var k = b.dataset.task; if (!!work.done[k] !== !!saved.done[k]) { d.done[k] = !!work.done[k]; n++; } });
+    notes.forEach(function (t) { var k = t.dataset.note; if ((work.notes[k] || '') !== (saved.notes[k] || '')) { d.notes[k] = work.notes[k] || ''; n++; } });
+    d.count = n;
+    return d;
+  }
+
+  function fmt(iso) {
+    try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; }
+  }
+
+  function renderStatus() {
+    var total = boxes.length, done = boxes.filter(function (b) { return !!work.done[b.dataset.task]; }).length;
+    progText.textContent = done + ' of ' + total + ' front tasks done';
+    progFill.style.width = (total ? Math.round(done * 100 / total) : 0) + '%';
+    document.querySelectorAll('[data-count-for]').forEach(function (c) {
+      var g = c.getAttribute('data-count-for');
+      var list = document.querySelectorAll('ul[data-group="' + g + '"] input[data-task]');
+      var dn = 0; list.forEach(function (b) { if (work.done[b.dataset.task]) dn++; });
+      c.textContent = dn + ' / ' + list.length;
+      c.classList.toggle('all', list.length > 0 && dn === list.length);
+    });
+    var ch = changes().count;
+    msg.className = 'save-msg';
+    if (busy) { msg.textContent = 'Saving…'; }
+    else if (notice) { msg.textContent = notice; msg.classList.add('err'); }
+    else if (readOnly) { msg.textContent = ch ? 'View only: ' + ch + ' change' + (ch > 1 ? 's' : '') + ' on this screen, not saved.' : 'View only: ticks stay on this screen.'; }
+    else if (ch) { msg.textContent = ch + ' unsaved change' + (ch > 1 ? 's' : ''); msg.classList.add('dirty'); }
+    else if (!ready) { msg.textContent = 'Connecting…'; }
+    else { msg.textContent = saved.savedAt ? 'All saved · ' + fmt(saved.savedAt) : 'Nothing ticked yet'; }
+    btn.disabled = busy || readOnly || !ready || ch === 0;
+    btn.hidden = readOnly;
+  }
+
+  boxes.forEach(function (b) {
+    b.checked = !!work.done[b.dataset.task];
+    b.addEventListener('change', function () { work.done[b.dataset.task] = b.checked; notice = ''; renderStatus(); });
+  });
+  notes.forEach(function (t) {
+    t.value = work.notes[t.dataset.note] || '';
+    t.addEventListener('input', function () { work.notes[t.dataset.note] = t.value; notice = ''; renderStatus(); });
+  });
+
+  function buildDoc(state) {
+    var json = JSON.stringify(state).replace(/</g, '\\u003c');
+    return SKELETON + HEAD_SRC
+      + '<style id="page-style">' + STYLE_SRC + '</style>\n'
+      + '<main id="guide" class="wrap">' + GUIDE_SRC + '</main>\n\n'
+      + SAVEBAR_SRC + '\n'
+      + '<script type="application/json" id="page-state">' + json + END + '\n'
+      + '<script id="page-script">' + SCRIPT_SRC + END + '\n'
+      + '</body></html>';
+  }
+
+  function cleanState() {
+    var done = {}, nts = {};
+    boxes.forEach(function (b) { if (work.done[b.dataset.task]) done[b.dataset.task] = true; });
+    notes.forEach(function (t) { var v = (work.notes[t.dataset.note] || ''); if (v.trim()) nts[t.dataset.note] = v; });
+    return { done: done, notes: nts, savedAt: new Date().toISOString() };
+  }
+
+  btn.addEventListener('click', function () {
+    if (!art || busy || readOnly) return;
+    var ch = changes();
+    if (!ch.count) return;
+    busy = true; notice = ''; renderStatus();
+    ssSet(PENDING_KEY, JSON.stringify({ done: ch.done, notes: ch.notes }));
+    ssSet(SCROLL_KEY, String(Math.round(window.scrollY)));
+    art.publish(buildDoc(cleanState())).then(function () {
+      busy = false; msg.textContent = 'Saved. Reloading…';
+    }, function (e) {
+      busy = false;
+      var code = e && e.code;
+      if (code === 'conflict') { msg.textContent = 'Someone saved first. Reloading; your changes come back as unsaved.'; return; }
+      ssDel(PENDING_KEY); ssDel(SCROLL_KEY);
+      if (['not_writer', 'not_granted', 'consent_required', 'capability_disabled', 'capability_removed', 'not_declared'].indexOf(code) >= 0) { readOnly = true; }
+      else if (code === 'rate_limited') { notice = 'Saving too often. Wait a minute, then save again.'; }
+      else { notice = 'Couldn’t save. Check your connection and save again.'; }
+      renderStatus();
+    });
+  });
+
+  renderStatus();
+  var use = window.claude && typeof window.claude.use === 'function' ? window.claude.use('artifact') : Promise.resolve(null);
+  Promise.resolve(use).then(function (a) {
+    art = a; ready = true; if (!a) readOnly = true; renderStatus();
+  }, function () { ready = true; readOnly = true; renderStatus(); });
+})();
+</script>
+
+</body></html>

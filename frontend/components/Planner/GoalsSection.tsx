@@ -32,7 +32,11 @@ import { TaskPriority } from "@/app/types/planner.types";
 import { GoalPicker } from "@/components/Planner/GoalPicker";
 import { PerformanceSwitch } from "@/components/ui/PerformanceSwitch";
 import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
-import { aiService, ToBePlannedPlanPayload } from "@/app/services/motqin";
+import { aiService, AiPlanResult, ToBePlannedPlanPayload } from "@/app/services/motqin";
+import { AiPlanResultDialog } from "@/components/Planner/AiPlanResultDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const importanceFor: Record<TaskPriority, string> = {
   low: "low",
@@ -90,7 +94,7 @@ const buildSubTasks = (
 
   return Array.from({ length: count }, (_, i) => ({
     id: `sub-${i}`,
-    title: count > 1 ? `${title} - المهمة ${i + 1}` : title,
+    title: count > 1 ? tx(`${title} - المهمة ${i + 1}`, `${title} - Task ${i + 1}`) : title,
     dayIndex: (i % WEEKDAY_NAMES.length) + 1,
     estimatedMinutes: perTaskMinutes,
   }));
@@ -146,6 +150,7 @@ interface GoalsSectionProps {
 }
 
 export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const [source, setSource] = useState<GoalSource>("systematic");
 
@@ -163,16 +168,23 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
   const [subTasks, setSubTasks] = useState<GoalSubTask[]>([]);
 
   const [goals, setGoals] = useState<Goal[]>([]);
+  // What the AI planner answered — shown in a popup; closing it moves on to
+  // the planned week (onPlanned).
+  const [planResult, setPlanResult] = useState<AiPlanResult | null>(null);
 
   const generatePlan = useMutation({
     mutationFn: (items: Goal[]) => aiService.planWithAi(items.flatMap(goalToPlanItems)),
-    onSuccess: () => {
-      toast.success("تم توليد خطة الأسبوع القادم");
+    onSuccess: (result) => {
       setGoals([]);
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
-      onPlanned?.();
+      if (result) {
+        setPlanResult(result);
+      } else {
+        toastSuccess("تم توليد خطة الأسبوع القادم", "Next week's plan is ready");
+        onPlanned?.();
+      }
     },
-    onError: (error) => toast.error(studyPlanErrorMessage(error, "تعذر توليد الخطة، حاول مرة أخرى.")),
+    onError: (error) => toast.error(studyPlanErrorMessage(error, t("تعذر توليد الخطة، حاول مرة أخرى.", "Couldn't generate the plan, try again."))),
   });
 
   const { data: subjects } = useGetSubjects();
@@ -198,7 +210,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       buildSubTasks(
         next.breakdownCount ?? breakdownCount,
         next.estimatedHours ?? estimatedHours,
-        (next.title ?? resolvedTitle) || "مهمة"
+        (next.title ?? resolvedTitle) || t("مهمة", "Task")
       )
     );
   };
@@ -257,13 +269,12 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
   return (
     <div
-      dir="rtl"
       className="mt-4 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900"
     >
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <Target className="text-blue-600 dark:text-blue-400" size={22} />
         <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-          أهداف الأسبوع القادم
+          {t("أهداف الأسبوع القادم", "Next week's goals")}
         </h2>
 
         {onBack && (
@@ -274,20 +285,22 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
           >
             <ArrowRight size={14} />
             <CalendarClock size={14} />
-            العودة إلى الأوقات المشغولة
+            {t("العودة إلى الأوقات المشغولة", "Back to busy times")}
           </button>
         )}
       </div>
       <p className="mb-6 text-sm text-zinc-500 dark:text-zinc-400">
-        أضف هنا الأهداف التي تريد تحقيقها في الأسبوع القادم، وسيقوم الذكاء
-        الاصطناعي بتوزيعها على أيام الأسبوع تلقائيًا.
+        {t(
+          "أضف هنا الأهداف التي تريد تحقيقها في الأسبوع القادم، وسيقوم الذكاء الاصطناعي بتوزيعها على أيام الأسبوع تلقائيًا.",
+          "Add the goals you want to reach next week, and AI will spread them across the days of the week for you.",
+        )}
       </p>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* مصدر الهدف */}
         <div className="space-y-4 rounded-xl border border-zinc-100 p-4 dark:border-zinc-800">
           <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">
-            مصدر الهدف
+            {t("مصدر الهدف", "Goal source")}
           </h3>
 
           <div className="inline-flex items-center gap-1.5 rounded-2xl bg-zinc-100 p-1.5 dark:bg-zinc-800">
@@ -304,7 +317,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               )}
             >
-              هدف من الدروس
+              {t("هدف من الدروس", "Goal from lessons")}
             </button>
             <button
               type="button"
@@ -319,7 +332,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   : "text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-200"
               )}
             >
-              هدف عادي
+              {t("هدف عادي", "Regular goal")}
             </button>
           </div>
 
@@ -327,7 +340,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  المادة
+                  {t("المادة", "Subject")}
                 </label>
                 <Select
                   value={subjectId}
@@ -338,16 +351,16 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   }}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="اختر المادة">
+                    <SelectValue placeholder={t("اختر المادة", "Choose the subject")}>
                       {(v: string | null) =>
                         v
                           ? subjects?.find((s) => String(s.subjectID) === v)
                               ?.name
-                          : "اختر المادة"
+                          : t("اختر المادة", "Choose the subject")
                       }
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
+                  <SelectContent>
                     {subjects?.map((subject) => (
                       <SelectItem
                         key={subject.subjectID}
@@ -362,7 +375,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                  الدرس
+                  {t("الدرس", "Lesson")}
                 </label>
                 <Select
                   value={lessonId}
@@ -379,7 +392,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   <SelectTrigger className="w-full">
                     <SelectValue
                       placeholder={
-                        lessonsLoading ? "جارِ التحميل..." : "اختر الدرس"
+                        lessonsLoading ? t("جارِ التحميل...", "Loading...") : t("اختر الدرس", "Choose the lesson")
                       }
                     >
                       {(v: string | null) =>
@@ -388,12 +401,12 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                               (l) => String(l.lessonId) === v
                             )?.title
                           : lessonsLoading
-                          ? "جارِ التحميل..."
-                          : "اختر الدرس"
+                          ? t("جارِ التحميل...", "Loading...")
+                          : t("اختر الدرس", "Choose the lesson")
                       }
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
+                  <SelectContent>
                     {lessonsData?.lessons?.map((lesson) => (
                       <SelectItem
                         key={lesson.lessonId}
@@ -409,7 +422,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
           ) : (
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                عنوان الهدف
+                {t("عنوان الهدف", "Goal title")}
               </label>
               <input
                 value={regularTitle}
@@ -417,7 +430,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   setRegularTitle(e.target.value);
                   regenerateSubTasks({ title: e.target.value.trim() });
                 }}
-                placeholder="مثال: مراجعة الفصل الثاني"
+                placeholder={t("مثال: مراجعة الفصل الثاني", "e.g. Review chapter two")}
                 className="w-full rounded-xl border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-zinc-700 dark:text-zinc-100 dark:focus:ring-blue-950"
               />
             </div>
@@ -427,12 +440,12 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
         {/* تفاصيل الهدف */}
         <div className="space-y-4 rounded-xl border border-zinc-100 p-4 dark:border-zinc-800">
           <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">
-            تفاصيل الهدف
+            {t("تفاصيل الهدف", "Goal details")}
           </h3>
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              فئة الهدف <span className="font-normal text-zinc-400">(اختياري)</span>
+              {t("فئة الهدف", "Goal category")} <span className="font-normal text-zinc-400">{t("(اختياري)", "(optional)")}</span>
             </label>
             <GoalPicker
               value={goalCategoryId}
@@ -445,7 +458,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              الساعات المقدرة
+              {t("الساعات المقدرة", "Estimated hours")}
             </label>
             <NumberStepper
               value={estimatedHours}
@@ -456,13 +469,13 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               min={0.5}
               max={40}
               step={0.5}
-              suffix=" س"
+              suffix={t(" س", " h")}
             />
           </div>
 
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              تقسيم المهام (عدد الأيام)
+              {t("تقسيم المهام (عدد الأيام)", "Split into tasks (number of days)")}
             </label>
             <NumberStepper
               value={breakdownCount}
@@ -478,7 +491,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              الأولوية
+              {t("الأولوية", "Priority")}
             </label>
             <Select
               value={priority}
@@ -491,7 +504,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   }
                 </SelectValue>
               </SelectTrigger>
-              <SelectContent dir="rtl">
+              <SelectContent>
                 {goalPriorityOptions.map((opt) => (
                   <SelectItem key={opt.value} value={opt.value}>
                     {opt.label}
@@ -504,21 +517,21 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
           <div className="space-y-1.5">
             <label className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
               <StickyNote size={13} />
-              ملاحظات للمخطط الذكي (اختياري)
+              {t("ملاحظات للمخطط الذكي (اختياري)", "Notes for the smart planner (optional)")}
             </label>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
-              placeholder="مثال: أفضّل الدراسة صباحًا، أو ركّز على حل التمارين أكثر من القراءة"
+              placeholder={t("مثال: أفضّل الدراسة صباحًا، أو ركّز على حل التمارين أكثر من القراءة", "e.g. I prefer studying in the morning, or focus on exercises more than reading")}
               className="w-full resize-none rounded-xl border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-zinc-700 dark:text-zinc-100 dark:focus:ring-blue-950"
             />
             <p className="text-[11px] text-zinc-400">
-              كل سطر يُرسل كملاحظة مستقلة تساعد الذكاء الاصطناعي على توزيع المهام بشكل أفضل.
+              {t("كل سطر يُرسل كملاحظة مستقلة تساعد الذكاء الاصطناعي على توزيع المهام بشكل أفضل.", "Each line is sent as its own note to help AI spread the tasks better.")}
             </p>
           </div>
 
-          <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} />
+          <PerformanceSwitch checked={countsInPerformance} onChange={setCountsInPerformance} className="flex w-fit" />
         </div>
       </div>
 
@@ -526,7 +539,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       {subTasks.length > 0 && resolvedTitle && (
         <div className="mt-6 space-y-2">
           <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">
-            المهام التفصيلية
+            {t("المهام التفصيلية", "Detailed tasks")}
           </h3>
 
           <div className="space-y-2">
@@ -552,7 +565,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                       }
                     </SelectValue>
                   </SelectTrigger>
-                  <SelectContent dir="rtl">
+                  <SelectContent>
                     {WEEKDAY_NAMES.map((dayName, dayIdx) => (
                       <SelectItem key={dayName} value={String(dayIdx + 1)}>
                         {dayName}
@@ -572,7 +585,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   }
                   className="w-20 rounded-lg border border-zinc-200 bg-transparent px-2 py-1.5 text-center text-sm text-zinc-900 outline-none focus:border-blue-400 dark:border-zinc-700 dark:text-zinc-100"
                 />
-                <span className="text-xs text-zinc-400">دقيقة</span>
+                <span className="text-xs text-zinc-400">{t("دقيقة", "min")}</span>
               </div>
             ))}
           </div>
@@ -587,7 +600,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
           disabled={!isValid}
           className="px-6"
         >
-          إضافة الهدف إلى القائمة
+          {t("إضافة الهدف إلى القائمة", "Add the goal to the list")}
         </Button>
       </div>
 
@@ -595,7 +608,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       {goals.length > 0 && (
         <div className="mt-8 space-y-3 border-t border-zinc-100 pt-6 dark:border-zinc-800">
           <h3 className="mb-2 text-sm font-bold text-zinc-700 dark:text-zinc-300">
-            أهداف الأسبوع القادم ({goals.length})
+            {t("أهداف الأسبوع القادم", "Next week's goals")} ({goals.length})
           </h3>
 
           {goals.map((goal) => (
@@ -604,7 +617,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               className="animate-in fade-in-0 zoom-in-95 relative overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-100 p-5 shadow-md shadow-indigo-500/10 duration-300 dark:border-indigo-900/50 dark:from-indigo-950/30 dark:via-zinc-900 dark:to-blue-950/40"
             >
               <Sparkles
-                className="pointer-events-none absolute -left-3 -top-3 text-indigo-100 dark:text-indigo-900/50"
+                className="pointer-events-none absolute -end-3 -top-3 text-indigo-100 dark:text-indigo-900/50"
                 size={80}
                 strokeWidth={1}
               />
@@ -634,11 +647,11 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                         }
                       </span>
                       <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-zinc-500 shadow-sm dark:bg-zinc-800 dark:text-zinc-400">
-                        {goal.estimatedHours} س · مقسم إلى {goal.breakdownCount}
+                        {t(`${goal.estimatedHours} س · مقسم إلى ${goal.breakdownCount}`, `${goal.estimatedHours} h · split into ${goal.breakdownCount}`)}
                       </span>
                       {goal.countsInPerformance === false && (
                         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                          لا يُحسب في الأداء
+                          {t("لا يُحسب في الأداء", "Doesn't count in performance")}
                         </span>
                       )}
                     </div>
@@ -679,17 +692,27 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
             <Sparkles size={20} />
           )}
           {generatePlan.isPending
-            ? "جاري توليد الخطة..."
-            : "توليد خطة الأسبوع القادم بالذكاء الاصطناعي"}
+            ? t("جاري توليد الخطة...", "Generating the plan...")
+            : t("توليد خطة الأسبوع القادم بالذكاء الاصطناعي", "Generate next week's plan with AI")}
         </button>
 
         {goals.length === 0 && (
           <p className="mt-2 flex items-center justify-center gap-1 text-center text-xs text-zinc-400">
             <RefreshCw size={12} />
-            أضف هدفًا واحدًا على الأقل ليتمكن الذكاء الاصطناعي من توليد الخطة
+            {t("أضف هدفًا واحدًا على الأقل ليتمكن الذكاء الاصطناعي من توليد الخطة", "Add at least one goal so AI can generate the plan")}
           </p>
         )}
       </div>
+
+      {planResult && (
+        <AiPlanResultDialog
+          result={planResult}
+          onClose={() => {
+            setPlanResult(null);
+            onPlanned?.();
+          }}
+        />
+      )}
     </div>
   );
 }

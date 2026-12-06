@@ -4,10 +4,11 @@
 
 import {
   QUESTION_CATEGORIES,
-  isQuestionCategory,
+  toCategoryKey,
   type QuestionCategoryValue,
 } from "../constants/question.constants";
 import { base64ToJpegFile } from "./image";
+import { tx } from "@/app/lib/i18n";
 
 export const MIN_OPTIONS = 2;
 
@@ -56,18 +57,18 @@ export function validateQuestionDraft(draft: QuestionDraft): QuestionDraftErrors
   const options = filled(draft.options);
   const correct = draft.correctIndex !== null ? draft.options[draft.correctIndex]?.trim() : "";
 
-  if (!draft.description.trim()) errors.description = "الوصف مطلوب.";
-  if (!draft.explanation.trim()) errors.explanation = "الشرح مطلوب.";
-  if (!draft.mcqText.trim()) errors.mcqText = "نص السؤال مطلوب.";
+  if (!draft.description.trim()) errors.description = tx("الوصف مطلوب.", "The description is required.");
+  if (!draft.explanation.trim()) errors.explanation = tx("الشرح مطلوب.", "The explanation is required.");
+  if (!draft.mcqText.trim()) errors.mcqText = tx("نص السؤال مطلوب.", "The question text is required.");
 
-  if (options.length < MIN_OPTIONS) errors.options = "أضف خيارين على الأقل.";
-  else if (new Set(options).size !== options.length) errors.options = "لا يمكن تكرار نفس الخيار.";
-  else if (!correct) errors.options = "اختر الإجابة الصحيحة بالضغط على الدائرة بجانبها.";
+  if (options.length < MIN_OPTIONS) errors.options = tx("أضف خيارين على الأقل.", "Add at least two options.");
+  else if (new Set(options).size !== options.length) errors.options = tx("لا يمكن تكرار نفس الخيار.", "The same option can't be repeated.");
+  else if (!correct) errors.options = tx("اختر الإجابة الصحيحة بالضغط على الدائرة بجانبها.", "Choose the correct answer by clicking the circle next to it.");
 
   if (draft.withFib) {
-    if (!draft.fibText.trim()) errors.fibText = "نص سؤال أكمل الفراغ مطلوب.";
+    if (!draft.fibText.trim()) errors.fibText = tx("نص سؤال أكمل الفراغ مطلوب.", "The fill-in-the-blank text is required.");
     if (filled(draft.correctTexts).length === 0)
-      errors.correctTexts = "أضف إجابة مقبولة واحدة على الأقل.";
+      errors.correctTexts = tx("أضف إجابة مقبولة واحدة على الأقل.", "Add at least one accepted answer.");
   }
 
   return errors;
@@ -141,9 +142,7 @@ export async function aiQuestionToDraft(
   }
 
   return {
-    category: isQuestionCategory(question.questionCategory)
-      ? question.questionCategory
-      : QUESTION_CATEGORIES[0].value,
+    category: toCategoryKey(question.questionCategory) ?? QUESTION_CATEGORIES[0].value,
     title: question.title ?? "",
     description: question.description ?? "",
     explanation: question.explanation ?? "",

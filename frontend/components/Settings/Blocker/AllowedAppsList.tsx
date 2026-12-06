@@ -2,6 +2,7 @@
 
 import { Smartphone, X } from "lucide-react";
 import { KNOWN_APPS } from "@/app/constants/distraction-blocker.constants";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface AllowedAppsListProps {
   apps: string[];
@@ -12,10 +13,11 @@ interface AllowedAppsListProps {
 // The web can't see what's installed on the phone, so apps are only added
 // from the phone. Here the student can see the list and take apps off it.
 export const AllowedAppsList = ({ apps, onRemove, disabled }: AllowedAppsListProps) => {
+  const { t } = useI18n();
   if (apps.length === 0) {
     return (
       <p className="rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-        لا توجد تطبيقات مسموحة، فكل التطبيقات تُحجب أثناء الحجب.
+        {t("لا توجد تطبيقات مسموحة، فكل التطبيقات تُحجب أثناء الحجب.", "No allowed apps, so every app is blocked during a block.")}
       </p>
     );
   }
@@ -55,8 +57,8 @@ export const AllowedAppsList = ({ apps, onRemove, disabled }: AllowedAppsListPro
                 title={appId}
                 className={
                   known
-                    ? "truncate text-right text-[11px] text-zinc-500 dark:text-zinc-400"
-                    : "truncate text-right text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                    ? "truncate text-start text-[11px] text-zinc-500 dark:text-zinc-400"
+                    : "truncate text-start text-sm font-medium text-zinc-800 dark:text-zinc-200"
                 }
               >
                 {appId}
@@ -67,8 +69,8 @@ export const AllowedAppsList = ({ apps, onRemove, disabled }: AllowedAppsListPro
               type="button"
               onClick={() => onRemove(appId)}
               disabled={disabled}
-              aria-label={`إزالة ${known?.name ?? appId} من المسموحة`}
-              title="إزالة من المسموحة"
+              aria-label={t(`إزالة ${known?.name ?? appId} من المسموحة`, `Remove ${known?.name ?? appId} from allowed apps`)}
+              title={t("إزالة من المسموحة", "Remove from allowed apps")}
               className="flex size-8 shrink-0 items-center justify-center rounded-full text-zinc-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 dark:hover:bg-red-950/30 dark:hover:text-red-400"
             >
               <X size={16} />

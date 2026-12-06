@@ -16,17 +16,19 @@ import { shortName } from "@/app/lib/user";
 import { momentMs } from "@/app/lib/date";
 import UserAvatar from "@/components/ui/UserAvatar";
 import ReportCommentDialog from "./ReportCommentDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 function timeAgo(isoDate: string) {
   const diffMs = Date.now() - (momentMs(isoDate) ?? Date.now());
   const minutes = Math.floor(diffMs / 60000);
 
-  if (minutes < 1) return "الآن";
-  if (minutes < 60) return `منذ ${minutes} د`;
+  if (minutes < 1) return tx("الآن", "now");
+  if (minutes < 60) return tx(`منذ ${minutes} د`, `${minutes}m ago`);
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `منذ ${hours} س`;
+  if (hours < 24) return tx(`منذ ${hours} س`, `${hours}h ago`);
   const days = Math.floor(hours / 24);
-  return `منذ ${days} يوم`;
+  return tx(`منذ ${days} يوم`, `${days}d ago`);
 }
 
 
@@ -117,7 +119,7 @@ function CommentBox({
       />
       {remaining <= 50 && (
         <span
-          className={`pointer-events-none absolute bottom-1 left-3 text-[10px] tabular-nums ${
+          className={`pointer-events-none absolute bottom-1 end-3 text-[10px] tabular-nums ${
             remaining === 0 ? "text-red-500 dark:text-red-400" : "text-zinc-400"
           }`}
         >
@@ -128,11 +130,12 @@ function CommentBox({
   );
 }
 
-// Long comments are clamped with a "عرض المزيد" toggle, Facebook-style.
+// Long comments are clamped with a t("عرض المزيد", "Show more") toggle, Facebook-style.
 const LONG_TEXT_CHARS = 180;
 const LONG_TEXT_LINES = 3;
 
 function CommentText({ content }: { content: string }) {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const isLong = content.length > LONG_TEXT_CHARS || content.split("\n").length > LONG_TEXT_LINES;
 
@@ -151,7 +154,7 @@ function CommentText({ content }: { content: string }) {
           onClick={() => setExpanded((open) => !open)}
           className="mt-0.5 text-xs font-semibold text-zinc-500 hover:text-blue-600 dark:hover:text-blue-400"
         >
-          {expanded ? "عرض أقل" : "عرض المزيد"}
+          {expanded ? t("عرض أقل", "Show less") : t("عرض المزيد", "Show more")}
         </button>
       )}
     </div>
@@ -170,6 +173,7 @@ function ReplyBox({
   replyingTo?: string;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const [text, setText] = useState("");
   const { mutate: addComment, isPending } = useAddQuoteComment();
 
@@ -201,14 +205,14 @@ function ReplyBox({
         onChange={setText}
         onSubmit={submit}
         onCancel={onDone}
-        placeholder={replyingTo ? `الرد على ${replyingTo}...` : "اكتب ردًا..."}
+        placeholder={replyingTo ? t(`الرد على ${replyingTo}...`, `Reply to ${replyingTo}...`) : t("اكتب ردًا...", "Write a reply...")}
         className="rounded-2xl border border-zinc-200 bg-white px-3 py-1.5 focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900"
       />
       <button
         type="button"
         onClick={submit}
         disabled={isPending || !text.trim()}
-        title="إرسال الرد"
+        title={t("إرسال الرد", "Send the reply")}
         className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-600 dark:bg-blue-700 text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-40"
       >
         <Send size={14} />
@@ -216,7 +220,7 @@ function ReplyBox({
       <button
         type="button"
         onClick={onDone}
-        title="إلغاء"
+        title={t("إلغاء", "Cancel")}
         className="shrink-0 text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-300"
       >
         <X size={16} />
@@ -238,6 +242,7 @@ function CommentItem({
   // show, Facebook-style, since deep threads render at one indent.
   replyingTo?: string;
 }) {
+  const { t } = useI18n();
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [draft, setDraft] = useState(comment.content);
@@ -294,7 +299,7 @@ function CommentItem({
 
           {replyingTo && !isEditing && (
             <p className="mt-0.5 flex items-center gap-1 text-[11px] text-zinc-400">
-              <CornerDownLeft size={11} /> ردًا على {replyingTo}
+              <CornerDownLeft size={11} /> {t("ردًا على", "replying to")} {replyingTo}
             </p>
           )}
 
@@ -332,7 +337,7 @@ function CommentItem({
             </div>
           ) : removedByAdmin ? (
             <p className="mt-1 flex items-center gap-1.5 text-sm italic text-zinc-400">
-              <ShieldOff size={14} /> تم حذف هذا التعليق من قِبل الإدارة
+              <ShieldOff size={14} /> {t("تم حذف هذا التعليق من قِبل الإدارة", "This comment was removed by the admins")}
             </p>
           ) : (
             <CommentText content={comment.content} />
@@ -346,7 +351,7 @@ function CommentItem({
               onClick={() => setReplying((open) => !open)}
               className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
             >
-              <Reply size={12} /> رد
+              <Reply size={12} /> {t("رد", "Reply")}
             </button>
             {isOwnComment ? (
               <>
@@ -355,7 +360,7 @@ function CommentItem({
                   onClick={() => setIsEditing(true)}
                   className="flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
                 >
-                  <Pencil size={12} /> تعديل
+                  <Pencil size={12} /> {t("تعديل", "Edit")}
                 </button>
                 <button
                   type="button"
@@ -363,13 +368,13 @@ function CommentItem({
                   disabled={isDeleting}
                   className="flex items-center gap-1 hover:text-red-600 dark:hover:text-red-400"
                 >
-                  <Trash2 size={12} /> حذف
+                  <Trash2 size={12} /> {t("حذف", "Delete")}
                 </button>
               </>
             ) : (
               reported ? (
                 <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <FlagOff size={12} /> تم الإبلاغ
+                  <FlagOff size={12} /> {t("تم الإبلاغ", "Reported")}
                 </span>
               ) : (
                 <button
@@ -377,7 +382,7 @@ function CommentItem({
                   onClick={() => setReporting(true)}
                   className="flex items-center gap-1 hover:text-amber-600 dark:hover:text-amber-400"
                 >
-                  <Flag size={12} /> إبلاغ
+                  <Flag size={12} /> {t("إبلاغ", "Report")}
                 </button>
               )
             )}
@@ -402,12 +407,12 @@ function CommentItem({
             >
               <CornerDownLeft size={12} />
               {showReplies
-                ? "إخفاء الردود"
+                ? t("إخفاء الردود", "Hide replies")
                 : replies.length === 1
-                  ? "عرض الرد"
+                  ? t("عرض الرد", "Show the reply")
                   : replies.length === 2
-                    ? "عرض الردّين"
-                    : `عرض ${replies.length} ردود`}
+                    ? t("عرض الردّين", "Show 2 replies")
+                    : t(`عرض ${replies.length} ردود`, `Show ${replies.length} replies`)}
             </button>
 
             {showReplies && (
@@ -437,14 +442,14 @@ function CommentItem({
 
       {confirmingDelete && (
         <ConfirmDialog
-          title="حذف التعليق"
+          title={t("حذف التعليق", "Delete the comment")}
           message={
             comment.replies?.length
-              ? "سيتم حذف هذا التعليق وكل الردود عليه. لا يمكن التراجع عن هذا الإجراء."
-              : "هل أنت متأكد من حذف هذا التعليق؟ لا يمكن التراجع عن هذا الإجراء."
+              ? t("سيتم حذف هذا التعليق وكل الردود عليه. لا يمكن التراجع عن هذا الإجراء.", "This comment and all its replies will be deleted. This can't be undone.")
+              : t("هل أنت متأكد من حذف هذا التعليق؟ لا يمكن التراجع عن هذا الإجراء.", "Delete this comment? This can't be undone.")
           }
-          confirmLabel="حذف"
-          cancelLabel="إلغاء"
+          confirmLabel={t("حذف", "Delete")}
+          cancelLabel={t("إلغاء", "Cancel")}
           onCancel={() => setConfirmingDelete(false)}
           onConfirm={() => {
             deleteComment(comment.id, { onSuccess: () => setConfirmingDelete(false) });
@@ -462,6 +467,7 @@ export default function QuoteComments({
   quoteId: number;
   comments: QuoteComment[];
 }) {
+  const { t } = useI18n();
   const [newComment, setNewComment] = useState("");
   const [expanded, setExpanded] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -508,11 +514,11 @@ export default function QuoteComments({
       >
         <span className="flex items-center gap-1.5">
           <MessageCircle size={15} className="text-blue-600 dark:text-blue-400" />
-          التعليقات ({total})
+          {t("التعليقات", "Comments")} ({total})
         </span>
         {canToggle && (
           <span className="flex items-center gap-1 text-xs font-semibold text-zinc-400">
-            {expanded ? "عرض أقل" : "عرض الكل"}
+            {expanded ? t("عرض أقل", "Show less") : t("عرض الكل", "Show all")}
             {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </span>
         )}
@@ -523,7 +529,7 @@ export default function QuoteComments({
           value={newComment}
           onChange={setNewComment}
           onSubmit={handleSubmit}
-          placeholder="اكتب تعليقًا..."
+          placeholder={t("اكتب تعليقًا...", "Write a comment...")}
           className="rounded-2xl border border-zinc-200 bg-transparent px-4 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-zinc-700 dark:focus:ring-blue-950"
         />
         <button
@@ -541,7 +547,7 @@ export default function QuoteComments({
           {showTopLabel && (
             <p className="mt-5 flex items-center gap-1 text-[11px] font-semibold text-zinc-400">
               <Flame size={12} className="text-orange-500 dark:text-orange-400" />
-              التعليق الأكثر تفاعلًا
+              {t("التعليق الأكثر تفاعلًا", "Most popular comment")}
             </p>
           )}
 
@@ -564,11 +570,11 @@ export default function QuoteComments({
             >
               {expanded ? (
                 <>
-                  <ChevronUp size={14} /> عرض أقل
+                  <ChevronUp size={14} /> {t("عرض أقل", "Show less")}
                 </>
               ) : (
                 <>
-                  <ChevronDown size={14} /> عرض كل التعليقات ({thread.length})
+                  <ChevronDown size={14} /> {t("عرض كل التعليقات", "Show all comments")} ({thread.length})
                 </>
               )}
             </button>
@@ -576,7 +582,7 @@ export default function QuoteComments({
         </>
       ) : (
         <p className="mt-5 text-center text-sm text-zinc-400">
-          لا توجد تعليقات بعد، كن أول من يعلّق
+          {t("لا توجد تعليقات بعد، كن أول من يعلّق", "No comments yet; be the first to comment")}
         </p>
       )}
     </div>

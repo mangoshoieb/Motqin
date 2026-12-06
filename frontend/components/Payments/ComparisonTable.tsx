@@ -11,6 +11,7 @@ import {
   type PlanTier,
 } from "@/app/lib/payments";
 import { Bundle, BundleFeature } from "@/app/types/payment.types";
+import { useI18n } from "@/app/hooks/useI18n";
 
 function ValueCell({ feature }: { feature: BundleFeature | undefined }) {
   if (!feature || feature.access === "Off") return <Minus size={16} className="mx-auto text-zinc-300 dark:text-zinc-600" />;
@@ -33,6 +34,7 @@ export function ComparisonTable({
   tiers: PlanTier[];
   term: TermMonths;
 }) {
+  const { t } = useI18n();
   const columns = tiers.map((t) => ({ tier: t.tier, bundle: t.terms[term] ?? t.terms[1] }));
   const reference = columns[0]?.bundle ?? free;
   if (!reference) return null;
@@ -57,10 +59,10 @@ export function ComparisonTable({
             >
               <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-4">
                 <span className="flex-1 font-bold text-zinc-900 dark:text-zinc-100">
-                  {tier === "Free" ? "مجانية" : TIER_META[tier]?.name ?? tier}
+                  {tier === "Free" ? t("مجانية", "Free") : TIER_META[tier]?.name ?? tier}
                 </span>
                 <span className="text-sm text-zinc-500">
-                  {tier === "Free" ? "للجميع" : `${formatMoney(Math.round(bundle.price / term))} ج.م شهريًا`}
+                  {tier === "Free" ? t("للجميع", "For everyone") : t(`${formatMoney(Math.round(bundle.price / term))} ج.م شهريًا`, `EGP ${formatMoney(Math.round(bundle.price / term))} / month`)}
                 </span>
                 <ChevronDown size={18} className="text-zinc-400 transition group-open:rotate-180" />
               </summary>
@@ -93,17 +95,17 @@ export function ComparisonTable({
       <table className="w-full min-w-[720px] border-collapse text-sm">
         <thead>
           <tr className="border-b border-zinc-200 dark:border-zinc-800">
-            <th className="w-[34%] px-5 py-4 text-start font-semibold text-zinc-500">الميزة</th>
+            <th className="w-[34%] px-5 py-4 text-start font-semibold text-zinc-500">{t("الميزة", "Feature")}</th>
             <th className="bg-zinc-50 px-4 py-4 text-center dark:bg-zinc-950/40">
-              <span className="block font-bold text-zinc-900 dark:text-zinc-100">مجانية</span>
-              <span className="text-xs font-normal text-zinc-500">للجميع</span>
+              <span className="block font-bold text-zinc-900 dark:text-zinc-100">{t("مجانية", "Free")}</span>
+              <span className="text-xs font-normal text-zinc-500">{t("للجميع", "For everyone")}</span>
             </th>
             {columns.map(({ tier, bundle }) => (
               <th key={tier} className="px-4 py-4 text-center">
                 <span className="block font-bold text-zinc-900 dark:text-zinc-100">{TIER_META[tier]?.name ?? tier}</span>
                 {bundle && (
                   <span className="text-xs font-normal text-zinc-500">
-                    {formatMoney(Math.round(bundle.price / term))} ج.م شهريًا
+                    {t(`${formatMoney(Math.round(bundle.price / term))} ج.م شهريًا`, `EGP ${formatMoney(Math.round(bundle.price / term))} / month`)}
                   </span>
                 )}
               </th>

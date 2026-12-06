@@ -9,36 +9,39 @@ import { bundleName, formatDay, formatEgp } from "@/app/lib/payments";
 import { Bundle, PurchaseOperation, PurchaseResult } from "@/app/types/payment.types";
 import { KeptGroups } from "./BillingBits";
 import { primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 const TITLES: Record<PurchaseOperation, string> = {
-  Purchase: "تم الاشتراك بنجاح",
-  Renewal: "تم التجديد بنجاح",
-  Upgrade: "تمت الترقية بنجاح",
+  get Purchase() { return tx("تم الاشتراك بنجاح", "Subscribed"); },
+  get Renewal() { return tx("تم التجديد بنجاح", "Renewed"); },
+  get Upgrade() { return tx("تمت الترقية بنجاح", "Upgraded"); },
 };
 
 // After a purchase: what was bought, until when, what was paid and what's
 // left in the wallet — all from the purchase response, with no extra call.
 // Every purchase starts at once (purchase, renewal or upgrade).
 export function SubscriptionSuccess({ result, bundle }: { result: PurchaseResult; bundle: Bundle }) {
+  const { t } = useI18n();
   const sub = result.subscription;
   const name = bundleName(bundle);
 
   const rows: { label: string; value: React.ReactNode; tone?: "good" | "strong" }[] = [
-    { label: "الباقة", value: name },
-    { label: "العملية", value: OPERATION_META[result.operation]?.label ?? result.operation },
-    { label: "الحالة", value: "مفعّلة الآن", tone: "good" },
-    { label: "الفترة", value: `${formatDay(sub.startDate)} — ${formatDay(sub.endDate)}` },
+    { label: t("الباقة", "Plan"), value: name },
+    { label: t("العملية", "Operation"), value: OPERATION_META[result.operation]?.label ?? result.operation },
+    { label: t("الحالة", "Status"), value: t("مفعّلة الآن", "Active now"), tone: "good" },
+    { label: t("الفترة", "Period"), value: `${formatDay(sub.startDate)} — ${formatDay(sub.endDate)}` },
   ];
-  if (sub.listPrice > 0) rows.push({ label: "سعر الباقة", value: formatEgp(sub.listPrice) });
+  if (sub.listPrice > 0) rows.push({ label: t("سعر الباقة", "Plan price"), value: formatEgp(sub.listPrice) });
   if (sub.discountAmount > 0) {
     rows.push({
-      label: sub.couponCode ? `الخصم (كوبون ${sub.couponCode})` : "الخصم",
+      label: sub.couponCode ? t(`الخصم (كوبون ${sub.couponCode})`, `Discount (coupon ${sub.couponCode})`) : t("الخصم", "Discount"),
       value: `- ${formatEgp(sub.discountAmount)}`,
       tone: "good",
     });
   }
-  rows.push({ label: "المدفوع من المحفظة", value: formatEgp(result.amountCharged), tone: "strong" });
-  rows.push({ label: "رصيدك الآن", value: formatEgp(result.walletBalance) });
+  rows.push({ label: t("المدفوع من المحفظة", "Paid from the wallet"), value: formatEgp(result.amountCharged), tone: "strong" });
+  rows.push({ label: t("رصيدك الآن", "Your balance now"), value: formatEgp(result.walletBalance) });
 
   return (
     <motion.div
@@ -56,11 +59,11 @@ export function SubscriptionSuccess({ result, bundle }: { result: PurchaseResult
         >
           <CheckCircle2 size={34} />
         </motion.div>
-        <h2 className="mt-4 text-2xl font-extrabold">{TITLES[result.operation] ?? "تم بنجاح"}</h2>
+        <h2 className="mt-4 text-2xl font-extrabold">{TITLES[result.operation] ?? t("تم بنجاح", "Done")}</h2>
         <p className="mt-1 text-sm text-emerald-50">
-          استمتع بمزايا {name} حتى {formatDay(sub.endDate)}.
+          {t(`استمتع بمزايا ${name} حتى ${formatDay(sub.endDate)}.`, `Enjoy ${name} until ${formatDay(sub.endDate)}.`)}
         </p>
-        <Sparkles size={18} className="absolute top-5 left-6 opacity-60" />
+        <Sparkles size={18} className="absolute top-5 end-6 opacity-60" />
       </div>
 
       <div className="px-8 py-6">
@@ -85,14 +88,14 @@ export function SubscriptionSuccess({ result, bundle }: { result: PurchaseResult
           <KeptGroups groups={sub.groups} className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-800" />
         ) : null}
 
-        <p className="mt-4 text-xs text-zinc-400">رقم الاشتراك {sub.id}</p>
+        <p className="mt-4 text-xs text-zinc-400">{t("رقم الاشتراك", "Subscription no.")} {sub.id}</p>
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <Link href="/settings/billing/limits" className={cn(primaryButton, "flex-1")}>
-            حدود باقتي
+            {t("حدود باقتي", "My plan limits")}
           </Link>
           <Link href="/settings/billing/transactions" className={cn(secondaryButton, "flex-1")}>
-            الإيصال وسجل المعاملات
+            {t("الإيصال وسجل المعاملات", "Receipt and transactions")}
           </Link>
         </div>
       </div>

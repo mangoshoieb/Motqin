@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface DurationFieldsProps {
   // Total minutes — what the API and the callers work in.
@@ -18,10 +19,11 @@ interface DurationFieldsProps {
 export function DurationFields({
   minutes,
   onChange,
-  label = "المدة",
+  label,
   inputClassName,
   labelClassName,
 }: DurationFieldsProps) {
+  const { t } = useI18n();
   const safe = Number.isFinite(minutes) && minutes > 0 ? Math.floor(minutes) : 0;
   const hours = Math.floor(safe / 60);
   const rest = safe % 60;
@@ -34,10 +36,10 @@ export function DurationFields({
 
   return (
     <div className={labelClassName}>
-      {label}
-      <div className="mt-1 flex items-end gap-2" dir="rtl">
+      {label ?? t("المدة", "Duration")}
+      <div className="mt-1 flex items-end gap-2">
         <label className="flex flex-1 flex-col gap-0.5 text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
-          ساعات
+          {t("ساعات", "Hours")}
           <input
             type="number"
             inputMode="numeric"
@@ -45,13 +47,13 @@ export function DurationFields({
             value={hours}
             onChange={(event) => update(Number(event.target.value), rest)}
             onFocus={(event) => event.currentTarget.select()}
-            aria-label="الساعات"
+            aria-label={t("الساعات", "Hours")}
             className={cn(inputClassName, "!mt-0 tabular-nums")}
           />
         </label>
         <span className="pb-2.5 text-sm font-bold text-zinc-400">:</span>
         <label className="flex flex-1 flex-col gap-0.5 text-[11px] font-normal text-zinc-500 dark:text-zinc-400">
-          دقائق
+          {t("دقائق", "Minutes")}
           <input
             type="number"
             inputMode="numeric"
@@ -60,7 +62,7 @@ export function DurationFields({
             value={rest}
             onChange={(event) => update(hours, Number(event.target.value))}
             onFocus={(event) => event.currentTarget.select()}
-            aria-label="الدقائق"
+            aria-label={t("الدقائق", "Minutes")}
             className={cn(inputClassName, "!mt-0 tabular-nums")}
           />
         </label>

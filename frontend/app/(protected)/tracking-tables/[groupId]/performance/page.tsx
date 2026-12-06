@@ -13,12 +13,14 @@ import Skeleton from "@/components/ui/Skeleton";
 import { primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
 import { ExamCard, Highlights, OverallCard, StandingPick } from "@/components/TrackingTables/performance/cards";
 import { StudentFilter, StudentsTable } from "@/components/TrackingTables/performance/StudentsTable";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const NO_FILTER: StudentFilter = { pick: null, flag: "", search: "" };
 
 // How the class did across the exams the teacher picks. It only reads, so
 // assistants can open it on any shared table.
 export default function PerformanceReportPage() {
+  const { t } = useI18n();
   const { groupId } = useParams<{ groupId: string }>();
   const { data: table, isLoading: tableLoading, error: tableError } = useTableHeader(groupId);
   const report = usePerformanceReport(groupId);
@@ -72,7 +74,7 @@ export default function PerformanceReportPage() {
 
   const reportError = report.error
     ? getApiErrorStatus(report.error) === 404 && apiErrorCode(report.error) !== "table_not_found"
-      ? "تقرير الأداء غير متاح على الخادم بعد."
+      ? t("تقرير الأداء غير متاح على الخادم بعد.", "The performance report isn't on the server yet.")
       : getApiErrorMessage(report.error)
     : null;
 
@@ -82,7 +84,7 @@ export default function PerformanceReportPage() {
         href={`/tracking-tables/${groupId}`}
         className="inline-flex items-center gap-1 text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
       >
-        <ChevronRight size={16} /> {table?.groupName ?? "الجدول"}
+        <ChevronRight size={16} /> {table?.groupName ?? t("الجدول", "Table")}
       </Link>
 
       <header className="mt-3 flex items-center gap-3">
@@ -90,7 +92,7 @@ export default function PerformanceReportPage() {
           <BarChart3 size={24} />
         </span>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">تقرير الأداء</h1>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t("تقرير الأداء", "Performance report")}</h1>
           {table ? (
             <p className="truncate text-sm text-zinc-500">{table.groupName}</p>
           ) : (
@@ -107,10 +109,10 @@ export default function PerformanceReportPage() {
         <Skeleton className="mt-6 h-32 w-full rounded-3xl" />
       ) : examColumns.length === 0 ? (
         <div className="mt-6 rounded-3xl border-2 border-dashed border-zinc-300 bg-white px-6 py-14 text-center dark:border-zinc-700 dark:bg-zinc-900">
-          <p className="font-bold text-zinc-900 dark:text-zinc-100">لا توجد أعمدة امتحانات في هذا الجدول</p>
-          <p className="mt-1 text-sm text-zinc-500">أضف عمودًا من نوع «امتحان» وسجّل الدرجات، ثم عد إلى هنا.</p>
+          <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد أعمدة امتحانات في هذا الجدول", "This table has no exam columns")}</p>
+          <p className="mt-1 text-sm text-zinc-500">{t("أضف عمودًا من نوع «امتحان» وسجّل الدرجات، ثم عد إلى هنا.", "Add an \"Exam\" column and enter the scores, then come back here.")}</p>
           <Link href={`/tracking-tables/${groupId}`} className={cn(primaryButton, "mt-5")}>
-            العودة إلى الجدول
+            {t("العودة إلى الجدول", "Back to the table")}
           </Link>
         </div>
       ) : (
@@ -119,7 +121,7 @@ export default function PerformanceReportPage() {
           <section className="mt-6 flex flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="me-auto font-bold text-zinc-900 dark:text-zinc-100">
-                الامتحانات{" "}
+                {t("الامتحانات", "Exams")}{" "}
                 <span className="font-normal text-zinc-500">
                   ({formatNumber(chosen.length)} / {formatNumber(Math.min(examColumns.length, MAX_REPORT_EXAMS))})
                 </span>
@@ -135,7 +137,7 @@ export default function PerformanceReportPage() {
                 }
                 className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
               >
-                {chosen.length === Math.min(examColumns.length, MAX_REPORT_EXAMS) ? "إلغاء الكل" : "كل الامتحانات"}
+                {chosen.length === Math.min(examColumns.length, MAX_REPORT_EXAMS) ? t("إلغاء الكل", "Clear all") : t("كل الامتحانات", "All exams")}
               </button>
               <button
                 type="button"
@@ -144,7 +146,7 @@ export default function PerformanceReportPage() {
                 className={primaryButton}
               >
                 {report.isPending ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-                عرض التقرير
+                {t("عرض التقرير", "Show the report")}
               </button>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -172,12 +174,14 @@ export default function PerformanceReportPage() {
             </div>
             <p className="flex items-start gap-1.5 text-xs text-zinc-500">
               <Info size={13} className="mt-0.5 shrink-0" />
-              الامتحانات بلا تاريخ: لتقرير أسبوعي أو شهري اختر امتحانات تلك الفترة. تُرتَّب بترتيب أعمدة الجدول، من
-              الأقدم إلى الأحدث.
+              {t(
+                "الامتحانات بلا تاريخ: لتقرير أسبوعي أو شهري اختر امتحانات تلك الفترة. تُرتَّب بترتيب أعمدة الجدول، من الأقدم إلى الأحدث.",
+                "Exams have no date: for a weekly or monthly report, choose that period's exams. They're ordered like the table's columns, oldest to newest.",
+              )}
             </p>
             {stale && (
               <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">
-                غيّرت الامتحانات المختارة. اضغط «عرض التقرير» لتحديثه.
+                {t("غيّرت الامتحانات المختارة. اضغط «عرض التقرير» لتحديثه.", "You changed the chosen exams. Click \"Show the report\" to update it.")}
               </p>
             )}
           </section>
@@ -226,7 +230,7 @@ export default function PerformanceReportPage() {
               </div>
 
               <Link href={`/tracking-tables/${groupId}`} className={cn(secondaryButton, "self-start")}>
-                <ChevronRight size={16} /> العودة إلى الجدول
+                <ChevronRight size={16} /> {t("العودة إلى الجدول", "Back to the table")}
               </Link>
             </div>
           )}

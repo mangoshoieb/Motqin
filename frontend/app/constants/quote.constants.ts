@@ -1,4 +1,5 @@
 import { ReactionType } from "../types/quote.types";
+import { tx } from "@/app/lib/i18n";
 
 export const QUOTE_API_ROUTES = {
   TODAY: "/quotes/today",
@@ -12,26 +13,12 @@ export const QUOTE_API_ROUTES = {
   ACADEMIC_DAY: "/quotes/academic-day",
 };
 
-// Quote Front Guide error codes → Arabic toast. The server catalogue's own
-// copy wins when it lists the code.
-export const QUOTE_ERROR_DEFAULTS: Record<string, string> = {
-  comment_required: "اكتب تعليقك أولاً",
-  comment_too_long: "التعليق أطول من 300 حرف",
-  parent_comment_deleted: "تم حذف هذا التعليق، لا يمكن الرد عليه",
-  invalid_parent_comment: "لا يمكن الرد على هذا التعليق",
-  comment_not_found: "التعليق غير موجود أو تم حذفه",
-  not_comment_owner: "لا يمكنك تعديل تعليق شخص آخر",
-  quote_not_found: "الاقتباس غير موجود",
-  quote_not_published: "هذا الاقتباس لم يُنشر بعد",
-  invalid_reaction: "نوع التفاعل غير صحيح",
-};
-
 // reactionType -> emoji/label mapping. The backend enum (1-5) isn't labeled
 // in swagger yet, so this is a placeholder pending confirmation.
 export const reactionOptions: { type: ReactionType; emoji: string; label: string }[] = [
-  { type: 1, emoji: "👍", label: "مفيد" },
-  { type: 2, emoji: "❤️", label: "ألهمني" },
-  { type: 3, emoji: "🔥", label: "بحماس" },
-  { type: 4, emoji: "👏", label: "رائع" },
-  { type: 5, emoji: "😢", label: "مؤثر" },
+  { type: 1, emoji: "👍", get label() { return tx("مفيد", "Helpful"); } },
+  { type: 2, emoji: "❤️", get label() { return tx("ألهمني", "Inspiring"); } },
+  { type: 3, emoji: "🔥", get label() { return tx("بحماس", "Motivating"); } },
+  { type: 4, emoji: "👏", get label() { return tx("رائع", "Great"); } },
+  { type: 5, emoji: "😢", get label() { return tx("مؤثر", "Moving"); } },
 ];

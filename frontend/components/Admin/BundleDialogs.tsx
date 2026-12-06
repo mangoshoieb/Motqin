@@ -25,6 +25,9 @@ import {
   draftFromDiscounts,
   type DiscountDraft,
 } from "./GroupDiscountsEditor";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type SaveError = { message: string; extra?: string[] };
 
@@ -34,9 +37,9 @@ const readError = (error: unknown): SaveError => {
 };
 
 const DURATIONS = [
-  { days: 30, label: "شهر" },
-  { days: 180, label: "6 أشهر" },
-  { days: 365, label: "سنة" },
+  { days: 30, get label() { return tx("شهر", "1 month"); } },
+  { days: 180, get label() { return tx("6 أشهر", "6 months"); } },
+  { days: 365, get label() { return tx("سنة", "1 year"); } },
 ];
 
 // Create a paid plan, or edit one's details. On edit the features are kept
@@ -50,6 +53,7 @@ export function BundleInfoDialog({
   freeBundle?: Bundle; // a new plan starts from Free's limits
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const system = bundle && bundle.kind !== "Paid";
   const [title, setTitle] = useState(bundle?.title ?? "");
   const [description, setDescription] = useState(bundle?.description ?? "");
@@ -70,11 +74,11 @@ export function BundleInfoDialog({
   const daysNum = Number(days);
   const problem =
     title.trim().length < 2
-      ? "العنوان من 2 إلى 100 حرف"
+      ? t("العنوان من 2 إلى 100 حرف", "The title is 2 to 100 characters")
       : !system && !(priceNum >= 1 && priceNum <= 100_000)
-        ? "السعر من 1 إلى 100,000 ج.م"
+        ? t("السعر من 1 إلى 100,000 ج.م", "The price is EGP 1 to 100,000")
         : !system && !(Number.isInteger(daysNum) && daysNum >= 1 && daysNum <= 3650)
-          ? "المدة من 1 إلى 3650 يوم"
+          ? t("المدة من 1 إلى 3650 يوم", "The duration is 1 to 3650 days")
           : (!system && discountsProblem(discounts)) ||
             (!bundle && catalogue.length ? featuresProblem(catalogue, features) : null);
 
@@ -100,7 +104,8 @@ export function BundleInfoDialog({
       },
       {
         onSuccess: () => {
-          toast.success(bundle ? "تم حفظ الباقة. المشتركون الحاليون يحتفظون بما اشتروه." : "تم إنشاء الباقة");
+          if (bundle) toastSuccess("تم حفظ الباقة. المشتركون الحاليون يحتفظون بما اشتروه.", "Plan saved. Current subscribers keep what they bought.");
+          else toastSuccess("تم إنشاء الباقة", "Plan created");
           onClose();
         },
         onError: (err) => setError(readError(err)),
@@ -110,32 +115,32 @@ export function BundleInfoDialog({
 
   return (
     <Modal
-      title={bundle ? `تعديل ${bundleName(bundle)}` : "باقة جديدة"}
-      description={system ? "باقة نظام: يتغير العنوان والوصف فقط هنا، والحدود من \"تعديل الحدود\"." : undefined}
+      title={bundle ? t(`تعديل ${bundleName(bundle)}`, `Edit ${bundleName(bundle)}`) : t("باقة جديدة", "New plan")}
+      description={system ? t("باقة نظام: يتغير العنوان والوصف فقط هنا، والحدود من \"تعديل الحدود\".", "System plan: only the title and description change here, and limits from \"Edit limits\".") : undefined}
       onClose={onClose}
       className="max-w-3xl"
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={submit} disabled={!!problem || save.isPending} className={cn(primaryButton, "flex-1")}>
-            {save.isPending ? "جارٍ الحفظ..." : bundle ? "حفظ" : "إنشاء الباقة"}
+            {save.isPending ? t("جارٍ الحفظ...", "Saving...") : bundle ? t("حفظ", "Save") : t("إنشاء الباقة", "Create plan")}
           </button>
         </>
       }
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="العنوان">
+        <Field label={t("العنوان", "Title")}>
           <input dir="auto" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
         </Field>
         {!system && (
-          <Field label="الكود" hint="اختياري وفريد، حتى 20 حرفًا. باقات الملف لها أكواد مثل S2-6M.">
+          <Field label={t("الكود", "Code")} hint={t("اختياري وفريد، حتى 20 حرفًا. باقات الملف لها أكواد مثل S2-6M.", "Optional and unique, up to 20 characters. File plans have codes like S2-6M.")}>
             <input dir="ltr" value={code} maxLength={20} onChange={(e) => setCode(e.target.value)} className={inputClass} />
           </Field>
         )}
         <div className="sm:col-span-2">
-          <Field label="الوصف">
+          <Field label={t("الوصف", "Description")}>
             <textarea
               dir="auto"
               value={description}
@@ -148,10 +153,10 @@ export function BundleInfoDialog({
         </div>
         {!system && (
           <>
-            <Field label="السعر (ج.م)">
+            <Field label={t("السعر (ج.م)", "Price (EGP)")}>
               <input dir="ltr" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} className={inputClass} />
             </Field>
-            <Field label="المدة (أيام)">
+            <Field label={t("المدة (أيام)", "Duration (days)")}>
               <div className="flex gap-2">
                 <input dir="ltr" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} className={cn(inputClass, "w-24")} />
                 {DURATIONS.map((d) => (
@@ -166,7 +171,7 @@ export function BundleInfoDialog({
                 ))}
               </div>
             </Field>
-            <Field label="لمن الباقة">
+            <Field label={t("لمن الباقة", "Plan for")}>
               <Segmented<BundleAudience>
                 value={audience}
                 onChange={(next) => {
@@ -179,9 +184,9 @@ export function BundleInfoDialog({
                 options={AUDIENCES}
               />
             </Field>
-            <Field label="الشريك" hint="الشريك الذي يحصل على عمولة مبيعاتها.">
+            <Field label={t("الشريك", "Partner")} hint={t("الشريك الذي يحصل على عمولة مبيعاتها.", "The partner who gets the commission on its sales.")}>
               <select value={partnerId} onChange={(e) => setPartnerId(e.target.value)} className={inputClass}>
-                <option value="">بدون شريك</option>
+                <option value="">{t("بدون شريك", "No partner")}</option>
                 {partners.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
@@ -191,7 +196,7 @@ export function BundleInfoDialog({
             </Field>
             <label className="flex items-center gap-2 text-sm text-zinc-700 sm:col-span-2 dark:text-zinc-300">
               <input type="checkbox" checked={isHidden} onChange={(e) => setIsHidden(e.target.checked)} />
-              مخفية: لا تظهر في قائمة الباقات، وتُفتح برابطها فقط (عروض الشركاء)
+              {t("مخفية: لا تظهر في قائمة الباقات، وتُفتح برابطها فقط (عروض الشركاء)", "Hidden: not shown in the plan list, opened by its link only (partner offers)")}
             </label>
             <div className="sm:col-span-2">
               <GroupDiscountsEditor
@@ -206,7 +211,7 @@ export function BundleInfoDialog({
 
       {!bundle && catalogue.length > 0 && (
         <div className="mt-6">
-          <p className="mb-3 text-sm font-semibold text-zinc-700 dark:text-zinc-300">الحدود (تبدأ من حدود الباقة المجانية)</p>
+          <p className="mb-3 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("الحدود (تبدأ من حدود الباقة المجانية)", "Limits (starting from the free plan's limits)")}</p>
           <FeaturesEditor catalogue={catalogue} value={features} onChange={setFeatures} />
         </div>
       )}
@@ -224,6 +229,7 @@ export function BundleInfoDialog({
 // Replace a plan's 20 limits. On Free and Guest this reaches everyone on
 // them at once; on a paid plan, new purchases only.
 export function BundleFeaturesDialog({ bundle, onClose }: { bundle: Bundle; onClose: () => void }) {
+  const { t } = useI18n();
   const { data: catalogue = [], isLoading } = useFeatureCatalogue();
   const [features, setFeatures] = useState<BundleFeatureInput[]>(() => toFeatureInputs(bundle.features));
   const [error, setError] = useState<SaveError | null>(null);
@@ -237,7 +243,7 @@ export function BundleFeaturesDialog({ bundle, onClose }: { bundle: Bundle; onCl
       { id: bundle.id, features },
       {
         onSuccess: () => {
-          toast.success("تم حفظ الحدود");
+          toastSuccess("تم حفظ الحدود", "Limits saved");
           onClose();
         },
         onError: (err) => setError(readError(err)),
@@ -247,21 +253,21 @@ export function BundleFeaturesDialog({ bundle, onClose }: { bundle: Bundle; onCl
 
   return (
     <Modal
-      title={`حدود ${bundleName(bundle)}`}
+      title={t(`حدود ${bundleName(bundle)}`, `${bundleName(bundle)} limits`)}
       description={
         bundle.kind === "Paid"
-          ? "تنطبق على المشترين الجدد فقط؛ المشتركون الحاليون يحتفظون بما اشتروه."
-          : "تصل لكل المستخدمين على هذه الباقة فورًا، مع الاحتفاظ بما استخدموه."
+          ? t("تنطبق على المشترين الجدد فقط؛ المشتركون الحاليون يحتفظون بما اشتروه.", "Applies to new buyers only; current subscribers keep what they bought.")
+          : t("تصل لكل المستخدمين على هذه الباقة فورًا، مع الاحتفاظ بما استخدموه.", "Reaches every user on this plan right away, keeping what they've used.")
       }
       onClose={onClose}
       className="max-w-3xl"
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={submit} disabled={!!problem || save.isPending} className={cn(primaryButton, "flex-1")}>
-            {save.isPending ? "جارٍ الحفظ..." : "حفظ الحدود"}
+            {save.isPending ? t("جارٍ الحفظ...", "Saving...") : t("حفظ الحدود", "Save limits")}
           </button>
         </>
       }
@@ -284,6 +290,7 @@ export function BundleFeaturesDialog({ bundle, onClose }: { bundle: Bundle; onCl
 // The plan catalogue file → database. "Check" is a dry run listing what
 // would change; "Apply" saves.
 export function CatalogueDialog({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const apply = useApplyCatalogue();
   const [report, setReport] = useState<CatalogueReport | null>(null);
   const [retireOthers, setRetireOthers] = useState(false);
@@ -298,7 +305,7 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
         onSuccess: (result) => {
           setReport(result);
           setConfirming(false);
-          if (!dryRun) toast.success("تم تطبيق ملف الباقات");
+          if (!dryRun) toastSuccess("تم تطبيق ملف الباقات", "Plans file applied");
         },
         onError: (err) => setError(getApiErrorMessage(err)),
       },
@@ -310,24 +317,24 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal
-      title="ملف الباقات"
-      description="يقرأ ملف الكتالوج (27 باقة وحدود المجانية والزائر). الفحص لا يحفظ شيئًا."
+      title={t("ملف الباقات", "Plans file")}
+      description={t("يقرأ ملف الكتالوج (27 باقة وحدود المجانية والزائر). الفحص لا يحفظ شيئًا.", "Reads the catalogue file (27 plans plus the free and guest limits). Checking saves nothing.")}
       onClose={onClose}
       className="max-w-2xl"
       footer={
         confirming ? (
           <>
             <button type="button" onClick={() => setConfirming(false)} className={cn(secondaryButton, "flex-1")}>
-              رجوع
+              {t("رجوع", "Back")}
             </button>
             <button type="button" onClick={() => run(false)} disabled={apply.isPending} className={cn(primaryButton, "flex-1 bg-rose-600 dark:bg-rose-700 hover:bg-rose-700 dark:hover:bg-rose-800")}>
-              {apply.isPending ? "جارٍ التطبيق..." : "نعم، طبّق على الباقات الحية"}
+              {apply.isPending ? t("جارٍ التطبيق...", "Applying...") : t("نعم، طبّق على الباقات الحية", "Yes, apply to the live plans")}
             </button>
           </>
         ) : (
           <>
             <button type="button" onClick={() => run(true)} disabled={apply.isPending} className={cn(secondaryButton, "flex-1")}>
-              {apply.isPending ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} فحص
+              {apply.isPending ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />} {t("فحص", "Check")}
             </button>
             <button
               type="button"
@@ -335,7 +342,7 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
               disabled={!report?.dryRun || apply.isPending}
               className={cn(primaryButton, "flex-1")}
             >
-              تطبيق
+              {t("تطبيق", "Apply")}
             </button>
           </>
         )
@@ -343,11 +350,13 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
     >
       <label className="flex items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
         <input type="checkbox" checked={retireOthers} onChange={(e) => setRetireOthers(e.target.checked)} />
-        إيقاف بيع الباقات المدفوعة غير الموجودة في الملف
+        {t("إيقاف بيع الباقات المدفوعة غير الموجودة في الملف", "Stop selling paid plans that aren't in the file")}
       </label>
       {confirming && (
         <p className="mt-4 rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
-          سيُحفظ الملف على الباقات الحية{retireOthers ? " ويتوقف بيع الباقات غير الموجودة فيه" : ""}. المشتركون الحاليون يحتفظون بباقاتهم.
+          {retireOthers
+            ? t("سيُحفظ الملف على الباقات الحية ويتوقف بيع الباقات غير الموجودة فيه. المشتركون الحاليون يحتفظون بباقاتهم.", "The file will be saved to the live plans, and plans not in it stop selling. Current subscribers keep their plans.")
+            : t("سيُحفظ الملف على الباقات الحية. المشتركون الحاليون يحتفظون بباقاتهم.", "The file will be saved to the live plans. Current subscribers keep their plans.")}
         </p>
       )}
       {error && <div className="mt-4"><ErrorBox message={error} /></div>}
@@ -355,8 +364,8 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
       {report && (
         <div className="mt-5 flex flex-col gap-4">
           <p className="flex items-center gap-2 text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-            {report.dryRun ? "نتيجة الفحص:" : <><CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" /> تم الحفظ:</>}{" "}
-            {changed.length === 0 ? "كل شيء مطابق للملف" : `${changed.length} تغيير`}
+            {report.dryRun ? t("نتيجة الفحص:", "Check result:") : <><CheckCircle2 size={16} className="text-emerald-600 dark:text-emerald-400" /> {t("تم الحفظ:", "Saved:")}</>}{" "}
+            {changed.length === 0 ? t("كل شيء مطابق للملف", "Everything matches the file") : t(`${changed.length} تغيير`, `${changed.length} changes`)}
           </p>
           {changed.length > 0 && (
             <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 text-sm dark:divide-zinc-800 dark:border-zinc-800">
@@ -367,12 +376,12 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
           )}
           {report.notInCatalogue.length > 0 && (
             <div>
-              <p className="mb-1.5 text-xs font-bold text-zinc-500">باقات ليست في الملف</p>
+              <p className="mb-1.5 text-xs font-bold text-zinc-500">{t("باقات ليست في الملف", "Plans not in the file")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {report.notInCatalogue.map((b) => (
                   <span key={b.bundleId} className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
                     {b.title}
-                    {b.retired ? " · أُوقفت" : !b.isActive ? " · موقوفة" : ""}
+                    {b.retired ? t(" · أُوقفت", " · stopped now") : !b.isActive ? t(" · موقوفة", " · stopped") : ""}
                   </span>
                 ))}
               </div>
@@ -390,7 +399,7 @@ function CatalogueRow({ entry }: { entry: CatalogueEntry }) {
       <p className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
         {entry.status === "Created" && <PlusCircle size={14} className="text-emerald-600 dark:text-emerald-400" />}
         <span dir="ltr" className="font-mono text-xs">{entry.code}</span> {entry.title}
-        <span className="text-xs font-normal text-zinc-500">{entry.status === "Created" ? "جديدة" : "تحديث"}</span>
+        <span className="text-xs font-normal text-zinc-500">{entry.status === "Created" ? tx("جديدة", "New") : tx("تحديث", "Update")}</span>
       </p>
       {entry.changes.length > 0 && (
         <ul className="mt-1 text-xs text-zinc-500" dir="ltr">

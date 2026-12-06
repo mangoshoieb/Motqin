@@ -1,4 +1,5 @@
 import { QuoteComment } from "@/app/types/quote.types";
+import { tx } from "@/app/lib/i18n";
 
 // Depth-agnostic helpers for the comment tree. The API's CommentRenderDto
 // nests replies under `replies`, and a reply can itself have replies, so
@@ -88,7 +89,7 @@ export const flattenReplies = (root: QuoteComment): FlatReply[] => {
   const out: FlatReply[] = [];
   const walk = (parent: QuoteComment, isRoot: boolean) => {
     for (const reply of parent.replies ?? []) {
-      out.push({ comment: reply, replyingTo: isRoot ? undefined : parent.userName || "مستخدم" });
+      out.push({ comment: reply, replyingTo: isRoot ? undefined : parent.userName || tx("مستخدم", "User") });
       walk(reply, false);
     }
   };

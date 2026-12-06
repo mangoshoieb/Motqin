@@ -2,6 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { tx } from "@/app/lib/i18n";
 
 interface ConfirmDialogProps {
   title: string;
@@ -16,14 +17,13 @@ interface ConfirmDialogProps {
 export const ConfirmDialog = ({
   title,
   description,
-  confirmLabel = "تأكيد",
-  cancelLabel = "إلغاء",
+  confirmLabel = tx("تأكيد", "Confirm"),
+  cancelLabel = tx("إلغاء", "Cancel"),
   tone = "danger",
   onConfirm,
   onClose,
 }: ConfirmDialogProps) => (
   <div
-    dir="rtl"
     role="dialog"
     aria-modal="true"
     onClick={onClose}

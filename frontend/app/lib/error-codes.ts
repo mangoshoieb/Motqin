@@ -1,69 +1,49 @@
-import { ErrorCodeItem } from "../types/lookup.types";
-import { PAYMENT_ERROR_DEFAULTS } from "../constants/payment.constants";
-import { QUOTE_ERROR_DEFAULTS } from "../constants/quote.constants";
+import { ErrorCodeItem, SuccessCodeItem } from "../types/lookup.types";
+import snapshot from "../data/code-catalogue.json";
+import { tx } from "./i18n";
 
-// The server's catalogue of Arabic messages per error code (GET
-// /lookups/error-codes). Kept at module level so plain functions —
-// getApiErrorMessage, the axios interceptor — can read it without React, and
-// in localStorage for a day so it's there from the first paint of the next
-// visit. ErrorCodesLoader fills it once per session.
+// The server's two code lists (GET /lookups/error-codes and
+// /lookups/success-codes): every code with its text in Arabic (message) and
+// English (messageEn). Kept at module level so plain functions —
+// getApiErrorMessage, toastSuccess, the axios interceptor — read them without
+// React. A copy taken on 4 Dec 2026 ships with the app so the texts are there
+// from the first paint; ErrorCodesLoader replaces it with the live lists once
+// per session (and keeps them in localStorage for a day). The server never
+// shows error.message to users: it's English text for developers.
 
-const STORAGE_KEY = "motqin:error-codes";
+type Texts = { ar: string; en: string };
+
+const STORAGE_KEY = "motqin:code-lists";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-// Codes from the API guides that the live catalogue may not list yet (the
-// tracking-table assistants and performance report ship in a later
-// release). The guides' "Show" column; the catalogue's own copy wins.
-const GUIDE_DEFAULTS: Record<string, string> = {
-  ...PAYMENT_ERROR_DEFAULTS,
-  ...QUOTE_ERROR_DEFAULTS,
-  user_not_found: "المستخدم غير موجود",
-  cannot_assist_self: "لا يمكنك إضافة نفسك كمساعد",
-  assistant_exists: "هذا الشخص مساعد لديك بالفعل، عدّل صلاحياته بدلاً من إضافته مرة أخرى",
-  invalid_permission: "إحدى الصلاحيات غير معروفة",
-  no_tables_chosen: "اختر جدولاً واحداً على الأقل أو كل الجداول",
-  assistant_not_found: "المساعد غير موجود",
-  assistant_permission_missing: "ليس لديك صلاحية لهذا الإجراء، اطلبها من المعلم",
-  teacher_account_required: "إنشاء الجداول متاح لحسابات المعلمين فقط",
-  batch_not_found: "التقرير غير موجود",
-  exams_required: "اختر امتحاناً واحداً على الأقل",
-  not_an_exam_column: "أحد الأعمدة المختارة ليس عمود امتحان",
-  unknown_rows: "بعض المتعلمين المختارين ليسوا في هذا الجدول",
-  duplicate_core_column: "اخترت نفس العمود لأكثر من حقل أساسي",
-  // Tracking Tables Front Guide, 24 Nov 2026.
-  group_name_required: "اسم المجموعة مطلوب",
-  name_too_long: "الاسم طويل جداً",
-  column_name_required: "اسم العمود مطلوب",
-  column_name_taken: "يوجد عمود بنفس الاسم",
-  max_score_required: "حدد الدرجة النهائية للامتحان",
-  name_required: "اسم المتعلم مطلوب",
-  invalid_phone: "رقم الموبايل غير صحيح",
-  invalid_value: "القيمة لا تناسب نوع العمود",
-  invalid_file: "الملف غير مدعوم، المسموح ملفات Excel بصيغة xlsx",
-  unreadable_file: "تعذر قراءة الملف، احفظه مرة أخرى بصيغة xlsx",
-  empty_file: "الملف لا يحتوي على متعلمين",
-  invalid_import_options: "إعدادات الاستيراد غير صحيحة، أعد اختيار الملف",
-  too_many_choices: "هذا العمود فيه قيم مختلفة كثيرة لا تصلح لعمود اختيار، اختر نوعاً آخر",
-  options_required: "أضف اختياراً واحداً على الأقل",
-  option_too_long: "أحد الاختيارات طويل جداً",
+// Codes the lists don't carry: the paid-feature gate name is our guess.
+const LOCAL: Record<string, Texts> = {
+  subscription_required: {
+    ar: "هذه الميزة متاحة في الباقات المدفوعة",
+    en: "This feature is part of the paid plans",
+  },
 };
 
-const toMap = (items: ErrorCodeItem[]) =>
-  new Map<string, string>([
-    ...Object.entries(GUIDE_DEFAULTS),
-    ...items.map((item) => [item.code, item.message] as [string, string]),
-  ]);
+const toMap = (items: { code: string; message: string; messageEn?: string }[]) =>
+  new Map<string, Texts>(
+    items.map((item) => [item.code, { ar: item.message, en: item.messageEn || item.message }]),
+  );
 
-let messages = toMap([]);
+let errors = toMap(snapshot.errors);
+let successes = toMap(snapshot.success);
+const statusOf = new Map<string, number>(snapshot.errors.map((item) => [item.code, item.status]));
 
 const readStored = () => {
   if (typeof window === "undefined") return;
   try {
     const stored = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as {
       savedAt: number;
-      items: ErrorCodeItem[];
+      errors?: ErrorCodeItem[];
+      success?: SuccessCodeItem[];
     } | null;
-    if (stored && Date.now() - stored.savedAt < MAX_AGE_MS) messages = toMap(stored.items);
+    if (!stored || Date.now() - stored.savedAt > MAX_AGE_MS) return;
+    if (stored.errors?.length) errors = new Map([...errors, ...toMap(stored.errors)]);
+    if (stored.success?.length) successes = new Map([...successes, ...toMap(stored.success)]);
   } catch {
     // Unreadable or blocked storage: the loader fills it from the network.
   }
@@ -71,14 +51,66 @@ const readStored = () => {
 
 readStored();
 
-export function setErrorCatalogue(items: ErrorCodeItem[]) {
-  messages = toMap(items);
+const store = () => {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), items }));
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({
+        savedAt: Date.now(),
+        errors: [...errors].map(([code, t]) => ({ code, message: t.ar, messageEn: t.en })),
+        success: [...successes].map(([code, t]) => ({ code, message: t.ar, messageEn: t.en })),
+      }),
+    );
   } catch {
-    // Storage full or blocked — this session still has it in memory.
+    // Storage full or blocked — this session still has them in memory.
   }
+};
+
+export function setErrorCatalogue(items: ErrorCodeItem[]) {
+  // The live list wins; the shipped copy fills codes it doesn't list yet.
+  errors = new Map([...errors, ...toMap(items)]);
+  items.forEach((item) => statusOf.set(item.code, item.status));
+  if (typeof window !== "undefined") store();
 }
 
-export const errorCodeMessage = (code: string | undefined | null) =>
-  code ? messages.get(code) : undefined;
+export function setSuccessCatalogue(items: SuccessCodeItem[]) {
+  successes = new Map([...successes, ...toMap(items)]);
+  if (typeof window !== "undefined") store();
+}
+
+/** The error code's text in the interface language. */
+export const errorCodeMessage = (code: string | undefined | null) => {
+  if (!code) return undefined;
+  const texts = errors.get(code) ?? LOCAL[code];
+  return texts ? tx(texts) : undefined;
+};
+
+/** Both texts, for screens that pick the language themselves. */
+export const errorCodeTexts = (code: string | undefined | null) =>
+  code ? (errors.get(code) ?? LOCAL[code]) : undefined;
+
+export const errorCodeStatus = (code: string | undefined | null) => (code ? statusOf.get(code) : undefined);
+
+/** The success code's text in the interface language. */
+export const successCodeMessage = (code: string | undefined | null) => {
+  if (!code) return undefined;
+  const texts = successes.get(code);
+  return texts ? tx(texts) : undefined;
+};
+
+// An unknown code shows the general text of its status (Response Contract
+// guide, General notes).
+const GENERAL_BY_STATUS: Record<number, string> = {
+  400: "invalid_input",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  409: "edited_elsewhere",
+  500: "server_error",
+};
+
+export const generalMessageFor = (status: number | undefined) => {
+  if (!status) return undefined;
+  const code = GENERAL_BY_STATUS[status] ?? (status >= 500 ? "server_error" : status >= 400 ? "invalid_input" : undefined);
+  return errorCodeMessage(code);
+};

@@ -24,6 +24,8 @@ import {
   type ComingRange,
   type ReviewOverviewItem,
 } from "@/app/hooks/useReviewOverview";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 type Tone = "missed" | "coming";
 
@@ -52,11 +54,12 @@ const TONE = {
 
 // Missed always covers the last 7 days, so only the coming side has a choice.
 const COMING_RANGES: { value: ComingRange; label: string }[] = [
-  { value: "week", label: "7 أيام" },
-  { value: "today", label: "اليوم" },
+  { value: "week", get label() { return tx("7 أيام", "7 days"); } },
+  { value: "today", get label() { return tx("اليوم", "Today"); } },
 ];
 
 function ReviewTaskCard({ item, tone }: { item: ReviewOverviewItem; tone: Tone }) {
+  const { t } = useI18n();
   const router = useRouter();
   const styles = TONE[tone];
   // A review only makes sense once it's due — starting one early would
@@ -67,7 +70,7 @@ function ReviewTaskCard({ item, tone }: { item: ReviewOverviewItem; tone: Tone }
     <div className={cn("flex items-center gap-3 rounded-xl border bg-white p-3 dark:bg-zinc-900", styles.card)}>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-zinc-900 dark:text-zinc-100" dir="auto">
-          {item.lessonTitle ?? `الدرس #${item.lessonId}`}
+          {item.lessonTitle ?? t(`الدرس #${item.lessonId}`, `Lesson #${item.lessonId}`)}
         </p>
         <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400" dir="auto">
           {item.subjectName ? `${item.subjectName} · ` : ""}
@@ -80,12 +83,12 @@ function ReviewTaskCard({ item, tone }: { item: ReviewOverviewItem; tone: Tone }
           <span title={item.reviewDay}>{formatDay(item.reviewDay)}</span>
           <span className="flex items-center gap-1">
             <Repeat className="size-3" />
-            المراجعة #{item.repetitionNumber}
+            {t("المراجعة", "Review")} #{item.repetitionNumber}
           </span>
           {item.lastScore && (
             <span className="flex items-center gap-1 tabular-nums">
               <CheckCircle2 className="size-3" />
-              آخر نتيجة {item.lastScore.correct}/{item.lastScore.total}
+              {t("آخر نتيجة", "Last score")} {item.lastScore.correct}/{item.lastScore.total}
             </span>
           )}
         </div>
@@ -101,7 +104,7 @@ function ReviewTaskCard({ item, tone }: { item: ReviewOverviewItem; tone: Tone }
           )}
         >
           <Play className="size-3.5" />
-          ابدأ
+          {t("ابدأ", "Start")}
         </button>
       )}
     </div>
@@ -109,16 +112,19 @@ function ReviewTaskCard({ item, tone }: { item: ReviewOverviewItem; tone: Tone }
 }
 
 // Every review, past and coming, on its own page with a date timeline.
-const FullTableLink = () => (
+const FullTableLink = () => {
+  const { t } = useI18n();
+  return (
   <Link
     href="/spaced-repetition"
     className="inline-flex shrink-0 items-center gap-2 rounded-full border border-violet-200 bg-white px-4 py-2 text-sm font-semibold text-violet-700 transition hover:border-violet-400 hover:bg-violet-50 dark:border-violet-900 dark:bg-zinc-900 dark:text-violet-300 dark:hover:bg-violet-950/40"
   >
     <GanttChart className="size-4" />
-    عرض الجدول كامل
+    {t("عرض الجدول كامل", "Show the full table")}
     <ChevronLeft className="size-4" />
   </Link>
-);
+  );
+};
 
 function ReviewColumn<R extends string>({
   tone,
@@ -206,6 +212,7 @@ function ReviewColumn<R extends string>({
 // right in a warning tone, coming (today onward) on the left in an info
 // tone. With no reviews at all it shrinks to a short note instead.
 export const SpacedRepetitionOverview = () => {
+  const { t } = useI18n();
   const [comingRange, setComingRange] = useState<ComingRange>("week");
   const [subjectFilter, setSubjectFilter] = useState<number | "all">("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
@@ -223,7 +230,7 @@ export const SpacedRepetitionOverview = () => {
   // Subjects that actually have a review, for the subject filter.
   const subjectOptions = [
     ...new Map(
-      [...missed, ...coming].map((item) => [item.subjectId, item.subjectName ?? `المادة #${item.subjectId}`])
+      [...missed, ...coming].map((item) => [item.subjectId, item.subjectName ?? t(`المادة #${item.subjectId}`, `Subject #${item.subjectId}`)])
     ),
   ];
 
@@ -231,10 +238,10 @@ export const SpacedRepetitionOverview = () => {
   // "the subject / category filter hid everything".
   const comingEmpty =
     coming.length > 0
-      ? "لا توجد مراجعات قادمة تطابق التصفية."
+      ? t("لا توجد مراجعات قادمة تطابق التصفية.", "No upcoming reviews match the filter.")
       : comingRange === "today"
-        ? "لا توجد مراجعات اليوم."
-        : "لا توجد مراجعات خلال الأيام السبعة القادمة.";
+        ? t("لا توجد مراجعات اليوم.", "No reviews today.")
+        : t("لا توجد مراجعات خلال الأيام السبعة القادمة.", "No reviews in the next seven days.");
 
   const resetFilters = () => {
     setComingRange("week");
@@ -246,14 +253,14 @@ export const SpacedRepetitionOverview = () => {
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-red-200 bg-white p-4 text-sm text-red-700 dark:border-red-900 dark:bg-zinc-900 dark:text-red-300">
         <AlertTriangle className="size-5 shrink-0" />
-        <span className="flex-1">تعذّر تحميل المراجعات المتباعدة.</span>
+        <span className="flex-1">{t("تعذّر تحميل المراجعات المتباعدة.", "Couldn't load the spaced reviews.")}</span>
         <button
           type="button"
           onClick={refetch}
           className="inline-flex items-center gap-1.5 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950/40"
         >
           <RefreshCw className="size-3.5" />
-          إعادة المحاولة
+          {t("إعادة المحاولة", "Try again")}
         </button>
       </div>
     );
@@ -269,9 +276,9 @@ export const SpacedRepetitionOverview = () => {
           <BrainCircuit className="size-6" />
         </span>
         <div>
-          <p className="font-bold text-zinc-900 dark:text-zinc-100">لا توجد مراجعات متباعدة الآن</p>
+          <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد مراجعات متباعدة الآن", "No spaced reviews right now")}</p>
           <p className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-            لا مراجعات فائتة ولا قادمة خلال الأيام السبعة القادمة. عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا.
+            {t("لا مراجعات فائتة ولا قادمة خلال الأيام السبعة القادمة. عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا.", "No missed reviews and none coming in the next seven days. When you finish a session on any lesson, we schedule its reviews here.")}
           </p>
         </div>
         <div className="ms-auto">
@@ -289,7 +296,7 @@ export const SpacedRepetitionOverview = () => {
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <h2 className="flex items-center gap-2 text-xl font-bold text-blue-950 dark:text-blue-100">
             <BrainCircuit className="size-6 text-violet-500 dark:text-violet-400" />
-            المراجعات المتباعدة
+            {t("المراجعات المتباعدة", "Spaced reviews")}
           </h2>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -298,10 +305,10 @@ export const SpacedRepetitionOverview = () => {
               onChange={(event) =>
                 setSubjectFilter(event.target.value === "all" ? "all" : Number(event.target.value))
               }
-              aria-label="تصفية حسب المادة"
+              aria-label={t("تصفية حسب المادة", "Filter by subject")}
               className="cursor-pointer rounded-full border border-zinc-200 bg-white px-3.5 py-1.5 text-sm text-zinc-700 outline-none transition focus:border-blue-500 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
             >
-              <option value="all">كل المواد</option>
+              <option value="all">{t("كل المواد", "All subjects")}</option>
               {subjectOptions.map(([id, name]) => (
                 <option key={id} value={id}>
                   {name}
@@ -310,7 +317,7 @@ export const SpacedRepetitionOverview = () => {
             </select>
 
             <div className="inline-flex items-center gap-1 rounded-full bg-zinc-200/70 p-1 dark:bg-zinc-800">
-              {[{ value: "all", label: "كل الفئات" }, ...QUESTION_CATEGORIES].map((c) => (
+              {[{ value: "all", label: t("كل الفئات", "All categories") }, ...QUESTION_CATEGORIES].map((c) => (
                 <button
                   key={c.value}
                   type="button"
@@ -333,7 +340,7 @@ export const SpacedRepetitionOverview = () => {
                 onClick={resetFilters}
                 className="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
               >
-                إعادة الضبط
+                {t("إعادة الضبط", "Reset")}
               </button>
             )}
           </div>
@@ -347,8 +354,8 @@ export const SpacedRepetitionOverview = () => {
         <ReviewColumn
           tone="missed"
           icon={<AlertTriangle className="size-5" />}
-          title="مراجعات فائتة"
-          subtitle="فات موعدها، ابدأ بها أولًا"
+          title={t("مراجعات فائتة", "Missed reviews")}
+          subtitle={t("فات موعدها، ابدأ بها أولًا", "Past due; start with these")}
           items={shownMissed}
           total={missed.length}
           isLoading={isLoading}
@@ -356,11 +363,11 @@ export const SpacedRepetitionOverview = () => {
             missed.length === 0 ? (
               <>
                 <PartyPopper className="size-6 text-amber-500 dark:text-amber-400" />
-                <p className="font-medium text-zinc-700 dark:text-zinc-200">لا توجد مراجعات فائتة</p>
-                <p className="text-xs">أنت ملتزم بمواعيدك، استمر!</p>
+                <p className="font-medium text-zinc-700 dark:text-zinc-200">{t("لا توجد مراجعات فائتة", "No missed reviews")}</p>
+                <p className="text-xs">{t("أنت ملتزم بمواعيدك، استمر!", "You're keeping to your schedule, keep it up!")}</p>
               </>
             ) : (
-              <p>لا توجد مراجعات فائتة تطابق التصفية.</p>
+              <p>{t("لا توجد مراجعات فائتة تطابق التصفية.", "No missed reviews match the filter.")}</p>
             )
           }
         />
@@ -368,8 +375,8 @@ export const SpacedRepetitionOverview = () => {
         <ReviewColumn
           tone="coming"
           icon={<CalendarClock className="size-5" />}
-          title="مراجعات قادمة"
-          subtitle="اليوم والأيام السبعة القادمة"
+          title={t("مراجعات قادمة", "Upcoming reviews")}
+          subtitle={t("اليوم والأيام السبعة القادمة", "Today and the next seven days")}
           items={shownComing}
           total={coming.length}
           isLoading={isLoading}

@@ -10,12 +10,14 @@ import { useLogInPhone } from "@/app/hooks/useLoginPhone";
 import { useGuestLogin } from "@/app/hooks/useGuestLogin";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import PhoneField from "@/components/auth/PhoneField";
-import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
+import { EMPTY_PHONE, phoneRequiredMessage, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
 import { useCountries } from "@/app/hooks/useLookups";
 import { useAuthStore } from "@/app/lib/auth.store";
 import { authFieldErrors } from "@/app/lib/auth-field-errors";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const SignIn = () => {
+  const { t } = useI18n();
   const { mutate: logInPhone, isPending: isPhonePending } = useLogInPhone();
   const { mutate: startGuest, isPending: isGuestPending } = useGuestLogin();
   // Already a guest? They're here to upgrade, not to start another trial.
@@ -32,7 +34,7 @@ const SignIn = () => {
     event.preventDefault();
     const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setPhoneError(PHONE_REQUIRED_MESSAGE);
+      setPhoneError(phoneRequiredMessage());
       return;
     }
     // A new number goes on to «بياناتك», which hasn't asked for the invite
@@ -49,13 +51,12 @@ const SignIn = () => {
 
   return (
     <main
-      dir="rtl"
       className="max-h-screen overflow-hidden flex bg-[var(--surface)]"
     >
       {/* Form */}
       <section className="w-full lg:w-[40%] h-[95vh] flex justify-center items-center p-4 sm:p-6 lg:p-8 order-2 lg:order-1">
         <div className="w-full h-full max-w-md bg-white dark:bg-zinc-900 rounded-3xl shadow-sm px-6 sm:px-8 py-8">
-          <h1 className="text-3xl font-bold text-right mb-6">تسجيل الدخول</h1>
+          <h1 className="text-3xl font-bold text-start mb-6">{t("تسجيل الدخول", "Sign in")}</h1>
 
           <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6">
             <GoogleSignIn
@@ -64,16 +65,16 @@ const SignIn = () => {
                 googleLogin({ idToken });
               }}
               onError={() => {
-                toast.error("تعذّر تسجيل الدخول بجوجل", {
-                  description: "اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى، أو سجّل برقم هاتفك.",
+                toast.error(t("تعذّر تسجيل الدخول بجوجل", "Couldn't sign in with Google"), {
+                  description: t("اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى، أو سجّل برقم هاتفك.", "Allow pop-ups for this site and try again, or sign in with your phone number."),
                 });
               }}
             />
 
             <div className="flex justify-center gap-2 text-sm sm:text-base font-medium">
-              <span className="text-gray-600 dark:text-zinc-400">ليس لديك حساب.</span>
+              <span className="text-gray-600 dark:text-zinc-400">{t("ليس لديك حساب.", "Don't have an account?")}</span>
               <Link href="/sign-up" className="text-blue-600 dark:text-blue-400 hover:underline">
-                إنشاء حساب
+                {t("إنشاء حساب", "Sign up")}
               </Link>
             </div>
 
@@ -87,7 +88,7 @@ const SignIn = () => {
             />
 
             <CustomButton
-              title="تسجيل دخول"
+              title={t("تسجيل دخول", "Sign in")}
               type="submit"
               className="w-full font-semibold"
               disabled={isPhonePending}
@@ -100,7 +101,7 @@ const SignIn = () => {
                 disabled={isGuestPending}
                 className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
               >
-                جرّب التطبيق بدون حساب
+                {t("جرّب التطبيق بدون حساب", "Try the app without an account")}
               </button>
             )}
           </form>
@@ -112,7 +113,7 @@ const SignIn = () => {
         <div className="flex flex-col items-center w-full">
           <Image
             src="/متقن.svg"
-            alt="متقن"
+            alt={t("متقن", "Motqin")}
             width={320}
             height={80}
             priority
@@ -122,7 +123,7 @@ const SignIn = () => {
           <div className="relative w-full max-w-3xl h-[580px]">
             <Image
               src="/Research paper-rafiki.svg"
-              alt="متقن"
+              alt={t("متقن", "Motqin")}
               fill
               priority
               className="object-contain"

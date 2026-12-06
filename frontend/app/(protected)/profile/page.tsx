@@ -21,13 +21,16 @@ import { useCountries, useEgyptianGovernorates } from "@/app/hooks/useLookups";
 import { findLookupItem } from "@/app/types/lookup.types";
 import { isEgypt, isPlaceholderEmail, NAME_MAX, ProfileErrors, profileErrors } from "@/app/lib/profile";
 import { UpdateMeRequest } from "@/app/types/auth.types";
-import GoalsManager from "@/components/Profile/GoalsManager";
 import DescriptionField from "@/components/Profile/DescriptionField";
 import ChangePhoneDialog from "@/components/Profile/ChangePhoneDialog";
 import { formatMoment, parseMoment } from "@/app/lib/date";
+import { lookupName } from "@/app/types/lookup.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const PROFILE_IMAGE = "/my-notion-face-portrait.png";
-const PHOTO_ERROR = "الصورة غير مدعومة أو أكبر من 6 ميجا";
+const photoError = () => tx("الصورة غير مدعومة أو أكبر من 6 ميجا", "The image isn't supported or is larger than 6 MB");
 
 const readonlyBox =
   "rounded-xl border border-zinc-300 bg-zinc-100 px-4 py-3 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
@@ -48,6 +51,7 @@ interface ProfileForm {
 }
 
 export default function ProfilePage() {
+  const { t, isEn } = useI18n();
   const { data: user, isLoading, isError } = useCurrentUser();
 
   const [isEditing, setIsEditing] = useState(false);
@@ -64,14 +68,14 @@ export default function ProfilePage() {
     const preview = URL.createObjectURL(file);
     setPhotoPreview(preview);
     uploadPhoto(file, {
-      onSuccess: () => toast.success("تم تحديث الصورة الشخصية"),
+      onSuccess: () => toastSuccess("تم تحديث الصورة الشخصية", "Profile photo updated"),
       onError: (error) => {
         setPhotoPreview(null);
         const rejected =
           error.message === "unsupported" ||
           error.message === "too-large" ||
           (axios.isAxiosError(error) && error.response?.status === 400);
-        toast.error(rejected ? PHOTO_ERROR : "تعذر رفع الصورة، حاول مرة أخرى.");
+        toast.error(rejected ? photoError() : t("تعذر رفع الصورة، حاول مرة أخرى.", "Couldn't upload the image, try again."));
       },
       onSettled: () => URL.revokeObjectURL(preview),
     });
@@ -83,7 +87,7 @@ export default function ProfilePage() {
   // the lookups turn either into the Arabic label and the integer.
   const { data: countries } = useCountries();
   const { data: governorates } = useEgyptianGovernorates();
-  const countryLabel = findLookupItem(countries, user?.country)?.nameAr;
+  const countryLabel = lookupName(findLookupItem(countries, user?.country));
   const region = findLookupItem(governorates, user?.region);
   const inEgypt = isEgypt(user?.country);
   const isGraduate = user?.educationalStage === GRADUATE_STAGE;
@@ -115,9 +119,9 @@ export default function ProfilePage() {
     if (!user) return;
     const name = form.name.trim();
     const next: ProfileErrors = {};
-    if (!name) next.fullName = "الاسم مطلوب";
-    else if (name.length > NAME_MAX) next.fullName = `الاسم أطول من ${NAME_MAX} حرف`;
-    if (!formIsGraduate && !form.gradeLevel) next.gradeLevel = "اختر الصف الدراسي";
+    if (!name) next.fullName = t("الاسم مطلوب", "The name is required");
+    else if (name.length > NAME_MAX) next.fullName = t(`الاسم أطول من ${NAME_MAX} حرف`, `The name is longer than ${NAME_MAX} characters`);
+    if (!formIsGraduate && !form.gradeLevel) next.gradeLevel = t("اختر الصف الدراسي", "Choose the grade");
     if (Object.keys(next).length) {
       setErrors(next);
       return;
@@ -139,7 +143,7 @@ export default function ProfilePage() {
 
     updateMe(payload, {
       onSuccess: () => {
-        toast.success("تم حفظ التغييرات");
+        toastSuccess("تم حفظ التغييرات", "Changes saved");
         setErrors({});
         setIsEditing(false);
       },
@@ -153,7 +157,7 @@ export default function ProfilePage() {
 
   return (
     <main className=" px-6 py-10   bg-[var(--surface)] overflow-hidden">
-      <div className="flex  gap-5 mt-5 max-md:flex-col " dir="rtl">
+      <div className="flex  gap-5 mt-5 max-md:flex-col ">
         {/* Photo */}
         <div className="flex-1 flex-col gap-10">
           <div
@@ -177,7 +181,7 @@ export default function ProfilePage() {
                   {photoSrc === PROFILE_IMAGE ? (
                     <Image
                       src={PROFILE_IMAGE}
-                      alt="الصورة الشخصية"
+                      alt={t("الصورة الشخصية", "Profile photo")}
                       width={220}
                       height={220}
                       className="h-40 w-40 sm:h-48 sm:w-48 lg:h-56 lg:w-56 rounded-full border-4 border-zinc-200 object-cover transition duration-300 group-hover:brightness-75 dark:border-zinc-700"
@@ -188,7 +192,7 @@ export default function ProfilePage() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={photoSrc}
-                      alt="الصورة الشخصية"
+                      alt={t("الصورة الشخصية", "Profile photo")}
                       className="h-40 w-40 sm:h-48 sm:w-48 lg:h-56 lg:w-56 rounded-full border-4 border-zinc-200 object-cover transition duration-300 group-hover:brightness-75 dark:border-zinc-700"
                     />
                   )}
@@ -200,26 +204,25 @@ export default function ProfilePage() {
                   )}
 
                   {/* Change Icon */}
-                  <div className="absolute bottom-3 right-3 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-blue-600 dark:bg-blue-700 text-white shadow-lg transition group-hover:scale-110">
+                  <div className="absolute bottom-3 start-3 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-blue-600 dark:bg-blue-700 text-white shadow-lg transition group-hover:scale-110">
                     <Camera size={18} />
                   </div>
                 </div>
               </label>
 
               <p className="mt-6 text-sm text-zinc-500">
-                {isUploading ? "جاري رفع الصورة..." : "اضغط على الصورة لتغييرها"}
+                {isUploading ? t("جاري رفع الصورة...", "Uploading the image...") : t("اضغط على الصورة لتغييرها", "Click the image to change it")}
               </p>
-              <p className="mt-1 text-xs text-zinc-400">JPEG أو PNG أو WebP، حتى 6 ميجا</p>
+              <p className="mt-1 text-xs text-zinc-400">{t("JPEG أو PNG أو WebP، حتى 6 ميجا", "JPEG, PNG or WebP, up to 6 MB")}</p>
             </div>
           </div>
-          <GoalsManager />
         </div>
 
         {/* Information */}
 
         <div className="rounded-2xl flex-1 border border-zinc-300 bg-zinc-100 overflow-hidden p-8 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
           <div className="mb-8 flex items-center justify-between">
-            <h2 className="text-xl lg:text-2xl font-bold">المعلومات الشخصية</h2>
+            <h2 className="text-xl lg:text-2xl font-bold">{t("المعلومات الشخصية", "Personal information")}</h2>
 
             {!isEditing ? (
               <button
@@ -227,7 +230,7 @@ export default function ProfilePage() {
                 disabled={isLoading || isError || !user}
                 className="rounded-xl border border-zinc-300 px-5 py-2 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
               >
-                تعديل
+                {t("تعديل", "Edit")}
               </button>
             ) : (
               <div className="flex gap-2">
@@ -235,7 +238,7 @@ export default function ProfilePage() {
                   onClick={handleCancel}
                   className="rounded-xl border border-zinc-300 px-5 py-2 transition hover:bg-zinc-200 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
-                  إلغاء
+                  {t("إلغاء", "Cancel")}
                 </button>
 
                 <button
@@ -243,7 +246,7 @@ export default function ProfilePage() {
                   disabled={isSavingProfile}
                   className="rounded-xl bg-blue-600 dark:bg-blue-700 px-5 py-2 text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isSavingProfile ? "جاري الحفظ..." : "حفظ"}
+                  {isSavingProfile ? t("جاري الحفظ...", "Saving...") : t("حفظ", "Save")}
                 </button>
               </div>
             )}
@@ -259,13 +262,13 @@ export default function ProfilePage() {
             </div>
           ) : isError || !user ? (
             <p className="text-sm text-red-500 dark:text-red-400">
-              تعذر تحميل بيانات الحساب. حاول تحديث الصفحة.
+              {t("تعذر تحميل بيانات الحساب. حاول تحديث الصفحة.", "Couldn't load the account details. Try refreshing the page.")}
             </p>
           ) : (
           <div className="space-y-6">
             {/* Name */}
             <div>
-              <label className="mb-2 block font-medium">الاسم</label>
+              <label className="mb-2 block font-medium">{t("الاسم", "Name")}</label>
               {isEditing ? (
                 <>
                   <input
@@ -292,9 +295,9 @@ export default function ProfilePage() {
                   />
                 ) : (
                   <>
-                    <label className="mb-2 block font-medium">المحافظة</label>
+                    <label className="mb-2 block font-medium">{t("المحافظة", "Governorate")}</label>
                     <div className={readonlyBox}>
-                      {region?.nameAr ?? <span className="text-zinc-400">اختر المحافظة</span>}
+                      {lookupName(region) || <span className="text-zinc-400">{t("اختر المحافظة", "Choose the governorate")}</span>}
                     </div>
                   </>
                 )}
@@ -308,7 +311,7 @@ export default function ProfilePage() {
 
             {/* Stage and grade */}
             <div>
-              <label className="mb-2 block font-medium">المرحلة التعليمية</label>
+              <label className="mb-2 block font-medium">{t("المرحلة التعليمية", "Study stage")}</label>
               {isEditing ? (
                 <>
                   <select
@@ -316,7 +319,7 @@ export default function ProfilePage() {
                     onChange={(e) => setForm((prev) => ({ ...prev, educationalStage: Number(e.target.value) }))}
                     className={`${editBox} ${editBorder(errors.educationalStage)}`}
                   >
-                    {!form.educationalStage && <option value="">اختر المرحلة</option>}
+                    {!form.educationalStage && <option value="">{t("اختر المرحلة", "Choose the stage")}</option>}
                     {EDUCATIONAL_STAGE_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
                         {option.label}
@@ -333,7 +336,7 @@ export default function ProfilePage() {
             {/* Graduates have no grade */}
             {(isEditing ? !formIsGraduate : !isGraduate) && (
               <div>
-                <label className="mb-2 block font-medium">الصف الدراسي</label>
+                <label className="mb-2 block font-medium">{t("الصف الدراسي", "Grade")}</label>
                 {isEditing ? (
                   <>
                     <select
@@ -341,7 +344,7 @@ export default function ProfilePage() {
                       onChange={(e) => setForm((prev) => ({ ...prev, gradeLevel: Number(e.target.value) }))}
                       className={`${editBox} ${editBorder(errors.gradeLevel)}`}
                     >
-                      {!form.gradeLevel && <option value="">اختر الصف</option>}
+                      {!form.gradeLevel && <option value="">{t("اختر الصف", "Choose the grade")}</option>}
                       {GRADE_LEVEL_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
@@ -358,21 +361,21 @@ export default function ProfilePage() {
 
             {/* Readonly — email, phone and country have their own flows */}
             <div>
-              <label className="mb-2 block font-medium">البريد الإلكتروني</label>
-              <div className={readonlyBox} dir="ltr" style={{ textAlign: "right" }}>
+              <label className="mb-2 block font-medium">{t("البريد الإلكتروني", "Email")}</label>
+              <div className={readonlyBox} dir="ltr" style={{ textAlign: isEn ? "left" : "right" }}>
                 {isPlaceholderEmail(user.email) ? <Dash /> : user.email}
               </div>
             </div>
 
             <div>
-              <label className="mb-2 block font-medium">رقم الهاتف</label>
+              <label className="mb-2 block font-medium">{t("رقم الهاتف", "Phone number")}</label>
 
               {user.phoneNumber ? (
                 <div className={`${readonlyBox} flex items-center justify-between gap-3`}>
                   <span dir="ltr" className="flex items-center gap-2">
                     {user.phoneNumberConfirmed && (
                       <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
-                        مؤكد
+                        {t("مؤكد", "Verified")}
                       </span>
                     )}
                     {user.phoneNumber}
@@ -382,7 +385,7 @@ export default function ProfilePage() {
                     onClick={() => setPhoneDialog("change")}
                     className="shrink-0 text-sm font-semibold text-blue-600 hover:underline dark:text-blue-400"
                   >
-                    تغيير
+                    {t("تغيير", "Change")}
                   </button>
                 </div>
               ) : (
@@ -390,13 +393,13 @@ export default function ProfilePage() {
                   <button
                     type="button"
                     onClick={() => setPhoneDialog("add")}
-                    className="w-full rounded-xl border border-dashed border-blue-300 bg-blue-50/60 px-4 py-3 text-right font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/15"
+                    className="w-full rounded-xl border border-dashed border-blue-300 bg-blue-50/60 px-4 py-3 text-start font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-300 dark:hover:bg-blue-500/15"
                   >
-                    + أضف رقم هاتفك
+                    {t("+ أضف رقم هاتفك", "+ Add your phone number")}
                   </button>
                   {/* A teacher, parent or mentor finds a student by phone. */}
                   <p className="mt-1.5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                    يجدك المعلم أو ولي الأمر أو المشرف برقم هاتفك، فبدونه لا يمكن ربطك بأيٍّ منهم.
+                    {t("يجدك المعلم أو ولي الأمر أو المشرف برقم هاتفك، فبدونه لا يمكن ربطك بأيٍّ منهم.", "Teachers, parents and mentors find you by your phone number, so without it you can't be linked to any of them.")}
                   </p>
                 </>
               )}
@@ -406,13 +409,13 @@ export default function ProfilePage() {
             </div>
 
             <div>
-              <label className="mb-2 block font-medium">الدولة</label>
-              <div className={readonlyBox}>{countryLabel ?? <Dash />}</div>
+              <label className="mb-2 block font-medium">{t("الدولة", "Country")}</label>
+              <div className={readonlyBox}>{countryLabel || <Dash />}</div>
             </div>
 
             {user.role && (
               <div>
-                <label className="mb-2 block font-medium">الدور</label>
+                <label className="mb-2 block font-medium">{t("الدور", "Role")}</label>
                 <div className={readonlyBox}>{user.role}</div>
               </div>
             )}
@@ -420,7 +423,7 @@ export default function ProfilePage() {
             {/* createdAt is a UTC moment; shown on the viewer's own calendar. */}
             {parseMoment(user.createdAt) && (
               <div>
-                <label className="mb-2 block font-medium">تاريخ الانضمام</label>
+                <label className="mb-2 block font-medium">{t("تاريخ الانضمام", "Joined")}</label>
                 <div className={readonlyBox}>{formatMoment(user.createdAt, "date")}</div>
               </div>
             )}

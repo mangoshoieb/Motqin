@@ -2,6 +2,7 @@
 
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { tx } from "@/app/lib/i18n";
 
 interface ImageLightboxProps {
   src: string;
@@ -20,7 +21,7 @@ export const ImageLightbox = ({ src, alt = "", caption, onClose }: ImageLightbox
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={caption ?? "معاينة الصورة"}
+      aria-label={caption ?? tx("معاينة الصورة", "Image preview")}
       className="fixed inset-0 z-[120] flex flex-col items-center justify-center gap-3 bg-black/80 p-4 animate-in fade-in duration-150 sm:p-8"
       onClick={(event) => {
         event.stopPropagation();
@@ -38,8 +39,8 @@ export const ImageLightbox = ({ src, alt = "", caption, onClose }: ImageLightbox
           event.stopPropagation();
           onClose();
         }}
-        aria-label="إغلاق"
-        className="absolute left-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
+        aria-label={tx("إغلاق", "Close")}
+        className="absolute end-4 top-4 rounded-full bg-white/10 p-2 text-white transition hover:bg-white/20"
       >
         <X className="size-5" />
       </button>

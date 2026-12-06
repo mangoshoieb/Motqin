@@ -1,3 +1,5 @@
+import { isEnglish } from "@/app/lib/i18n";
+
 // GET /lookups/* — the reference lists the backend keeps for the enums it
 // stores. Every one of them is sent back as `value` (the integer the API
 // expects) alongside `key` (the enum name it holds in the database) and the
@@ -10,13 +12,23 @@ export interface LookupItem {
   nameEn: string;
 }
 
-// GET /lookups/error-codes — the Arabic message to show for every
-// error.code the API sends.
+// GET /lookups/error-codes — the text to show for every error.code the API
+// sends: message in Arabic, messageEn in English.
 export interface ErrorCodeItem {
   code: string;
   status: number;
   group: string;
   message: string;
+  messageEn?: string;
+}
+
+// GET /lookups/success-codes — the confirmation to show when a success reply
+// carries a code (a save, a delete).
+export interface SuccessCodeItem {
+  code: string;
+  group: string;
+  message: string;
+  messageEn?: string;
 }
 
 export interface CountryLookupItem extends LookupItem {
@@ -54,3 +66,7 @@ export function findLookupItem<T extends LookupItem>(
       item.nameAr?.trim() === String(stored).trim(),
   );
 }
+
+/** A lookup item's name in the interface language (falling back to the other). */
+export const lookupName = (item: { nameAr?: string | null; nameEn?: string | null } | null | undefined): string =>
+  item ? (isEnglish() ? item.nameEn || item.nameAr : item.nameAr || item.nameEn) || "" : "";

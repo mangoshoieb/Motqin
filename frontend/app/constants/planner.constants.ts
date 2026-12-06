@@ -32,19 +32,19 @@ export const categoryStyles = {
 
 export const moodOptions = [
   {
-    value: "ممتاز",
+    value: "ممتاز", // i18n-ok (unused)
     color: "bg-green-500 dark:bg-green-700",
   },
   {
-    value: "جيد",
+    value: "جيد", // i18n-ok (unused)
     color: "bg-blue-500 dark:bg-blue-700",
   },
   {
-    value: "متوسط",
+    value: "متوسط", // i18n-ok (unused)
     color: "bg-orange-500 dark:bg-orange-700",
   },
   {
-    value: "خامل",
+    value: "خامل", // i18n-ok (unused)
     color: "bg-orange-700 dark:bg-orange-800",
   },
 ];
@@ -79,6 +79,7 @@ export const API_ROUTES = {
     // 0 = Sunday … 6 = Saturday, already in display order (Saturday first).
     WEEK_DAYS: "/lookups/week-days",
     ERROR_CODES: "/lookups/error-codes",
+    SUCCESS_CODES: "/lookups/success-codes",
     // The 10 things a teacher can let a tracking-table assistant do.
     ASSISTANT_PERMISSIONS: "/lookups/assistant-permissions",
     // Names for the performance report's standings and flags.
@@ -126,6 +127,8 @@ export const API_ROUTES = {
 
   USERS: {
     CURRENT_USER: "/users/me",
+    // The app's language toggle: { language: "ar" | "en" }.
+    LANGUAGE: "/users/me/language",
     GOALS: "/users/goals",
     UPLOAD_PHOTO: "/users/upload-photo",
     UPDATE: (id: string) => `/users/${id}`,

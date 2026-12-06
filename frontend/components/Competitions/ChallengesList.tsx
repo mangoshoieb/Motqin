@@ -5,14 +5,16 @@ import { cn } from "@/app/lib/utils";
 import { useJoinChallenge } from "@/app/hooks/useCompetitions";
 import { Challenge } from "@/app/types/competition.types";
 import { ChallengeCard } from "./ChallengeCard";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 type ChallengeFilter = "active" | "official" | "duels" | "ended";
 
 const FILTERS: { value: ChallengeFilter; label: string }[] = [
-  { value: "active", label: "الجارية" },
-  { value: "official", label: "مسابقات متقن" },
-  { value: "duels", label: "تحديات ثنائية" },
-  { value: "ended", label: "المنتهية" },
+  { value: "active", get label() { return tx("الجارية", "Ongoing"); } },
+  { value: "official", get label() { return tx("مسابقات متقن", "Motqin contests"); } },
+  { value: "duels", get label() { return tx("تحديات ثنائية", "Duels"); } },
+  { value: "ended", get label() { return tx("المنتهية", "Ended"); } },
 ];
 
 const applyFilter = (challenges: Challenge[], filter: ChallengeFilter) => {
@@ -33,13 +35,14 @@ interface ChallengesListProps {
 }
 
 export const ChallengesList = ({ challenges }: ChallengesListProps) => {
+  const { t } = useI18n();
   const [filter, setFilter] = useState<ChallengeFilter>("active");
   const { mutate: join, isPending, variables } = useJoinChallenge();
 
   const visible = applyFilter(challenges, filter);
 
   return (
-    <section className="space-y-5" dir="rtl">
+    <section className="space-y-5">
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((f) => (
           <button
@@ -60,7 +63,7 @@ export const ChallengesList = ({ challenges }: ChallengesListProps) => {
 
       {visible.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-zinc-300 p-10 text-center dark:border-zinc-700">
-          <p className="text-zinc-500 dark:text-zinc-400">لا توجد تحديات في هذا القسم حاليًا</p>
+          <p className="text-zinc-500 dark:text-zinc-400">{t("لا توجد تحديات في هذا القسم حاليًا", "No challenges in this section right now")}</p>
         </div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">

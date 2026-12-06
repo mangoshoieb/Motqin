@@ -14,6 +14,7 @@ import {
 } from "@/app/constants/competition.constants";
 import { MyRankCard as MyRankCardData } from "@/app/types/competition.types";
 import { TierBadge } from "./TierBadge";
+import { useI18n } from "@/app/hooks/useI18n";
 
 interface MyRankCardProps {
   card: MyRankCardData;
@@ -32,6 +33,7 @@ export const MyRankCard = ({
   memberCount,
   endsAt,
 }: MyRankCardProps) => {
+  const { t } = useI18n();
   const [showBreakdown, setShowBreakdown] = useState(false);
   const animatedPoints = useAnimatedNumber(card.weeklyPoints);
 
@@ -51,16 +53,15 @@ export const MyRankCard = ({
   const headline =
     card.zone === "promotion"
       ? up
-        ? `أنت في منطقة الصعود إلى الدوري ${TIER_META[up].label}`
-        : "أنت في القمة — حافظ على مركزك"
+        ? t(`أنت في منطقة الصعود إلى الدوري ${TIER_META[up].label}`, `You're in the promotion zone for the ${TIER_META[up].label} league`)
+        : t("أنت في القمة — حافظ على مركزك", "You're at the top — hold your place")
       : card.pointsToNextRank !== null
-        ? `${formatPoints(card.pointsToNextRank)} نقطة تفصلك عن المركز ${card.rank - 1}`
-        : "واصل التقدم";
+        ? t(`${formatPoints(card.pointsToNextRank)} نقطة تفصلك عن المركز ${card.rank - 1}`, `${formatPoints(card.pointsToNextRank)} points to rank ${card.rank - 1}`)
+        : t("واصل التقدم", "Keep going");
 
   return (
     <div
       className="pt-1"
-      dir="rtl"
     >
       <div className="flex flex-wrap items-start justify-between gap-4">
         {/* Identity */}
@@ -83,7 +84,7 @@ export const MyRankCard = ({
               </h2>
               {card.privateMode && (
                 <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                  وضع خاص
+                  {t("وضع خاص", "Private mode")}
                 </span>
               )}
             </div>
@@ -115,7 +116,7 @@ export const MyRankCard = ({
                         ? "text-red-600 dark:text-red-400"
                         : "text-zinc-400"
                   )}
-                  title="مقارنة بترتيبك الأسبوع الماضي"
+                  title={t("مقارنة بترتيبك الأسبوع الماضي", "Compared with your rank last week")}
                 >
                   {delta > 0 ? (
                     <TrendingUp size={15} />
@@ -129,7 +130,7 @@ export const MyRankCard = ({
               )}
             </div>
             <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-              من {memberCount} متعلمًا
+              {t(`من ${memberCount} متعلمًا`, `of ${memberCount} learners`)}
             </p>
           </div>
 
@@ -137,7 +138,7 @@ export const MyRankCard = ({
             <p className="text-3xl font-bold text-blue-600 dark:text-blue-400">
               {formatPoints(animatedPoints)}
             </p>
-            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">نقطة هذا الأسبوع</p>
+            <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("نقطة هذا الأسبوع", "points this week")}</p>
           </div>
         </div>
       </div>
@@ -147,7 +148,7 @@ export const MyRankCard = ({
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">{headline}</p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            يُعاد ضبط الدوري خلال {formatTimeLeft(endsAt)}
+            {t(`يُعاد ضبط الدوري خلال ${formatTimeLeft(endsAt)}`, `The league resets in ${formatTimeLeft(endsAt)}`)}
           </p>
         </div>
 
@@ -173,7 +174,7 @@ export const MyRankCard = ({
         className="mt-5 flex w-full items-center justify-between rounded-2xl border border-zinc-200 px-4 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         aria-expanded={showBreakdown}
       >
-        <span>من أين جاءت نقاطي؟</span>
+        <span>{t("من أين جاءت نقاطي؟", "Where did my points come from?")}</span>
         <ChevronDown
           size={18}
           className={cn("transition-transform", showBreakdown && "rotate-180")}
@@ -218,8 +219,10 @@ export const MyRankCard = ({
           })}
 
           <p className="px-1 pt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-            كل نقطة في متقن تأتي من مذاكرة فعلية — مهمة أنجزتها، دقيقة ركّزت فيها، أو
-            اختبار حللته. لا توجد طريقة لجمع النقاط دون مذاكرة.
+            {t(
+              "كل نقطة في متقن تأتي من مذاكرة فعلية — مهمة أنجزتها، دقيقة ركّزت فيها، أو اختبار حللته. لا توجد طريقة لجمع النقاط دون مذاكرة.",
+              "Every point in Motqin comes from real studying — a task you finished, a minute you focused, or a quiz you solved. There's no way to collect points without studying.",
+            )}
           </p>
         </div>
       )}

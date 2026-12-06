@@ -50,8 +50,12 @@ describe("getApiErrorMessage with coded errors", () => {
     expect(getApiErrorMessage(error)).toBe("ليس لديك صلاحية لهذا الإجراء: تعديل الجداول والأعمدة");
   });
 
-  it("keeps a plain message when there's no code", () => {
-    expect(getApiErrorMessage(apiError(400, { success: false, message: "رسالة عادية" }))).toBe("رسالة عادية");
+  // The contract: user-facing text comes from the code lists only, so an
+  // uncoded message falls back to the status text.
+  it("uses the status fallback when there's no code", () => {
+    const message = getApiErrorMessage(apiError(400, { success: false, message: "رسالة عادية" })); // i18n-ok
+    expect(message).not.toBe("رسالة عادية"); // i18n-ok
+    expect(message).toBe(getApiErrorMessage(apiError(400, {})));
   });
 
   it("lets an unknown code fall through to the status fallback, not the English text", () => {

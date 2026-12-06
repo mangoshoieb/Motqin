@@ -5,10 +5,12 @@ import { Globe, Settings2, ShieldCheck, Smartphone, Sunrise, type LucideIcon } f
 import { cn } from "@/app/lib/utils";
 import { useBlockerSettings } from "@/app/hooks/useDistractionBlocker";
 import Skeleton from "@/components/ui/Skeleton";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // A read-only look at the settings page, so the student sees what a
 // schedule will actually block without leaving this screen.
 export const BlockerSummaryCard = () => {
+  const { t } = useI18n();
   const { data: settings, isLoading, isError } = useBlockerSettings();
 
   if (isLoading) return <Skeleton className="h-40 w-full rounded-3xl" />;
@@ -26,20 +28,20 @@ export const BlockerSummaryCard = () => {
   }[] = [
     {
       icon: ShieldCheck,
-      label: "أثناء جلسات المذاكرة",
-      value: settings.blockDuringStudySessions ? "يُحجب" : "لا يُحجب",
+      label: t("أثناء جلسات المذاكرة", "During study sessions"),
+      value: settings.blockDuringStudySessions ? t("يُحجب", "Blocked") : t("لا يُحجب", "Not blocked"),
       detail: settings.blockDuringStudySessions
         ? settings.unblockDuringBreaks
-          ? "ويُرفع في الاستراحات"
-          : "حتى في الاستراحات"
-        : "خارج الجداول",
+          ? t("ويُرفع في الاستراحات", "and lifted in breaks")
+          : t("حتى في الاستراحات", "even in breaks")
+        : t("خارج الجداول", "outside schedules"),
       on: settings.blockDuringStudySessions,
     },
     {
       icon: Sunrise,
-      label: "حجب الخطة التلقائي",
-      value: settings.autoStartPlanBlock ? "مفعّل" : "متوقف",
-      detail: settings.autoStartPlanBlock ? "يبدأ عند منتصف الليل" : "تبدؤه بنفسك",
+      label: t("حجب الخطة التلقائي", "Automatic plan blocking"),
+      value: settings.autoStartPlanBlock ? t("مفعّل", "On") : t("متوقف", "Off"),
+      detail: settings.autoStartPlanBlock ? t("يبدأ عند منتصف الليل", "Starts at midnight") : t("تبدؤه بنفسك", "You start it yourself"),
       on: settings.autoStartPlanBlock,
     },
     // {
@@ -52,9 +54,9 @@ export const BlockerSummaryCard = () => {
     // },
     {
       icon: Smartphone,
-      label: "التطبيقات المسموحة",
+      label: t("التطبيقات المسموحة", "Allowed apps"),
       value: String(settings.allowedApps?.length ?? 0),
-      detail: "وكل ما عداها يُحجب",
+      detail: t("وكل ما عداها يُحجب", "and everything else is blocked"),
       on: (settings.allowedApps?.length ?? 0) > 0,
     },
   ];
@@ -64,13 +66,13 @@ export const BlockerSummaryCard = () => {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <Settings2 className="text-blue-600 dark:text-blue-400" size={22} />
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">ما يُحجب</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("ما يُحجب", "What's blocked")}</h2>
         </div>
         <Link
           href="/settings/blocker"
           className="rounded-full border border-zinc-200 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          تعديل الإعدادات
+          {t("تعديل الإعدادات", "Edit settings")}
         </Link>
       </div>
 
@@ -93,7 +95,7 @@ export const BlockerSummaryCard = () => {
               dir={ltrDetail ? "ltr" : undefined}
               className={cn(
                 "mt-0.5 truncate text-[11px] text-zinc-500 dark:text-zinc-400",
-                ltrDetail && "text-right",
+                ltrDetail && "text-start",
               )}
             >
               {detail}

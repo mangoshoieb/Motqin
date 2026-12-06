@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -11,6 +11,10 @@ import CustomInput from "@/components/CustomInput";
 import PhoneField from "@/components/auth/PhoneField";
 import InviterCodeField from "@/components/auth/InviterCodeField";
 import CodeDebugBox from "@/components/auth/CodeDebugBox";
+import CodeSentText from "@/components/auth/CodeSentText";
+import { useSecondsUntil } from "@/app/hooks/useSecondsUntil";
+import { codeSentToast } from "@/app/lib/sms-status";
+import { codeResultOf } from "@/app/types/auth.types";
 import SignupDetailsForm, { SignupDetailsResult } from "@/components/auth/SignupDetailsForm";
 import { GoogleProfile, useAuthStore } from "@/app/lib/auth.store";
 import {
@@ -20,7 +24,8 @@ import {
 } from "@/app/hooks/useGooglePhone";
 import { isGoogleTokenInvalid, otpErrorMessage, otpRetryAfterSeconds } from "@/app/lib/otp-errors";
 import { AuthFieldErrors, authFieldErrors } from "@/app/lib/auth-field-errors";
-import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
+import { EMPTY_PHONE, phoneRequiredMessage, PhoneValue, phoneForApi } from "@/app/lib/phone";
+import { useI18n } from "@/app/hooks/useI18n";
 
 type Step = "profile" | "phone" | "code";
 
@@ -38,13 +43,14 @@ const toFormValues = (profile: GoogleProfile | null): SignupDetailsResult | null
 // The Google ID token rides along on every call, and the form values go
 // again with google/phone-verify, which makes the account.
 const GooglePhone = () => {
+  const { t } = useI18n();
   const idToken = useAuthStore((state) => state.googleIdToken);
   const needsProfile = useAuthStore((state) => state.googleNeedsProfile);
   const googleFullName = useAuthStore((state) => state.googleFullName);
   const googleProfile = useAuthStore((state) => state.googleProfile);
   const storedPhone = useAuthStore((state) => state.phoneNumber);
   const phoneDisplay = useAuthStore((state) => state.phoneDisplay);
-  const resendCooldownSeconds = useAuthStore((state) => state.resendCooldownSeconds);
+  const resendAt = useAuthStore((state) => state.resendAt);
   const resendsRemaining = useAuthStore((state) => state.resendsRemaining);
   const setResendInfo = useAuthStore((state) => state.setResendInfo);
   const setGoogleIdToken = useAuthStore((state) => state.setGoogleIdToken);
@@ -63,17 +69,9 @@ const GooglePhone = () => {
   // The Google token lasts about an hour; once rejected, start over.
   const [expired, setExpired] = useState(false);
 
-  // Ticks down from whatever cooldown the last send (or a 429) set.
-  const [cooldown, setCooldown] = useState(0);
-  useEffect(() => {
-    const timeout = setTimeout(() => setCooldown(resendCooldownSeconds), 0);
-    return () => clearTimeout(timeout);
-  }, [resendCooldownSeconds]);
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setInterval(() => setCooldown((c) => Math.max(c - 1, 0)), 1000);
-    return () => clearInterval(timer);
-  }, [cooldown]);
+  // Counts down from resendCooldownSeconds of the last answer (120 after an
+  // SMS, 0 when none went out) or a 429's retryAfterSeconds.
+  const cooldown = useSecondsUntil(resendAt);
 
   const formValues = useMemo(() => toFormValues(googleProfile), [googleProfile]);
 
@@ -109,16 +107,16 @@ const GooglePhone = () => {
       if (tokenExpired(err)) return;
       const fieldErrors = authFieldErrors(err);
       if (fieldErrors) setProfileErrors(fieldErrors);
-      else toast.error("تعذر إكمال التسجيل", { description: otpErrorMessage(err) });
+      else toast.error(t("تعذر إكمال التسجيل", "Couldn't finish signing up"), { description: otpErrorMessage(err) });
     }
   };
 
   const sendCode = async (phoneNumber: string) => {
     setError(null);
     try {
-      await requestCode.mutateAsync({ idToken, phoneNumber });
+      const data = await requestCode.mutateAsync({ idToken, phoneNumber });
+      toast.success(codeSentToast(codeResultOf(data), step === "code"));
       setStep("code");
-      toast.success("أرسلنا رمز التحقق في رسالة نصية");
     } catch (err) {
       fail(err);
     }
@@ -128,7 +126,7 @@ const GooglePhone = () => {
     // "+" + code + the number as typed; the server checks it.
     const normalized = phoneForApi(phone);
     if (!normalized) {
-      setError(PHONE_REQUIRED_MESSAGE);
+      setError(phoneRequiredMessage());
       return;
     }
     void sendCode(normalized);
@@ -136,7 +134,7 @@ const GooglePhone = () => {
 
   const submitCode = async () => {
     if (!/^\d{6}$/.test(code)) {
-      setError("رمز التحقق 6 أرقام.");
+      setError(t("رمز التحقق 6 أرقام.", "The verification code is 6 digits."));
       return;
     }
     setError(null);
@@ -161,19 +159,19 @@ const GooglePhone = () => {
   };
 
   const restart = !idToken || expired;
-  const title = step === "profile" ? "بياناتك" : "تأكيد رقم الهاتف";
+  const title = step === "profile" ? t("بياناتك", "Your details") : t("تأكيد رقم الهاتف", "Confirm your phone number");
 
   return (
-    <main dir="rtl" className="min-h-screen flex bg-[var(--surface)]">
+    <main className="min-h-screen flex bg-[var(--surface)]">
       <section className="w-full lg:w-[45%] flex justify-center items-center p-4 sm:p-6 lg:p-8 order-2 lg:order-1">
         <div className="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-3xl shadow-sm px-6 sm:px-8 py-8">
           <div className="mb-4 flex items-center gap-2">
             <FcGoogle size={28} />
-            <h1 className="text-3xl font-bold text-right">{title}</h1>
+            <h1 className="text-3xl font-bold text-start">{title}</h1>
           </div>
           {!restart && needsProfile && (
             <p className="mb-4 text-xs font-semibold text-blue-600 dark:text-blue-400">
-              {step === "profile" ? "الخطوة 1: أكمل بياناتك" : "الخطوة 2: أكّد رقم هاتفك"}
+              {step === "profile" ? t("الخطوة 1: أكمل بياناتك", "Step 1: complete your details") : t("الخطوة 2: أكّد رقم هاتفك", "Step 2: confirm your phone number")}
             </p>
           )}
 
@@ -181,26 +179,26 @@ const GooglePhone = () => {
             <div className="flex flex-col gap-5">
               <p className="text-gray-500 text-sm sm:text-base leading-7">
                 {expired
-                  ? "انتهت جلسة تسجيل الدخول بجوجل. ابدأ من جديد من زر جوجل."
-                  : "ابدأ تسجيل الدخول بجوجل أولًا، ثم أكمل بياناتك هنا."}
+                  ? t("انتهت جلسة تسجيل الدخول بجوجل. ابدأ من جديد من زر جوجل.", "The Google sign-in session ended. Start again from the Google button.")
+                  : t("ابدأ تسجيل الدخول بجوجل أولًا، ثم أكمل بياناتك هنا.", "Start signing in with Google first, then complete your details here.")}
               </p>
               <Link
                 href="/sign-in"
                 className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
               >
                 <ArrowRight className="size-5" />
-                العودة إلى تسجيل الدخول
+                {t("العودة إلى تسجيل الدخول", "Back to sign-in")}
               </Link>
             </div>
           ) : step === "profile" ? (
             <div className="flex flex-col gap-4">
               <p className="text-gray-500 text-sm sm:text-base leading-7">
-                أهلًا بك في متقن! أخبرنا عنك قليلًا لنجهّز حسابك.
+                {t("أهلًا بك في متقن! أخبرنا عنك قليلًا لنجهّز حسابك.", "Welcome to Motqin! Tell us a little about yourself so we can set up your account.")}
               </p>
               <SignupDetailsForm
                 initialName={googleFullName}
                 initial={formValues}
-                submitLabel={submitProfile.isPending ? "جارٍ الحفظ..." : "التالي"}
+                submitLabel={submitProfile.isPending ? t("جارٍ الحفظ...", "Saving...") : t("التالي", "Next")}
                 submitting={submitProfile.isPending}
                 serverErrors={profileErrors}
                 phoneStepHint
@@ -217,8 +215,10 @@ const GooglePhone = () => {
               className="flex flex-col gap-5"
             >
               <p className="text-gray-500 text-sm sm:text-base leading-7">
-                آخر خطوة لإنشاء حسابك: أدخل رقم هاتفك، وسنرسل إليه رمز تحقق في رسالة نصية. يحتاجه المعلم أو ولي الأمر
-                ليجدك ويتابعك.
+                {t(
+                  "آخر خطوة لإنشاء حسابك: أدخل رقم هاتفك، وسنرسل إليه رمز تحقق في رسالة نصية. يحتاجه المعلم أو ولي الأمر ليجدك ويتابعك.",
+                  "Last step to create your account: enter your phone number and we'll text it a verification code. A teacher or parent needs it to find and follow you.",
+                )}
               </p>
               <PhoneField
                 value={phone}
@@ -230,13 +230,13 @@ const GooglePhone = () => {
                 error={error ?? undefined}
               />
               <CustomButton
-                title={requestCode.isPending ? "جارٍ الإرسال..." : "إرسال الرمز"}
+                title={requestCode.isPending ? t("جارٍ الإرسال...", "Sending...") : t("إرسال الرمز", "Send the code")}
                 type="submit"
                 className="w-full font-semibold"
                 disabled={requestCode.isPending || cooldown > 0}
               />
               {cooldown > 0 && (
-                <p className="text-center text-sm text-gray-500">يمكنك طلب رمز بعد {cooldown} ثانية</p>
+                <p className="text-center text-sm text-gray-500">{t(`يمكنك طلب رمز بعد ${cooldown} ثانية`, `You can ask for a code in ${cooldown}s`)}</p>
               )}
               {needsProfile && (
                 <button
@@ -244,7 +244,7 @@ const GooglePhone = () => {
                   onClick={() => setStep("profile")}
                   className="text-sm font-semibold text-gray-700 dark:text-zinc-300 transition-colors hover:text-blue-600 dark:hover:text-blue-300"
                 >
-                  تعديل بياناتك
+                  {t("تعديل بياناتك", "Edit your details")}
                 </button>
               )}
             </form>
@@ -258,14 +258,10 @@ const GooglePhone = () => {
               className="flex flex-col gap-5"
             >
               <p className="text-gray-500 text-sm sm:text-base leading-7">
-                أرسلنا رمز التحقق في رسالة نصية إلى{" "}
-                <span dir="ltr" className="font-semibold text-gray-700 dark:text-zinc-300">
-                  {phoneDisplay || storedPhone}
-                </span>
-                . أدخل الرمز المكوّن من 6 أرقام.
+                <CodeSentText to={phoneDisplay || storedPhone} />
               </p>
               <CustomInput
-                label="رمز التحقق"
+                label={t("رمز التحقق", "Verification code")}
                 placeholder="123456"
                 type="text"
                 inputMode="numeric"
@@ -283,7 +279,7 @@ const GooglePhone = () => {
                 <InviterCodeField error={inviterError} onChange={() => setInviterError(undefined)} />
               )}
               <CustomButton
-                title={verifyCode.isPending ? "جارٍ التحقق..." : "تأكيد"}
+                title={verifyCode.isPending ? t("جارٍ التحقق...", "Checking...") : t("تأكيد", "Confirm")}
                 type="submit"
                 className="w-full font-semibold"
                 disabled={verifyCode.isPending}
@@ -295,10 +291,10 @@ const GooglePhone = () => {
                 className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline transition-colors"
               >
                 {resendsRemaining <= 0
-                  ? "تم استنفاد عدد المحاولات، حاول لاحقًا"
+                  ? t("تم استنفاد عدد المحاولات، حاول لاحقًا", "No attempts left, try again later")
                   : cooldown > 0
-                    ? `إعادة الإرسال بعد ${cooldown} ثانية`
-                    : "إعادة إرسال الرمز"}
+                    ? t(`إعادة الإرسال بعد ${cooldown} ثانية`, `Resend in ${cooldown}s`)
+                    : t("إعادة إرسال الرمز", "Resend the code")}
               </button>
               <button
                 type="button"
@@ -309,7 +305,7 @@ const GooglePhone = () => {
                 }}
                 className="text-sm font-semibold text-gray-700 dark:text-zinc-300 transition-colors hover:text-blue-600 dark:hover:text-blue-300"
               >
-                تغيير رقم الهاتف
+                {t("تغيير رقم الهاتف", "Change the phone number")}
               </button>
             </form>
           )}
@@ -318,9 +314,9 @@ const GooglePhone = () => {
 
       <section className="hidden lg:flex flex-1 justify-center items-center order-1 lg:order-2">
         <div className="flex flex-col items-center w-full">
-          <Image src="/متقن.svg" alt="متقن" width={320} height={80} priority className="relative z-10 -mb-20" />
+          <Image src="/متقن.svg" alt={t("متقن", "Motqin")} width={320} height={80} priority className="relative z-10 -mb-20" />
           <div className="relative w-full max-w-3xl h-[580px]">
-            <Image src="/Research paper-rafiki.svg" alt="متقن" fill priority className="object-contain" />
+            <Image src="/Research paper-rafiki.svg" alt={t("متقن", "Motqin")} fill priority className="object-contain" />
           </div>
         </div>
       </section>

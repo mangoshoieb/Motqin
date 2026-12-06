@@ -7,6 +7,7 @@ import { useGenerateQuestionFromImage } from "@/app/hooks/useAddQuestion";
 import type { QuestionDraft } from "@/app/lib/question-draft";
 import { getApiErrorMessage, isAuthGateError } from "@/app/lib/api-error";
 import { cn } from "@/app/lib/utils";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // A photo the AI reads (a textbook page, a worksheet question…).
 const ACCEPT = "image/*";
@@ -28,6 +29,7 @@ interface AiQuestionsDialogProps {
 // Sends a photo to POST /ai/fill-question and hands back what the AI filled
 // in. Nothing is saved here.
 export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogProps) => {
+  const { t } = useI18n();
   const generate = useGenerateQuestionFromImage();
   const [file, setFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -35,7 +37,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
   const pickFile = (picked: File | null | undefined) => {
     if (!picked) return;
     if (!isAccepted(picked)) {
-      toast.error("الملف غير مدعوم. اختر صورة.");
+      toast.error(t("الملف غير مدعوم. اختر صورة.", "This file isn't supported. Choose an image."));
       return;
     }
     setFile(picked);
@@ -52,7 +54,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
     generate.mutate(file, {
       onSuccess: (generated) => {
         if (generated.length === 0) {
-          toast.error("لم نتمكن من استخراج معلومة من هذه الصورة. جرّب صورة أوضح.");
+          toast.error(t("لم نتمكن من استخراج معلومة من هذه الصورة. جرّب صورة أوضح.", "We couldn't extract a fact from this image. Try a clearer one."));
           return;
         }
         onGenerated(generated);
@@ -75,7 +77,6 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
       onClick={close}
     >
       <div
-        dir="rtl"
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.key === "Escape" && close()}
         className="w-full max-w-md overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50 shadow-xl shadow-indigo-500/10 dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-zinc-900 dark:to-blue-950/40"
@@ -87,10 +88,10 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                إضافة معلومة من صورة
+                {t("إضافة معلومة من صورة", "Add a fact from an image")}
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                ارفع صورة وسيستخرج الذكاء الاصطناعي المعلومة وأسئلتها، ثم تراجعها قبل الحفظ.
+                {t("ارفع صورة وسيستخرج الذكاء الاصطناعي المعلومة وأسئلتها، ثم تراجعها قبل الحفظ.", "Upload an image and AI extracts the fact and its questions; you review them before saving.")}
               </p>
             </div>
           </div>
@@ -98,7 +99,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
             type="button"
             onClick={close}
             disabled={generate.isPending}
-            aria-label="إغلاق"
+            aria-label={t("إغلاق", "Close")}
             className="rounded-full p-1.5 text-zinc-400 transition hover:bg-white/70 hover:text-zinc-700 disabled:opacity-40 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <X className="size-5" />
@@ -116,7 +117,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
                 <button
                   type="button"
                   onClick={() => setFile(null)}
-                  aria-label="إزالة الملف"
+                  aria-label={t("إزالة الملف", "Remove the file")}
                   className="rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:text-zinc-200 dark:hover:bg-zinc-800"
                 >
                   <X className="size-4" />
@@ -140,9 +141,9 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
             >
               <UploadCloud className="size-8 text-indigo-500 dark:text-indigo-400" />
               <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                اسحب الصورة هنا أو اضغط للاختيار
+                {t("اسحب الصورة هنا أو اضغط للاختيار", "Drag the image here or click to choose")}
               </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">ركز على المعلومة التي تريدها</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("ركز على المعلومة التي تريدها", "Focus on the fact you want")}</span>
               <input
                 type="file"
                 accept={ACCEPT}
@@ -164,7 +165,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
               <span className="absolute inset-y-0 -left-1/2 w-1/2 animate-shimmer bg-gradient-to-r from-transparent via-white/40 to-transparent" />
             )}
             <Sparkles className={cn("size-5", generate.isPending && "animate-spin")} />
-            {generate.isPending ? "جاري قراءة الصورة..." : "استخراج المعلومة"}
+            {generate.isPending ? t("جاري قراءة الصورة...", "Reading the image...") : t("استخراج المعلومة", "Extract the fact")}
           </button>
         </div>
       </div>

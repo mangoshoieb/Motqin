@@ -12,6 +12,9 @@ import {
   busyTimesService,
 } from "@/app/services/motqin";
 import { wallClock } from "@/app/lib/date";
+import { localeFor } from "@/app/lib/i18n";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none transition focus:border-blue-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:focus:border-blue-500";
@@ -54,10 +57,11 @@ const dayLabel = (value?: string) => {
   const date = new Date(`${formatDate(value)}T00:00:00`);
   return Number.isNaN(date.getTime())
     ? formatDate(value)
-    : date.toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" });
+    : date.toLocaleDateString(localeFor("ar-EG"), { weekday: "long", day: "numeric", month: "long" });
 };
 
 export const RegularBusyTimeEditor = () => {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
   const { data, isPending } = useQuery({
     queryKey: ["repeated-busy-times"],
@@ -119,31 +123,32 @@ export const RegularBusyTimeEditor = () => {
         : busyTimesService.update(editingId, payload);
     },
     onSuccess: () => {
-      toast.success(editingId === null ? "تمت إضافة الوقت المشغول" : "تم تحديث الوقت المشغول");
+      if (editingId === null) toastSuccess("تمت إضافة الوقت المشغول", "Busy time added");
+      else toastSuccess("تم تحديث الوقت المشغول", "Busy time updated");
       setDraft(emptyDraft);
       setEditingId(null);
       refresh();
     },
     onError: (error) => {
       const messages: Record<string, string> = {
-        "title-required": "العنوان مطلوب.",
-        "invalid-time-range": "وقت النهاية يجب أن يكون بعد وقت البداية.",
-        "invalid-duration": "المدة يجب أن تكون أكبر من صفر.",
-        "dates-required": "يرجى تحديد تاريخ البداية والنهاية للتكرار.",
-        "invalid-date-range": "تاريخ النهاية يجب أن يكون بعد تاريخ البداية.",
-        "date-required": "يرجى اختيار اليوم.",
+        "title-required": t("العنوان مطلوب.", "The title is required."),
+        "invalid-time-range": t("وقت النهاية يجب أن يكون بعد وقت البداية.", "The end time must be after the start time."),
+        "invalid-duration": t("المدة يجب أن تكون أكبر من صفر.", "The duration must be more than zero."),
+        "dates-required": t("يرجى تحديد تاريخ البداية والنهاية للتكرار.", "Set the start and end dates for the repeat."),
+        "invalid-date-range": t("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.", "The end date must be after the start date."),
+        "date-required": t("يرجى اختيار اليوم.", "Choose the day."),
       };
-      toast.error(messages[error.message] ?? "حدث خطأ أثناء حفظ الوقت المشغول.");
+      toast.error(messages[error.message] ?? t("حدث خطأ أثناء حفظ الوقت المشغول.", "Something went wrong while saving the busy time."));
     },
   });
 
   const deleteMutation = useMutation({
     mutationFn: busyTimesService.remove,
     onSuccess: () => {
-      toast.success("تم حذف الوقت المشغول");
+      toastSuccess("تم حذف الوقت المشغول", "Busy time deleted");
       refresh();
     },
-    onError: () => toast.error("حدث خطأ أثناء حذف الوقت المشغول."),
+    onError: () => toast.error(t("حدث خطأ أثناء حذف الوقت المشغول.", "Something went wrong while deleting the busy time.")),
   });
 
   const editBusyTime = (item: BusyTime) => {
@@ -167,11 +172,11 @@ export const RegularBusyTimeEditor = () => {
     <div className="space-y-5">
       <div className="space-y-4">
         <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300">
-          العنوان
+          {t("العنوان", "Title")}
           <input
             value={draft.title}
             onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-            placeholder="مثال: موعد طبيب أو نشاط رياضي"
+            placeholder={t("مثال: موعد طبيب أو نشاط رياضي", "e.g. A doctor's appointment or sports")}
             className={inputClass}
           />
         </label>
@@ -179,31 +184,31 @@ export const RegularBusyTimeEditor = () => {
         <div className="flex flex-wrap gap-2">
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
             <input type="radio" checked={draft.mode === "range"} onChange={() => setDraft({ ...draft, mode: "range" })} />
-            وقت البداية والنهاية
+            {t("وقت البداية والنهاية", "Start and end time")}
           </label>
           <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
             <input type="radio" checked={draft.mode === "duration"} onChange={() => setDraft({ ...draft, mode: "duration" })} />
-            مدة فقط
+            {t("مدة فقط", "Duration only")}
           </label>
         </div>
 
         {draft.mode === "range" ? (
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">من<input type="time" value={draft.startTime} onChange={(event) => setDraft({ ...draft, startTime: event.target.value })} className={inputClass} /></label>
-            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">إلى<input type="time" value={draft.endTime} onChange={(event) => setDraft({ ...draft, endTime: event.target.value })} className={inputClass} /></label>
+            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">{t("من", "From")}<input type="time" value={draft.startTime} onChange={(event) => setDraft({ ...draft, startTime: event.target.value })} className={inputClass} /></label>
+            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">{t("إلى", "To")}<input type="time" value={draft.endTime} onChange={(event) => setDraft({ ...draft, endTime: event.target.value })} className={inputClass} /></label>
           </div>
         ) : (
-          <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">المدة بالدقائق<input type="number" min={1} value={draft.durationInMinutes} onChange={(event) => setDraft({ ...draft, durationInMinutes: event.target.value })} className={inputClass} /></label>
+          <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">{t("المدة بالدقائق", "Duration in minutes")}<input type="number" min={1} value={draft.durationInMinutes} onChange={(event) => setDraft({ ...draft, durationInMinutes: event.target.value })} className={inputClass} /></label>
         )}
 
         <label className="flex cursor-pointer items-center gap-2 text-sm text-zinc-700 dark:text-zinc-300">
           <input type="checkbox" checked={draft.isRepeated} onChange={(event) => setDraft({ ...draft, isRepeated: event.target.checked })} />
-          هذا الوقت متكرر
+          {t("هذا الوقت متكرر", "This time repeats")}
         </label>
 
         {!draft.isRepeated && (
           <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">
-            اليوم
+            {t("اليوم", "Day")}
             <input
               type="date"
               value={draft.date}
@@ -218,22 +223,22 @@ export const RegularBusyTimeEditor = () => {
 
         {draft.isRepeated && (
           <div className="grid grid-cols-2 gap-3">
-            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">يبدأ التكرار<input type="date" value={draft.startDate} onChange={(event) => setDraft({ ...draft, startDate: event.target.value })} className={inputClass} /></label>
-            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">ينتهي التكرار<input type="date" value={draft.endDate} onChange={(event) => setDraft({ ...draft, endDate: event.target.value })} className={inputClass} /></label>
+            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">{t("يبدأ التكرار", "Repeat starts")}<input type="date" value={draft.startDate} onChange={(event) => setDraft({ ...draft, startDate: event.target.value })} className={inputClass} /></label>
+            <label className="flex flex-col gap-1.5 text-sm text-zinc-700 dark:text-zinc-300">{t("ينتهي التكرار", "Repeat ends")}<input type="date" value={draft.endDate} onChange={(event) => setDraft({ ...draft, endDate: event.target.value })} className={inputClass} /></label>
           </div>
         )}
       </div>
 
       <div className="flex gap-2">
-        <button type="button" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="flex items-center gap-2 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"><Plus size={16} />{saveMutation.isPending ? "جاري الحفظ..." : editingId === null ? "إضافة وقت" : "حفظ التعديل"}</button>
-        {editingId !== null && <button type="button" onClick={() => { setDraft(emptyDraft); setEditingId(null); }} className="flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"><X size={16} />إلغاء</button>}
+        <button type="button" onClick={() => saveMutation.mutate()} disabled={saveMutation.isPending} className="flex items-center gap-2 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"><Plus size={16} />{saveMutation.isPending ? t("جاري الحفظ...", "Saving...") : editingId === null ? t("إضافة وقت", "Add a time") : t("حفظ التعديل", "Save changes")}</button>
+        {editingId !== null && <button type="button" onClick={() => { setDraft(emptyDraft); setEditingId(null); }} className="flex items-center gap-2 rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"><X size={16} />{t("إلغاء", "Cancel")}</button>}
       </div>
 
       <div className="space-y-2 border-t border-zinc-200 pt-4 dark:border-zinc-800">
-        <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">الأوقات المضافة</h3>
-        {isPending && <p className="text-sm text-zinc-500">جاري التحميل...</p>}
-        {!isPending && items.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">لم تتم إضافة أوقات بعد.</p>}
-        {items.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"><span className="truncate text-zinc-700 dark:text-zinc-300">{item.title} - {item.durationInMinutes !== undefined ? `${item.durationInMinutes} دقيقة` : `${wallClock(item.startTime)} إلى ${wallClock(item.endTime)}`}{item.isRepeated ? " - متكرر" : item.startDate ? ` - ${dayLabel(item.startDate)}` : ""}</span><span className="flex gap-2"><button type="button" title="تعديل" onClick={() => editBusyTime(item)} className="text-zinc-500 hover:text-blue-600 dark:hover:text-blue-300"><Pencil size={16} /></button><button type="button" title="حذف" onClick={() => deleteMutation.mutate(item.id)} className="text-zinc-500 hover:text-red-600 dark:hover:text-red-300"><Trash2 size={16} /></button></span></div>)}
+        <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{t("الأوقات المضافة", "Added times")}</h3>
+        {isPending && <p className="text-sm text-zinc-500">{t("جاري التحميل...", "Loading...")}</p>}
+        {!isPending && items.length === 0 && <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("لم تتم إضافة أوقات بعد.", "No times added yet.")}</p>}
+        {items.map((item) => <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700"><span className="truncate text-zinc-700 dark:text-zinc-300">{item.title} - {item.durationInMinutes !== undefined ? t(`${item.durationInMinutes} دقيقة`, `${item.durationInMinutes} min`) : t(`${wallClock(item.startTime)} إلى ${wallClock(item.endTime)}`, `${wallClock(item.startTime)} to ${wallClock(item.endTime)}`)}{item.isRepeated ? t(" - متكرر", " - repeats") : item.startDate ? ` - ${dayLabel(item.startDate)}` : ""}</span><span className="flex gap-2"><button type="button" title={t("تعديل", "Edit")} onClick={() => editBusyTime(item)} className="text-zinc-500 hover:text-blue-600 dark:hover:text-blue-300"><Pencil size={16} /></button><button type="button" title={t("حذف", "Delete")} onClick={() => deleteMutation.mutate(item.id)} className="text-zinc-500 hover:text-red-600 dark:hover:text-red-300"><Trash2 size={16} /></button></span></div>)}
       </div>
     </div>
   );

@@ -13,11 +13,13 @@ import { audienceForUser, featureLabel, formatDay, formatEgp, formatMoney, keptG
 import { Quota, UserSubscription } from "@/app/types/payment.types";
 import { BundleName, KeptGroups, PlanSummaryCard, SettingsTitle } from "@/components/Payments/BillingBits";
 import { primaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // باقتي وحدودها: one row per feature with what's used and when it resets,
 // the main features taken off the plan (with a way to add them back), and
 // every plan the user had.
 export default function LimitsPage() {
+  const { t } = useI18n();
   const { user } = useAuth();
   const authKind = useAuthKind();
   const registered = authKind === "user";
@@ -65,16 +67,16 @@ export default function LimitsPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <SettingsTitle title="باقتي وحدودها" subtitle="ما استخدمته من كل ميزة ومتى يتجدد." />
+      <SettingsTitle title={t("باقتي وحدودها", "My plan and limits")} subtitle={t("ما استخدمته من كل ميزة ومتى يتجدد.", "What you've used of each feature and when it renews.")} />
 
       <PlanSummaryCard me={me} />
 
       <section className="rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
         <div className="mb-5 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">الحدود</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("الحدود", "Limits")}</h2>
           {ownKeys.size > 0 && me.quotas.length > ownKeys.size && (
             <button type="button" onClick={() => setShowAll((v) => !v)} className="text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-              {showAll ? "حدود حسابي فقط" : "عرض كل الحدود"}
+              {showAll ? t("حدود حسابي فقط", "My account's limits only") : t("عرض كل الحدود", "Show all limits")}
             </button>
           )}
         </div>
@@ -94,7 +96,7 @@ export default function LimitsPage() {
         {locked.length > 0 && (
           <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
             <span className="flex items-center gap-1.5 text-xs font-bold text-zinc-500">
-              <Lock size={13} /> غير متاح في باقتك:
+              <Lock size={13} /> {t("غير متاح في باقتك:", "Not in your plan:")}
             </span>
             {locked.map((q) => (
               <span key={q.feature} className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs text-zinc-500 dark:bg-zinc-800">
@@ -102,7 +104,7 @@ export default function LimitsPage() {
               </span>
             ))}
             <Link href="/subscription" className="ms-auto text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-              اعرض العروض
+              {t("اعرض العروض", "See the offers")}
             </Link>
           </div>
         )}
@@ -110,8 +112,8 @@ export default function LimitsPage() {
 
       {removed.length > 0 && (
         <section className="rounded-2xl border border-amber-200 bg-white p-6 dark:border-amber-900/50 dark:bg-zinc-900">
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">ميزات حذفتها</h2>
-          <p className="mt-1 text-sm text-zinc-500">حذفت هذه المميزات من باقتك ليقل سعرها، وبقي لك نصف حدود الباقة المجانية منها.</p>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("ميزات حذفتها", "Features you removed")}</h2>
+          <p className="mt-1 text-sm text-zinc-500">{t("حذفت هذه المميزات من باقتك ليقل سعرها، وبقي لك نصف حدود الباقة المجانية منها.", "You removed these features from your plan to lower its price, and kept half the free plan's limits for them.")}</p>
           <div className="mt-4 flex flex-col gap-4">
             {removed.map(([group, items]) => (
               <div key={group} className="rounded-2xl bg-zinc-50 p-4 dark:bg-zinc-800/50">
@@ -120,7 +122,7 @@ export default function LimitsPage() {
                   <p className="flex-1 font-bold text-zinc-900 dark:text-zinc-100">{FEATURE_GROUP_LABELS[group] ?? group}</p>
                   {current.kind === "Paid" && (
                     <Link href={addBackHref(group)} className={cn(primaryButton, "py-2")}>
-                      <Plus size={16} /> أضفها
+                      <Plus size={16} /> {t("أضفها", "Add it")}
                     </Link>
                   )}
                 </div>
@@ -138,7 +140,7 @@ export default function LimitsPage() {
       {registered && (history?.length ?? 0) > 0 && (
         <section className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
           <h2 className="border-b border-zinc-100 px-6 py-4 text-lg font-bold text-zinc-900 dark:border-zinc-800 dark:text-zinc-100">
-            سجل الاشتراكات
+            {t("سجل الاشتراكات", "Subscription history")}
           </h2>
           <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
             {history!.map((row) => (
@@ -152,6 +154,7 @@ export default function LimitsPage() {
 }
 
 function QuotaRow({ quota: q }: { quota: Quota }) {
+  const { t } = useI18n();
   const label = featureLabel(q.feature, q.displayName);
   const unlimited = q.access === "Unlimited" || q.remaining === null;
 
@@ -160,7 +163,7 @@ function QuotaRow({ quota: q }: { quota: Quota }) {
       <div className="flex items-center gap-3 rounded-2xl bg-white px-4 py-3 dark:bg-zinc-900">
         <Lock size={16} className="text-zinc-400" />
         <span className="flex-1 text-sm font-semibold text-zinc-500">{label}</span>
-        <span className="text-xs text-zinc-400">غير متاح</span>
+        <span className="text-xs text-zinc-400">{t("غير متاح", "Not available")}</span>
       </div>
     );
   }
@@ -170,7 +173,7 @@ function QuotaRow({ quota: q }: { quota: Quota }) {
       <div className="flex items-center gap-3 rounded-2xl bg-zinc-50 px-4 py-3 dark:bg-zinc-800/50">
         <Check size={18} className="text-emerald-600 dark:text-emerald-400" />
         <span className="flex-1 text-sm font-semibold text-zinc-800 dark:text-zinc-200">{label}</span>
-        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">متاح</span>
+        <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">{t("متاح", "Available")}</span>
       </div>
     );
   }
@@ -183,7 +186,7 @@ function QuotaRow({ quota: q }: { quota: Quota }) {
         <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">{label}</span>
         {unlimited ? (
           <span className="flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-            <InfinityIcon size={14} /> غير محدود
+            <InfinityIcon size={14} /> {t("غير محدود", "Unlimited")}
           </span>
         ) : (
           <span dir="ltr" className="text-xs font-bold tabular-nums text-zinc-700 dark:text-zinc-300">
@@ -200,9 +203,14 @@ function QuotaRow({ quota: q }: { quota: Quota }) {
             />
           </div>
           <p className="mt-1.5 text-[11px] text-zinc-500">
-            متبقي {formatMoney(q.remaining ?? 0)}
-            {q.type === "Usage" && (q.lifetime ? " · من التجربة المجانية" : q.resetsAt ? ` · يتجدد في ${formatDay(q.resetsAt)}` : "")}
-            {q.type === "Allowance" && " · في نفس الوقت"}
+            {t("متبقي", "Left:")} {formatMoney(q.remaining ?? 0)}
+            {q.type === "Usage" &&
+              (q.lifetime
+                ? t(" · من التجربة المجانية", " · from the free trial")
+                : q.resetsAt
+                  ? t(` · يتجدد في ${formatDay(q.resetsAt)}`, ` · renews on ${formatDay(q.resetsAt)}`)
+                  : "")}
+            {q.type === "Allowance" && t(" · في نفس الوقت", " · at the same time")}
           </p>
         </>
       )}
@@ -211,6 +219,7 @@ function QuotaRow({ quota: q }: { quota: Quota }) {
 }
 
 function HistoryRow({ row }: { row: UserSubscription }) {
+  const { t } = useI18n();
   const status = SUBSCRIPTION_STATUS_META[row.status] ?? SUBSCRIPTION_STATUS_META.Expired;
   return (
     <li className="flex flex-wrap items-center gap-3 px-6 py-3.5 text-sm">
@@ -219,8 +228,8 @@ function HistoryRow({ row }: { row: UserSubscription }) {
           <BundleName bundleId={row.bundleId} kind={row.kind} title={row.bundleTitle} />
         </p>
         <p className="text-xs text-zinc-500">
-          {row.endDate ? `${formatDay(row.startDate)} — ${formatDay(row.endDate)}` : `منذ ${formatDay(row.startDate)}`}
-          {row.replacedReason === "Upgrade" && " · استُبدلت بترقية"}
+          {row.endDate ? `${formatDay(row.startDate)} — ${formatDay(row.endDate)}` : t(`منذ ${formatDay(row.startDate)}`, `since ${formatDay(row.startDate)}`)}
+          {row.replacedReason === "Upgrade" && t(" · استُبدلت بترقية", " · replaced by an upgrade")}
         </p>
         <KeptGroups groups={row.groups} className="mt-1" />
       </div>

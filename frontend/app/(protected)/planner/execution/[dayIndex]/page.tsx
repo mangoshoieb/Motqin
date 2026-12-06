@@ -48,6 +48,8 @@ import {
   useActiveStudySession,
   useAdditionalTime,
 } from "@/app/hooks/useActiveStudySession";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // A break taken from the extra-minutes timer starts where that timer was
 // (1:00 of extra time → the break at 1:00). The server counts the break from
@@ -72,6 +74,7 @@ const setBreakHeadStart = (sessionId: string, seconds: number) => {
 };
 
 const ExecutionBoardPage = () => {
+  const { t } = useI18n();
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -202,9 +205,9 @@ const ExecutionBoardPage = () => {
       await studyPlansService.toggleStatus(Number(taskId));
       setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, completed: true } : t)));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
-      toast.success("اكتملت المهمة");
+      toastSuccess("اكتملت المهمة", "Task completed");
     } catch {
-      toast.error("تعذر حفظ حالة المهمة");
+      toast.error(t("تعذر حفظ حالة المهمة", "Couldn't save the task status"));
     }
   };
 
@@ -392,7 +395,7 @@ const ExecutionBoardPage = () => {
       .then(() => queryClient.invalidateQueries({ queryKey: ["study-plans"] }))
       .catch(() => {
         setTasks((prev) => prev.map((item) => (item.id === id ? { ...item, completed: task.completed } : item)));
-        toast.error("تعذر حفظ حالة المهمة");
+        toast.error(t("تعذر حفظ حالة المهمة", "Couldn't save the task status"));
       });
   };
 
@@ -415,7 +418,7 @@ const ExecutionBoardPage = () => {
             item.id === id ? { ...item, noteList: task.noteList, notes: task.notes } : item,
           ),
         );
-        toast.error("تعذر حفظ ملاحظات المهمة");
+        toast.error(t("تعذر حفظ ملاحظات المهمة", "Couldn't save the task notes"));
       });
   };
 
@@ -507,7 +510,7 @@ const ExecutionBoardPage = () => {
     } catch (error) {
       setSessionStatus(sessionId, previous);
       useSessionTimerStore.getState().clear();
-      toastApiError("تعذر بدء الجلسة", error);
+      toastApiError(t("تعذر بدء الجلسة", "Couldn't start the session"), error);
       // Whatever the server holds now is what the rows should show.
       void followServerSession(sessionId);
     } finally {
@@ -545,11 +548,11 @@ const ExecutionBoardPage = () => {
       const fresh = await followServerSession(sessionId);
       if (fresh && fresh.status !== "active") {
         if (fresh.status === "missed") {
-          toast.info("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها");
+          toast.info(t("توقفت هذه الجلسة على الخادم وأصبحت فائتة — أكّدها أو احذفها", "This session stopped on the server and is now missed. Confirm it or delete it"));
         }
         return;
       }
-      toastApiError("تعذر إيقاف الجلسة مؤقتًا", error);
+      toastApiError(t("تعذر إيقاف الجلسة مؤقتًا", "Couldn't pause the session"), error);
 
       // Still running there, so put the whole UI back that way — row, stored
       // clock and floating box together.
@@ -596,7 +599,7 @@ const ExecutionBoardPage = () => {
       ]);
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
     } catch {
-      toast.error("تعذر إنشاء الجلسة");
+      toast.error(t("تعذر إنشاء الجلسة", "Couldn't create the session"));
     }
   };
 
@@ -643,15 +646,13 @@ const ExecutionBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ["execution-board"] });
       queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
-      toast.success(
-        added > 0
-          ? `تمت إضافة ${formatMinutes(added)} إلى الجلسة`
-          : "تم الحفظ — أقل من 20 ثانية لا تُحتسب دقيقة",
-      );
+      if (added > 0)
+        toastSuccess(`تمت إضافة ${formatMinutes(added)} إلى الجلسة`, `Added ${formatMinutes(added)} to the session`);
+      else toastSuccess("تم الحفظ — أقل من 20 ثانية لا تُحتسب دقيقة", "Saved. Under 20 seconds doesn't count as a minute");
     } catch (error) {
       // Bring the timer back so nothing the student worked is lost.
       restore();
-      toastApiError("تعذر حفظ الوقت الإضافي", error);
+      toastApiError(t("تعذر حفظ الوقت الإضافي", "Couldn't save the extra time"), error);
     }
   };
 
@@ -664,7 +665,7 @@ const ExecutionBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
     } catch (error) {
       restore();
-      toastApiError("تعذر تجاهل الوقت الإضافي", error);
+      toastApiError(t("تعذر تجاهل الوقت الإضافي", "Couldn't dismiss the extra time"), error);
     }
   };
 
@@ -721,7 +722,7 @@ const ExecutionBoardPage = () => {
     } catch (error) {
       setBreakTimer((current) => (current?.afterSessionId === sessionId ? null : current));
       setBreakHeadStart(sessionId, 0);
-      toastApiError("تعذر بدء الاستراحة", error);
+      toastApiError(t("تعذر بدء الاستراحة", "Couldn't start the break"), error);
     } finally {
       setBreakRequests((n) => n - 1);
     }
@@ -761,7 +762,7 @@ const ExecutionBoardPage = () => {
         prev.map((s) => (s.id === session.id ? { ...s, breakCompleted: false } : s)),
       );
       setBreakTimer((current) => current ?? finishing);
-      toastApiError("تعذر إنهاء الاستراحة", error);
+      toastApiError(t("تعذر إنهاء الاستراحة", "Couldn't end the break"), error);
     } finally {
       setBreakRequests((n) => n - 1);
     }
@@ -808,14 +809,14 @@ const ExecutionBoardPage = () => {
 
     try {
       await studySessionsService.confirmCompleted(Number(sessionId));
-      toast.success("تم تأكيد الجلسة");
+      toastSuccess("تم تأكيد الجلسة", "Session confirmed");
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       await refetchBoard(target.taskId);
     } catch (error) {
       setSessions((prev) =>
         prev.map((s) => (s.id === sessionId ? { ...s, status: "missed", endTime: target.endTime } : s)),
       );
-      toastApiError("تعذر تأكيد الجلسة", error);
+      toastApiError(t("تعذر تأكيد الجلسة", "Couldn't confirm the session"), error);
     }
   };
 
@@ -839,7 +840,10 @@ const ExecutionBoardPage = () => {
           : target.elapsedSeconds ?? target.actualMinutes * 60;
       if (changes.durationMinutes * 60 < spentSeconds) {
         toast.error(
-          `لا يمكن أن تكون مدة الجلسة أقل من الوقت الذي قضيته فيها (${formatMinutes(Math.ceil(spentSeconds / 60))})`,
+          t(
+            `لا يمكن أن تكون مدة الجلسة أقل من الوقت الذي قضيته فيها (${formatMinutes(Math.ceil(spentSeconds / 60))})`,
+            `The session can't be shorter than the time you spent in it (${formatMinutes(Math.ceil(spentSeconds / 60))})`,
+          ),
         );
         return false;
       }
@@ -899,7 +903,7 @@ const ExecutionBoardPage = () => {
         if (nextDuration !== undefined) {
           useSessionTimerStore.getState().setDuration(sessionId, target.sessionDurationMinutes * 60);
         }
-        toastApiError("تعذر حفظ تعديلات الجلسة", error);
+        toastApiError(t("تعذر حفظ تعديلات الجلسة", "Couldn't save the session changes"), error);
       });
     return true;
   };
@@ -917,7 +921,7 @@ const ExecutionBoardPage = () => {
     void studySessionsService.remove(Number(sessionId))
       .then(() => {
         queryClient.invalidateQueries({ queryKey: ["study-plans"] });
-        toast.success("تم حذف الجلسة");
+        toastSuccess("تم حذف الجلسة", "Session deleted");
       })
       .catch(() => {
         setSessions((prev) => {
@@ -925,7 +929,7 @@ const ExecutionBoardPage = () => {
           next.splice(index, 0, target);
           return next;
         });
-        toast.error("تعذر حذف الجلسة");
+        toast.error(t("تعذر حذف الجلسة", "Couldn't delete the session"));
       });
   };
 
@@ -968,12 +972,12 @@ const ExecutionBoardPage = () => {
       }));
       setTasks(remaining);
       setSessions((prev) => prev.filter((s) => s.taskId !== task.id));
-      toast.success("تم إرسال المهمة إلى الغد");
+      toastSuccess("تم إرسال المهمة إلى الغد", "Task moved to tomorrow");
       await Promise.all(
         remaining
           .filter((t) => t.priority !== tasks.find((item) => item.id === t.id)?.priority)
           .map((t) => studyPlansService.update(Number(t.id), { priority: t.priority })),
-      ).catch(() => toast.error("تعذر إعادة ترتيب أولويات اليوم"));
+      ).catch(() => toast.error(t("تعذر إعادة ترتيب أولويات اليوم", "Couldn't reorder today's priorities")));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       queryClient.invalidateQueries({ queryKey: ["execution-board", targetDayIndex] });
     }).catch((error) => {
@@ -981,19 +985,19 @@ const ExecutionBoardPage = () => {
       // "block until plan is completed" is on): nothing moved, so the task
       // stays on this day. Otherwise keep it visible on tomorrow's board.
       if (getApiErrorStatus(error) !== 400) addPostponedTask(targetDayIndex, { ...task, completed: false });
-      toast.error(studyPlanErrorMessage(error, "تعذر إرسال المهمة إلى الغد"));
+      toast.error(studyPlanErrorMessage(error, t("تعذر إرسال المهمة إلى الغد", "Couldn't move the task to tomorrow")));
     });
   };
 
   const deleteTask = (task: ExecutionTask) => {
-    if (!window.confirm("هل تريد حذف هذه المهمة؟")) return;
+    if (!window.confirm(t("هل تريد حذف هذه المهمة؟", "Delete this task?"))) return;
     void studyPlansService.remove(Number(task.id)).then(() => {
       setTasks((prev) => prev.filter((item) => item.id !== task.id));
       setSessions((prev) => prev.filter((session) => session.taskId !== task.id));
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
-      toast.success("تم حذف المهمة");
+      toastSuccess("تم حذف المهمة", "Task deleted");
     // Refused (e.g. today's task while the block is on): the task stays.
-    }).catch((error) => toast.error(studyPlanErrorMessage(error, "تعذر حذف المهمة")));
+    }).catch((error) => toast.error(studyPlanErrorMessage(error, t("تعذر حذف المهمة", "Couldn't delete the task"))));
   };
 
   const reorderTasks = (draggedId: string, targetId: string) => {
@@ -1015,7 +1019,7 @@ const ExecutionBoardPage = () => {
           .filter((task) => task.priority !== previous.find((item) => item.id === task.id)?.priority)
           .map((task) => studyPlansService.update(Number(task.id), { priority: task.priority })),
       ).then(() => queryClient.invalidateQueries({ queryKey: ["study-plans"] }))
-        .catch(() => toast.error("تعذر حفظ ترتيب الأولويات"));
+        .catch(() => toast.error(t("تعذر حفظ ترتيب الأولويات", "Couldn't save the priority order")));
       return prioritized;
     });
   };
@@ -1058,7 +1062,7 @@ const ExecutionBoardPage = () => {
     if (priority > 0) {
       void studyPlansService.update(Number(created.id), { priority })
         .then(() => queryClient.invalidateQueries({ queryKey: ["study-plans"] }))
-        .catch(() => toast.error("تعذر حفظ أولوية المهمة"));
+        .catch(() => toast.error(t("تعذر حفظ أولوية المهمة", "Couldn't save the task priority")));
     }
   };
 
@@ -1067,7 +1071,7 @@ const ExecutionBoardPage = () => {
     // through days doesn't blank the page.
     const loadingDay = weekData.find((day) => day.index === dayIndex);
     return (
-      <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-4 py-8">
+      <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-4 py-8">
         <div className="max-w-6xl mx-auto flex flex-col gap-8">
           <ExecutionBoardHeader
             dayName={loadingDay?.dayName ?? ""}
@@ -1075,7 +1079,7 @@ const ExecutionBoardPage = () => {
             onPreviousDay={() => goToDay(-1)}
             onNextDay={() => goToDay(1)}
           />
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">جاري تحميل لوحة التنفيذ...</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("جاري تحميل لوحة التنفيذ...", "Loading the execution board...")}</p>
         </div>
       </div>
     );
@@ -1083,10 +1087,10 @@ const ExecutionBoardPage = () => {
 
   if (!data) {
     return (
-      <div dir="rtl" className="min-h-screen flex flex-col items-center justify-center gap-4 p-10 text-center">
-        <p className="text-zinc-500 dark:text-zinc-400">لم يتم العثور على هذا اليوم</p>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-10 text-center">
+        <p className="text-zinc-500 dark:text-zinc-400">{t("لم يتم العثور على هذا اليوم", "This day wasn't found")}</p>
         <Link href="/planner" className="text-blue-600 dark:text-blue-400 font-medium">
-          العودة إلى المخطط
+          {t("العودة إلى المخطط", "Back to the planner")}
         </Link>
       </div>
     );
@@ -1100,10 +1104,11 @@ const ExecutionBoardPage = () => {
   const totalStudyMinutes = dayPerformance?.productiveMinutes ?? doneSessions.reduce((sum, s) => sum + s.actualMinutes, 0);
 
   return (
-    <div dir="rtl" className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-4 py-8">
+    <div className="min-h-screen bg-zinc-100 dark:bg-zinc-950 px-4 py-8">
       <div className="max-w-6xl mx-auto flex flex-col gap-8">
         <ExecutionBoardHeader
-          dayName={data.day.dayName}
+          // From weekData, not the cached copy: its dayName getter follows the language toggle.
+          dayName={weekData.find((day) => day.index === dayIndex)?.dayName ?? data.day.dayName}
           date={data.day.date}
           outputs={{
             tasksCompleted,
@@ -1121,14 +1126,14 @@ const ExecutionBoardPage = () => {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-3">
         <div className="flex min-h-10 items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">مهام اليوم</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("مهام اليوم", "Today's tasks")}</h2>
           <button
             type="button"
             onClick={() => setIsAddTaskOpen(true)}
             className="flex items-center gap-2 rounded-lg bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
           >
             <span className="text-xl leading-none">+</span>
-            إضافة مهمة
+            {t("إضافة مهمة", "Add task")}
           </button>
         </div>
 
@@ -1167,9 +1172,9 @@ const ExecutionBoardPage = () => {
 
         {sessionPendingDelete && (
           <ConfirmDialog
-            title="هل تريد حذف هذه الجلسة؟"
-            description={`سيتم حذف "${sessionPendingDelete.title}" نهائيًا.`}
-            confirmLabel="حذف"
+            title={t("هل تريد حذف هذه الجلسة؟", "Delete this session?")}
+            description={t(`سيتم حذف "${sessionPendingDelete.title}" نهائيًا.`, `"${sessionPendingDelete.title}" will be deleted for good.`)}
+            confirmLabel={t("حذف", "Delete")}
             onConfirm={() => deleteSession(sessionPendingDelete.id)}
             onClose={() => setSessionPendingDelete(null)}
           />

@@ -22,7 +22,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
-      className={cn("flex flex-1 text-right", className)}
+      className={cn("flex flex-1 text-start", className)}
       {...props}
     />
   )
@@ -121,8 +121,8 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex w-full cursor-default items-center gap-2.5 rounded-2xl py-3 pr-3 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        hideIndicator ? "pl-3" : "pl-8",
+        "relative flex w-full cursor-default items-center gap-2.5 rounded-2xl py-3 ps-3 text-sm font-medium outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        hideIndicator ? "pe-3" : "pe-8",
         className
       )}
       {...props}
@@ -132,7 +132,7 @@ function SelectItem({
       </SelectPrimitive.ItemText>
       {!hideIndicator && <SelectPrimitive.ItemIndicator
         render={
-          <span className="pointer-events-none absolute left-3 flex size-4 items-center justify-center" />
+          <span className="pointer-events-none absolute end-3 flex size-4 items-center justify-center" />
         }
       >
         <CheckIcon className="pointer-events-none" />

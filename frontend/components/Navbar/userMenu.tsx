@@ -28,25 +28,31 @@ import { GUEST_FREE_USES, useGuestStore } from "@/app/lib/guest.store";
 import { authReturnPath } from "@/app/lib/auth-gate.store";
 import { usePathname } from "next/navigation";
 
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 // Trial status + the way out of it, pinned to the top of a guest's menu.
 function GuestUpgradeCard({ onNavigate }: { onNavigate: () => void }) {
   const remaining = useGuestStore((s) => s.remaining);
   const pathname = usePathname();
+  const { t } = useI18n();
   const counters = remaining
     ? [
-        { label: "جلسات مذاكرة", value: remaining.studySessions },
-        { label: "مراجعات متباعدة", value: remaining.spacedRepetitionSessions },
+        { label: t("جلسات مذاكرة", "Study sessions"), value: remaining.studySessions },
+        { label: t("مراجعات متباعدة", "Spaced reviews"), value: remaining.spacedRepetitionSessions },
       ]
     : [];
 
   return (
-    <div dir="rtl" className="m-3 rounded-2xl bg-gradient-to-br from-blue-600 dark:from-blue-800 to-indigo-600 dark:to-indigo-800 p-4 text-white shadow-lg shadow-blue-600/20">
+    <div className="m-3 rounded-2xl bg-gradient-to-br from-blue-600 dark:from-blue-800 to-indigo-600 dark:to-indigo-800 p-4 text-white shadow-lg shadow-blue-600/20">
       <div className="flex items-center gap-2 font-bold">
         <CloudUpload size={18} />
-        احفظ تقدّمك
+        {t("احفظ تقدّمك", "Save your progress")}
       </div>
       <p className="mt-1 text-xs leading-5 text-blue-100">
-        أنت تجرّب متقن كزائر. أنشئ حسابك وكل ما أنجزته ينتقل معك.
+        {t(
+          "أنت تجرّب متقن كزائر. أنشئ حسابك وكل ما أنجزته ينتقل معك.",
+          "You're trying Motqin as a guest. Create your account and everything you've done comes with you.",
+        )}
       </p>
 
       {counters.length > 0 && (
@@ -70,7 +76,7 @@ function GuestUpgradeCard({ onNavigate }: { onNavigate: () => void }) {
         }}
         className="mt-3 flex h-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-blue-700 transition hover:bg-blue-50 dark:hover:bg-blue-500/10"
       >
-        إنشاء حساب مجاني
+        {t("إنشاء حساب مجاني", "Create a free account")}
       </Link>
     </div>
   );
@@ -92,42 +98,43 @@ type MenuItem = {
 // section now; notifications live in settings.
 const menuItemsFor = (isTeacher: boolean): MenuItem[] => [
   {
-    label: "الملف الشخصي",
+    label: tx("الملف الشخصي", "Profile"),
     href: "/profile",
     icon: User,
   },
   {
-    label: "العروض والمحفظة",
+    label: tx("العروض والمحفظة", "Plans & wallet"),
     href: "/subscription",
     icon: CreditCard,
   },
   {
-    label: "المظهر",
+    label: tx("المظهر", "Appearance"),
     href: "#",
     icon: Palette,
     hasSubMenu: true,
   },
   {
-    label: "الإعدادات",
+    label: tx("الإعدادات", "Settings"),
     href: "/settings",
     icon: Settings,
   },
   // Teachers get a contact page; students and mentors send suggestions and
   // report problems.
   isTeacher
-    ? { label: "تواصل معنا", href: "/contact", icon: Headset }
-    : { label: "الاقتراحات والمشاكل", href: "/feedback", icon: MessageSquareWarning },
+    ? { label: tx("تواصل معنا", "Contact us"), href: "/contact", icon: Headset }
+    : { label: tx("الاقتراحات والمشاكل", "Feedback & issues"), href: "/feedback", icon: MessageSquareWarning },
 ];
 
 export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
   const { user, isGuest } = useAuth();
+  const { t } = useI18n();
   // Teachers, and anyone a teacher added as an assistant.
   const { canEnter: canUseTracking } = useTrackingAccess();
   const displayName = shortName(user?.fullName);
   // Phone-registered users get a synthetic "@motqin.internal" email — show
   // the phone number for them instead. Guests have neither.
   const contact = isGuest
-    ? "حساب تجريبي"
+    ? t("حساب تجريبي", "Trial account")
     : user?.email && !user.email.endsWith("@motqin.internal")
       ? user.email
       : user?.phoneNumber || user?.email || "";
@@ -152,7 +159,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
   if (!isOpen) return null;
   return (
     <div
-      className="absolute left-0 top-14 z-50 w-54 sm:w-66 rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 origin-top-left fade-in zoom-in-95 duration-350"
+      className="absolute end-0 top-14 z-50 w-54 sm:w-66 rounded-2xl border border-zinc-200 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900 ltr:origin-top-right rtl:origin-top-left fade-in zoom-in-95 duration-350"
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
     >
@@ -162,7 +169,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-lg">{displayName}</h3>
           {contact && (
-            <p dir="ltr" className="truncate text-right text-sm text-zinc-500">{contact}</p>
+            <p dir="ltr" className="truncate text-start text-sm text-zinc-500">{contact}</p>
           )}
         </div>
       </div>
@@ -178,7 +185,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
             className="flex items-center gap-3 px-4 py-2.5 sm:px-5 sm:py-3 transition hover:bg-zinc-200 dark:hover:bg-zinc-800"
           >
             <Table2 size={19} />
-            <span>جداول المتابعة</span>
+            <span>{t("جداول المتابعة", "Tracking tables")}</span>
           </Link>
         )}
         {isManager(user) && (
@@ -188,7 +195,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
             className="flex items-center gap-3 px-4 py-2.5 sm:px-5 sm:py-3 transition hover:bg-zinc-200 dark:hover:bg-zinc-800"
           >
             <LayoutDashboard size={19} />
-            <span>لوحة الإدارة</span>
+            <span>{t("لوحة الإدارة", "Admin dashboard")}</span>
           </Link>
         )}
         {menuItemsFor(isTeacherAccount(user)).map((item) => {
@@ -196,7 +203,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
           if (!item.hasSubMenu) {
             return (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 onClick={onClose}
                 className="flex items-center justify-between px-4 py-2.5 sm:px-5 sm:py-3 transition hover:bg-zinc-200 dark:hover:bg-zinc-800"
@@ -213,7 +220,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
           } else {
             return (
               <div
-                key={item.label}
+                key={item.href}
                 className="relative"
                 onMouseEnter={() => setActiveSubMenu("theme")}
                 onMouseLeave={() => setActiveSubMenu(null)}
@@ -221,7 +228,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
                 <button className="flex w-full items-center justify-between px-4 py-2.5 sm:px-5 sm:py-3 transition hover:bg-zinc-100 dark:hover:bg-zinc-800">
                   <div className="flex items-center gap-3">
                     <Palette size={19} />
-                    <span>المظهر</span>
+                    <span>{t("المظهر", "Appearance")}</span>
                   </div>
 
                   <ChevronRight size={18} />
@@ -238,7 +245,7 @@ export default function UserMenu({ isOpen, onClose }: UserMenuProps) {
         <button className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 sm:px-5 sm:py-3 text-red-600 dark:text-red-400 transition hover:bg-red-100 dark:hover:bg-red-950/30"
         onClick={()=> logout()}>
           <LogOut size={19} />
-          تسجيل الخروج
+          {t("تسجيل الخروج", "Sign out")}
         </button>
       </div>
     </div>

@@ -5,6 +5,7 @@ import {
   TaskPriority,
   TaskSource,
 } from "@/app/types/planner.types";
+import { tx } from "@/app/lib/i18n";
 
 const task = (
   id: string,
@@ -24,10 +25,12 @@ const task = (
   source,
 });
 
+// i18n-file-ok: the sample tasks, sessions and moods below are replaced by
+// the study-plan API before anything shows; only dayName is displayed.
 export const weekData : PlannerDay[]  = [
   {
     index: 1,
-    dayName: "الأحد",
+    get dayName() { return tx("الأحد", "Sunday"); },
     date: "18/06",
     completedTasks: 2,
     totalTasks: 5,
@@ -87,7 +90,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 2,
-    dayName: "الاثنين",
+    get dayName() { return tx("الاثنين", "Monday"); },
     date: "19/06",
     completedTasks: 4,
     totalTasks: 6,
@@ -141,7 +144,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 3,
-    dayName: "الثلاثاء",
+    get dayName() { return tx("الثلاثاء", "Tuesday"); },
     date: "20/06",
     completedTasks: 1,
     totalTasks: 4,
@@ -200,7 +203,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 4,
-    dayName: "الأربعاء",
+    get dayName() { return tx("الأربعاء", "Wednesday"); },
     date: "21/06",
     completedTasks: 3,
     totalTasks: 3,
@@ -234,7 +237,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 5,
-    dayName: "الخميس",
+    get dayName() { return tx("الخميس", "Thursday"); },
     date: "22/06",
     completedTasks: 0,
     totalTasks: 5,
@@ -302,7 +305,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 6,
-    dayName: "الجمعة",
+    get dayName() { return tx("الجمعة", "Friday"); },
     date: "23/06",
     completedTasks: 2,
     totalTasks: 7,
@@ -356,7 +359,7 @@ export const weekData : PlannerDay[]  = [
 
   {
     index: 7,
-    dayName: "السبت",
+    get dayName() { return tx("السبت", "Saturday"); },
     date: "24/06",
     completedTasks: 5,
     totalTasks: 5,

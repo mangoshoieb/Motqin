@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { tx } from "@/app/lib/i18n";
 
 // Notes are stored as the HTML this editor produces; an old plain-text note
 // loads fine (Tiptap wraps it in a paragraph). `isRichTextEmpty` is what
@@ -41,13 +42,13 @@ interface ToolbarButton {
 }
 
 const toolbar: ToolbarButton[] = [
-  { icon: Bold, title: "عريض", isActive: (e) => e.isActive("bold"), run: (e) => e.chain().focus().toggleBold().run() },
-  { icon: Italic, title: "مائل", isActive: (e) => e.isActive("italic"), run: (e) => e.chain().focus().toggleItalic().run() },
-  { icon: Underline, title: "تحته خط", isActive: (e) => e.isActive("underline"), run: (e) => e.chain().focus().toggleUnderline().run() },
-  { icon: Strikethrough, title: "يتوسطه خط", isActive: (e) => e.isActive("strike"), run: (e) => e.chain().focus().toggleStrike().run() },
-  { icon: List, title: "قائمة نقطية", isActive: (e) => e.isActive("bulletList"), run: (e) => e.chain().focus().toggleBulletList().run() },
-  { icon: ListOrdered, title: "قائمة مرقمة", isActive: (e) => e.isActive("orderedList"), run: (e) => e.chain().focus().toggleOrderedList().run() },
-  { icon: ListChecks, title: "قائمة مهام", isActive: (e) => e.isActive("taskList"), run: (e) => e.chain().focus().toggleTaskList().run() },
+  { icon: Bold, get title() { return tx("عريض", "Bold"); }, isActive: (e) => e.isActive("bold"), run: (e) => e.chain().focus().toggleBold().run() },
+  { icon: Italic, get title() { return tx("مائل", "Italic"); }, isActive: (e) => e.isActive("italic"), run: (e) => e.chain().focus().toggleItalic().run() },
+  { icon: Underline, get title() { return tx("تحته خط", "Underline"); }, isActive: (e) => e.isActive("underline"), run: (e) => e.chain().focus().toggleUnderline().run() },
+  { icon: Strikethrough, get title() { return tx("يتوسطه خط", "Strikethrough"); }, isActive: (e) => e.isActive("strike"), run: (e) => e.chain().focus().toggleStrike().run() },
+  { icon: List, get title() { return tx("قائمة نقطية", "Bulleted list"); }, isActive: (e) => e.isActive("bulletList"), run: (e) => e.chain().focus().toggleBulletList().run() },
+  { icon: ListOrdered, get title() { return tx("قائمة مرقمة", "Numbered list"); }, isActive: (e) => e.isActive("orderedList"), run: (e) => e.chain().focus().toggleOrderedList().run() },
+  { icon: ListChecks, get title() { return tx("قائمة مهام", "Task list"); }, isActive: (e) => e.isActive("taskList"), run: (e) => e.chain().focus().toggleTaskList().run() },
 ];
 
 interface RichTextEditorProps {

@@ -1,15 +1,37 @@
-// Question categories are fixed per the product spec. `value` must match the
-// backend's informationCategory / QuestionCategory string verbatim.
-export const QUESTION_CATEGORIES = [
-  { value: "أساسيات", label: "أساسي" },
-  { value: "معلومات إضافية", label: "إضافية" },
-  { value: "معلومات مهمة", label: "متقدم" },
-] as const;
+import type { Bilingual } from "@/app/lib/i18n";
+import { tx } from "@/app/lib/i18n";
 
-export type QuestionCategoryValue = (typeof QUESTION_CATEGORIES)[number]["value"];
+// Question categories are fixed per the product spec. Since Dec 2026 the API
+// takes only the keys (basics / important / extra); the Arabic names it used
+// before are no longer accepted. toCategoryKey reads either, for answers and
+// links made before the change.
+export const QUESTION_CATEGORIES = [
+  { value: "basics", legacy: "أساسيات", names: { ar: "أساسي", en: "Basic" } }, // i18n-ok: legacy
+  { value: "extra", legacy: "معلومات إضافية", names: { ar: "إضافية", en: "Extra" } }, // i18n-ok
+  { value: "important", legacy: "معلومات مهمة", names: { ar: "متقدم", en: "Advanced" } }, // i18n-ok
+].map((category) => ({
+  ...category,
+  // The tab name in the interface language.
+  get label() {
+    return tx(category.names);
+  },
+})) as readonly {
+  value: "basics" | "extra" | "important";
+  legacy: string;
+  names: Bilingual;
+  readonly label: string;
+}[];
+
+export type QuestionCategoryValue = "basics" | "extra" | "important";
 
 export const isQuestionCategory = (value: unknown): value is QuestionCategoryValue =>
   QUESTION_CATEGORIES.some((category) => category.value === value);
+
+/** The key for a category given as a key or as its old Arabic name. */
+export const toCategoryKey = (value: string | null | undefined): QuestionCategoryValue | undefined => {
+  const trimmed = (value ?? "").trim();
+  return QUESTION_CATEGORIES.find((c) => c.value === trimmed || c.legacy === trimmed)?.value;
+};
 
 // Question endpoints added with student-owned lessons. Kept here rather
 // than in API_ROUTES while planner.constants.ts has unrelated work in

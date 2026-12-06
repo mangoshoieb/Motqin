@@ -5,6 +5,7 @@ import { Undo2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { formatDayLong, formatDayShort, relativeDayLabel } from "@/app/lib/review-format";
 import type { ReviewTimelineState } from "@/app/hooks/useReviewTimeline";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // A day the scrubber can stop on: only days that have reviews.
 export interface TimelineStop {
@@ -48,6 +49,7 @@ export function ReviewTimelineScrubber({
   onJump: (index: number) => void;
   onBackToToday: () => void;
 }) {
+  const { t } = useI18n();
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState(0);
   // While dragging, the stop under the pointer — the list may lag a frame.
@@ -132,7 +134,7 @@ export function ReviewTimelineScrubber({
 
   return (
     <aside
-      aria-label="الخط الزمني للمراجعات"
+      aria-label={t("الخط الزمني للمراجعات", "Review timeline")}
       className="flex w-24 shrink-0 select-none flex-col py-1 sm:w-32"
     >
       <EdgeLabel stop={first} />
@@ -143,7 +145,7 @@ export function ReviewTimelineScrubber({
           role="slider"
           tabIndex={0}
           aria-orientation="vertical"
-          aria-label="انتقل إلى يوم"
+          aria-label={t("انتقل إلى يوم", "Go to a day")}
           aria-valuemin={1}
           aria-valuemax={count}
           aria-valuenow={(shown ?? Math.round(todayPosition)) + 1}
@@ -195,7 +197,7 @@ export function ReviewTimelineScrubber({
             />
             <span className="flex flex-col leading-tight">
               <span className="text-sm font-bold tabular-nums text-zinc-900 dark:text-zinc-100" dir="ltr">
-                {shown === null ? "اليوم" : `${shown + 1}/${count}`}
+                {shown === null ? t("اليوم", "Today") : `${shown + 1}/${count}`}
               </span>
               <span className="whitespace-nowrap text-[11px] text-zinc-500 dark:text-zinc-400">
                 {formatDayShort(shownStop?.day ?? today)}
@@ -212,7 +214,7 @@ export function ReviewTimelineScrubber({
             style={{ top: chipY }}
           >
             <Undo2 className="size-3" />
-            اليوم
+            {t("اليوم", "Today")}
           </button>
         )}
       </div>

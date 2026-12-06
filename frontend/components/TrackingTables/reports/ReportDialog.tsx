@@ -15,6 +15,7 @@ import { useAllowReport, usePrepareReport, useReportTemplates } from "@/app/hook
 import { ReportPreview, ReportTemplate, TrackingColumn } from "@/app/types/tracking-table.types";
 import { Modal, inputClass, primaryButton, secondaryButton } from "../ui";
 import { PlanNotice, ReportStatusView } from "./ReportStatus";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const TEXT = "__text__";
 
@@ -47,6 +48,7 @@ export function ReportDialog({
   // to send it (SendReports): the teacher sends it from their reports list.
   canSend?: boolean;
 }) {
+  const { t } = useI18n();
   const { data: templates = [] } = useReportTemplates();
   const [templateKey, setTemplateKey] = useState<string | null>(null);
   const [blanks, setBlanks] = useState<Blank[]>([]);
@@ -89,12 +91,14 @@ export function ReportDialog({
     allow.mutate(preview.batchId, { onSuccess: () => setSentBatch(preview.batchId), onError: fail });
   };
 
-  const recipients = rowIds ? `${formatNumber(rowIds.length)} متعلم محدد` : "كل متعلمي الجدول";
+  const recipients = rowIds
+    ? t(`${formatNumber(rowIds.length)} متعلم محدد`, `${formatNumber(rowIds.length)} selected learners`)
+    : t("كل متعلمي الجدول", "Every learner in the table");
 
   // --- Step 3: sending ---
   if (sentBatch) {
     return (
-      <Modal title="جارٍ إرسال التقرير" description="يمكنك إغلاق هذه النافذة، الإرسال يستمر." onClose={onClose}>
+      <Modal title={t("جارٍ إرسال التقرير", "Sending the report")} description={t("يمكنك إغلاق هذه النافذة، الإرسال يستمر.", "You can close this window; sending continues.")} onClose={onClose}>
         <ReportStatusView batchId={sentBatch} />
       </Modal>
     );
@@ -107,14 +111,14 @@ export function ReportDialog({
       REPORT_PLAN_CODES.includes(q?.code ?? "") || (q?.remaining != null && q.needed > q.remaining);
     return (
       <Modal
-        title="مراجعة التقرير قبل الإرسال"
-        description="لم يُرسل شيء بعد."
+        title={t("مراجعة التقرير قبل الإرسال", "Review the report before sending")}
+        description={t("لم يُرسل شيء بعد.", "Nothing has been sent yet.")}
         onClose={onClose}
         className="max-w-2xl"
         footer={
           <>
             <button type="button" onClick={() => setPreview(null)} className={cn(secondaryButton, "flex-1")}>
-              رجوع
+              {t("رجوع", "Back")}
             </button>
             {canSend ? (
               <button
@@ -124,21 +128,21 @@ export function ReportDialog({
                 className={cn(primaryButton, "flex-1 bg-emerald-600 dark:bg-emerald-700 hover:bg-emerald-700 dark:hover:bg-emerald-800")}
               >
                 <MessageCircle size={17} />
-                {allow.isPending ? "جارٍ البدء..." : `إرسال ${formatNumber(preview.ready)} رسالة`}
+                {allow.isPending ? t("جارٍ البدء...", "Starting...") : t(`إرسال ${formatNumber(preview.ready)} رسالة`, `Send ${formatNumber(preview.ready)} messages`)}
               </button>
             ) : (
               <button type="button" onClick={onClose} className={cn(primaryButton, "flex-1")}>
-                تم التجهيز
+                {t("تم التجهيز", "Prepared")}
               </button>
             )}
           </>
         }
       >
         <div className="grid grid-cols-3 gap-2">
-          <Stat label="جاهزة" value={preview.ready} className="text-emerald-600 dark:text-emerald-400" />
-          <Stat label="سيتم تخطيها" value={preview.skipped} className="text-amber-600 dark:text-amber-400" />
+          <Stat label={t("جاهزة", "Ready")} value={preview.ready} className="text-emerald-600 dark:text-emerald-400" />
+          <Stat label={t("سيتم تخطيها", "Will be skipped")} value={preview.skipped} className="text-amber-600 dark:text-amber-400" />
           <Stat
-            label="المتبقي في باقتك"
+            label={t("المتبقي في باقتك", "Left in your plan")}
             value={q?.remaining ?? null}
             className={planBlocked ? "text-rose-600 dark:text-rose-400" : "text-zinc-900 dark:text-zinc-100"}
           />
@@ -149,36 +153,36 @@ export function ReportDialog({
             <PlanNotice
               message={
                 q?.code === "not_in_plan"
-                  ? "رسائل أولياء الأمور غير متاحة في باقتك الحالية."
-                  : `تحتاج ${formatNumber(q.needed)} رسالة والمتبقي ${formatNumber(q.remaining ?? 0)}.`
+                  ? t("رسائل أولياء الأمور غير متاحة في باقتك الحالية.", "Parent messages aren't in your current plan.")
+                  : t(`تحتاج ${formatNumber(q.needed)} رسالة والمتبقي ${formatNumber(q.remaining ?? 0)}.`, `You need ${formatNumber(q.needed)} messages and have ${formatNumber(q.remaining ?? 0)} left.`)
               }
             />
           </div>
         )}
 
-        <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">أمثلة من الرسائل</p>
+        <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("أمثلة من الرسائل", "Sample messages")}</p>
         <div className="flex flex-col gap-2 rounded-2xl bg-[#efeae2] p-3 dark:bg-zinc-950">
           {preview.messages.slice(0, 4).map((m) => (
-            <div key={m.rowId} className="max-w-[85%] self-start rounded-2xl rounded-tr-sm bg-white px-3.5 py-2 text-sm shadow-sm dark:bg-zinc-800">
+            <div key={m.rowId} className="max-w-[85%] self-start rounded-2xl rounded-ss-sm bg-white px-3.5 py-2 text-sm shadow-sm dark:bg-zinc-800">
               <p className="mb-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
                 {m.student} · <span dir="ltr">{m.phone}</span>
               </p>
               <p className="leading-6 text-zinc-800 dark:text-zinc-100">{m.text}</p>
             </div>
           ))}
-          {preview.messages.length === 0 && <p className="py-4 text-center text-sm text-zinc-500">لا توجد رسائل جاهزة.</p>}
+          {preview.messages.length === 0 && <p className="py-4 text-center text-sm text-zinc-500">{t("لا توجد رسائل جاهزة.", "No messages are ready.")}</p>}
         </div>
 
         {preview.skippedRows.length > 0 && (
           <details className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-500/30 dark:bg-amber-500/10">
             <summary className="flex cursor-pointer items-center gap-2 text-sm font-bold text-amber-800 dark:text-amber-300">
-              <AlertTriangle size={16} /> {formatNumber(preview.skippedRows.length)} متعلم لن تصلهم رسالة
+              <AlertTriangle size={16} /> {t(`${formatNumber(preview.skippedRows.length)} متعلم لن تصلهم رسالة`, `${formatNumber(preview.skippedRows.length)} learners won't get a message`)}
             </summary>
             <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto text-sm text-amber-900 dark:text-amber-200">
               {preview.skippedRows.map((s) => (
                 <li key={s.rowId}>
                   <span className="font-semibold">{s.student}:</span> {SKIP_REASON_LABELS[s.reason] ?? s.reason}
-                  {s.blank ? ` (خانة ${s.blank})` : ""}
+                  {s.blank ? t(` (خانة ${s.blank})`, ` (blank ${s.blank})`) : ""}
                 </li>
               ))}
             </ul>
@@ -188,12 +192,14 @@ export function ReportDialog({
         {canSend ? (
           <label className="mt-5 flex items-start gap-2 text-sm text-zinc-700 dark:text-zinc-300">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-            أؤكد أن أولياء الأمور وافقوا على استلام هذه الرسائل على واتساب.
+            {t("أؤكد أن أولياء الأمور وافقوا على استلام هذه الرسائل على واتساب.", "I confirm the parents agreed to receive these messages on WhatsApp.")}
           </label>
         ) : (
           <p className="mt-5 rounded-2xl bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:bg-blue-500/10 dark:text-blue-200">
-            جهّزت التقرير ولم يُرسل شيء. الإرسال يحتاج صلاحية «إرسال التقارير» من المعلم، ويجده المعلم في تقاريره
-            المجهّزة.
+            {t(
+              "جهّزت التقرير ولم يُرسل شيء. الإرسال يحتاج صلاحية «إرسال التقارير» من المعلم، ويجده المعلم في تقاريره المجهّزة.",
+              "You prepared the report and nothing was sent. Sending needs the teacher's \"Send reports\" permission; the teacher finds it in their prepared reports.",
+            )}
           </p>
         )}
 
@@ -205,10 +211,10 @@ export function ReportDialog({
   // --- Step 1: template and blanks ---
   return (
     <Modal
-      title="إرسال تقرير لأولياء الأمور"
+      title={t("إرسال تقرير لأولياء الأمور", "Send a report to parents")}
       description={
         <span className="inline-flex items-center gap-1.5">
-          <Users size={14} /> {recipients} · على واتساب
+          <Users size={14} /> {recipients} · {t("على واتساب", "on WhatsApp")}
         </span>
       }
       onClose={onClose}
@@ -216,7 +222,7 @@ export function ReportDialog({
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button
             type="button"
@@ -224,12 +230,12 @@ export function ReportDialog({
             disabled={!blanksReady || prepare.isPending}
             className={cn(primaryButton, "flex-1")}
           >
-            {prepare.isPending ? "جارٍ التجهيز..." : "معاينة الرسائل"}
+            {prepare.isPending ? t("جارٍ التجهيز...", "Preparing...") : t("معاينة الرسائل", "Preview the messages")}
           </button>
         </>
       }
     >
-      <p className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">نوع الرسالة</p>
+      <p className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("نوع الرسالة", "Message type")}</p>
       <div className="grid gap-2 sm:grid-cols-2">
         {templates.map((t) => (
           <button
@@ -257,7 +263,7 @@ export function ReportDialog({
 
       {template && (
         <>
-          <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">املأ الخانات</p>
+          <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("املأ الخانات", "Fill in the blanks")}</p>
           <div className="flex flex-col gap-2">
             {blanks.map((blank, i) => (
               <div key={i} className="flex items-center gap-2">
@@ -271,8 +277,8 @@ export function ReportDialog({
                   }
                   className={cn(inputClass, "py-2")}
                 >
-                  <option value="">اختر...</option>
-                  <optgroup label="بيانات ثابتة">
+                  <option value="">{t("اختر...", "Choose...")}</option>
+                  <optgroup label={t("بيانات ثابتة", "Fixed data")}>
                     {REPORT_BLANK_SOURCES.map((s) => (
                       <option key={s.value} value={s.value}>
                         {s.label}
@@ -280,7 +286,7 @@ export function ReportDialog({
                     ))}
                   </optgroup>
                   {columns.length > 0 && (
-                    <optgroup label="من أعمدة الجدول">
+                    <optgroup label={t("من أعمدة الجدول", "From the table's columns")}>
                       {columns.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
@@ -288,7 +294,7 @@ export function ReportDialog({
                       ))}
                     </optgroup>
                   )}
-                  <option value={TEXT}>نص أكتبه بنفسي</option>
+                  <option value={TEXT}>{t("نص أكتبه بنفسي", "Text I write myself")}</option>
                 </select>
                 {blank.source === TEXT && (
                   <input
@@ -297,7 +303,7 @@ export function ReportDialog({
                     onChange={(e) =>
                       setBlanks((prev) => prev.map((b, j) => (j === i ? { ...b, text: e.target.value } : b)))
                     }
-                    placeholder="مثال: امتحان الشهر"
+                    placeholder={t("مثال: امتحان الشهر", "e.g. Monthly exam")}
                     className={cn(inputClass, "py-2")}
                   />
                 )}
@@ -305,9 +311,9 @@ export function ReportDialog({
             ))}
           </div>
 
-          <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">شكل الرسالة</p>
+          <p className="mb-2 mt-5 text-sm font-semibold text-zinc-700 dark:text-zinc-300">{t("شكل الرسالة", "Message preview")}</p>
           <div className="rounded-2xl bg-[#efeae2] p-3 dark:bg-zinc-950">
-            <p className="max-w-[90%] rounded-2xl rounded-tr-sm bg-white px-3.5 py-2.5 text-sm leading-7 text-zinc-800 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
+            <p className="max-w-[90%] rounded-2xl rounded-ss-sm bg-white px-3.5 py-2.5 text-sm leading-7 text-zinc-800 shadow-sm dark:bg-zinc-800 dark:text-zinc-100">
               {templateParts(template.body).map((part, i) => {
                 const match = part.match(/^\{\{(\d+)\}\}$/);
                 if (!match) return <Fragment key={i}>{part}</Fragment>;
@@ -322,7 +328,7 @@ export function ReportDialog({
                         : "bg-zinc-200 text-zinc-500 dark:bg-zinc-700",
                     )}
                   >
-                    {label ?? `خانة ${match[1]}`}
+                    {label ?? t(`خانة ${match[1]}`, `Blank ${match[1]}`)}
                   </span>
                 );
               })}

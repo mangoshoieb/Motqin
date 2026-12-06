@@ -1,3 +1,4 @@
+import { dateFormat, tx } from "@/app/lib/i18n";
 // The one place the app reads and shows dates from the API. Three kinds come
 // back (Tracking Tables Front Guide, "Dates in every API", 24 Nov 2026):
 //
@@ -34,17 +35,17 @@ export const nowIso = () => new Date().toISOString();
 // --- Showing moments -----------------------------------------------------------
 
 const MOMENT_FORMATS = {
-  date: new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }),
-  shortDate: new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }),
-  dateTime: new Intl.DateTimeFormat("ar-EG", {
+  date: dateFormat("ar-EG", { day: "numeric", month: "long", year: "numeric" }),
+  shortDate: dateFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" }),
+  dateTime: dateFormat("ar-EG", {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "numeric",
     minute: "2-digit",
   }),
-  shortDateTime: new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
-  time: new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit" }),
+  shortDateTime: dateFormat("ar-EG", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
+  time: dateFormat("ar-EG", { hour: "numeric", minute: "2-digit" }),
 };
 
 export type MomentStyle = keyof typeof MOMENT_FORMATS;
@@ -56,20 +57,24 @@ export const formatMoment = (value: string | null | undefined, style: MomentStyl
 };
 
 // Arabic counted nouns: 1 → the word, 2 → the dual, 3–10 → plural, 11+ → singular.
+// i18n-ok: the Arabic noun forms below feed the Arabic branch of ago().
 const counted = (n: number, [one, two, few, many]: [string, string, string, string]) =>
   n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${many}`;
+
+const ago = (n: number, unit: "minute" | "hour" | "day", arabic: [string, string, string, string]) =>
+  tx(`منذ ${counted(n, arabic)}`, `${n} ${unit}${n === 1 ? "" : "s"} ago`);
 
 /** "منذ دقيقة", "منذ 3 ساعات" — from Date.now(), so it follows the viewer's clock. */
 export const timeAgo = (value: string | null | undefined, now = Date.now()) => {
   const at = momentMs(value);
   if (at === null) return "";
   const minutes = Math.floor((now - at) / 60_000);
-  if (minutes < 1) return "الآن";
-  if (minutes < 60) return `منذ ${counted(minutes, ["دقيقة", "دقيقتين", "دقائق", "دقيقة"])}`;
+  if (minutes < 1) return tx("الآن", "just now");
+  if (minutes < 60) return ago(minutes, "minute", ["دقيقة", "دقيقتين", "دقائق", "دقيقة"]); // i18n-ok
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `منذ ${counted(hours, ["ساعة", "ساعتين", "ساعات", "ساعة"])}`;
+  if (hours < 24) return ago(hours, "hour", ["ساعة", "ساعتين", "ساعات", "ساعة"]); // i18n-ok
   const days = Math.floor(hours / 24);
-  if (days < 30) return `منذ ${counted(days, ["يوم", "يومين", "أيام", "يومًا"])}`;
+  if (days < 30) return ago(days, "day", ["يوم", "يومين", "أيام", "يومًا"]); // i18n-ok
   return formatMoment(value, "date");
 };
 
@@ -105,7 +110,7 @@ export const formatCalendarDay = (
   locale = "ar-EG",
 ) => {
   const date = day ? calendarDayToDate(day) : null;
-  return date ? new Intl.DateTimeFormat(locale, options).format(date) : calendarDay(day);
+  return date ? dateFormat(locale, options).format(date) : calendarDay(day);
 };
 
 // --- Local times the student picked -------------------------------------------

@@ -43,7 +43,7 @@ export interface Session {
   status: "paused" | "idle" | "active" | "completed";
 }
 
-export type Mood = "مذهل" | "ممتاز" | "جيد" | "متوسط";
+export type Mood = "مذهل" | "ممتاز" | "جيد" | "متوسط"; // i18n-ok: stored values
 
 export interface PlannerDay {
   index: number;

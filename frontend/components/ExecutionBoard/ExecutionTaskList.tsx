@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
 import { cn } from "@/app/lib/utils";
 import { ExecutionTaskRow } from "./ExecutionTaskRow";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // A drag in progress: which card, where the pointer started, how far it has
 // moved, and which card it's over (the drop target).
@@ -70,6 +71,7 @@ export const ExecutionTaskList = ({
   onDelete,
   onDropTask,
 }: ExecutionTaskListProps) => {
+  const { t } = useI18n();
   // Reordering is done with pointer events rather than native HTML5 drag
   // and drop: the browser's drag machinery proved to get stuck on this page
   // (frozen cursor, no drop), and pointer events never hand control away.
@@ -145,7 +147,7 @@ export const ExecutionTaskList = ({
       {title && <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>}
 
       {tasks.length === 0 ? (
-        <p className="text-sm text-zinc-500 dark:text-zinc-400">لا توجد مهام هنا لهذا اليوم</p>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("لا توجد مهام هنا لهذا اليوم", "No tasks here for this day")}</p>
       ) : (
         // The task cards, one under the other.
         <div className="flex flex-col gap-4">

@@ -1,5 +1,4 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-
 <title>Auth Front Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -159,7 +158,7 @@ td code { white-space: pre-wrap; }
 <main id="guide" class="wrap">
 
 <header class="hero">
-  <span class="eyebrow">Motqin backend · sign-up and sign-in · for the front · updated 29 Nov 2026</span>
+  <span class="eyebrow">Motqin backend · sign-up and sign-in · for the front · updated 3 Dec 2026</span>
   <h1>Auth Front Guide</h1>
   <p class="lead">Sign-up and sign-in APIs for the front: tick each task when done, then press <b>Save progress</b>.</p>
   <nav class="nav" aria-label="Sections">
@@ -183,7 +182,7 @@ td code { white-space: pre-wrap; }
     <tr><td><b>Lookups</b></td><td>Endpoints it depends on.</td></tr>
     <tr><td><b>Notes · front tasks</b></td><td>How to build the screen around it: one checkbox per thing the front must do (the counter shows how many are done). <b>Save progress</b> at the bottom saves the ticks for everyone.</td></tr>
   </tbody></table></div>
-  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 22–29 Nov 2026. Responses are from a real run on a local server against the dev database.</p>
+  <p class="foot"><span class="tag">new</span> and <span class="tag chg">changed</span> mark what changed on 22 Nov – 3 Dec 2026. Responses are from a real run on a local server against the dev database.</p>
 </article>
 
 <article class="ep" id="general">
@@ -200,7 +199,7 @@ td code { white-space: pre-wrap; }
       <li><label><input type="checkbox" id="t-g-phone-typed" data-task="g-phone-typed"><span><span class="tag chg">changed</span> <b>Phone fields:</b> send <code>"+" + dialCode + the text as typed</code>; no need to drop the leading 0 or clean it. The backend reads a leading 0, the code typed again (<code>20…</code>), a typed <code>+…</code> or <code>00…</code>, spaces and Arabic digits. Send the same string to the request and verify calls. Placeholder: the picked country's <code>phoneExample</code> (Lookups card).</span></label></li>
       <li class="important"><label><input type="checkbox" id="t-g-phone-stored" data-task="g-phone-stored"><span><span class="tag imp">important</span> <span class="tag chg">changed</span> Every phone now comes back in international form, Egypt too: <code>+201094341573</code>, not <code>01094341573</code> (<code>users/me</code>, mentor and assistant lists, admin pages). Anywhere the front shows, compares or checks a phone, don't assume <code>01…</code>.</span></label></li>
       <li><label><input type="checkbox" id="t-g-details" data-task="g-details"><span>On <code>validation_error</code> or <code>invalid_inviter_code</code>, show each <code>error.details</code> message under its field (keys are PascalCase: <code>PhoneNumber</code>, <code>Name</code>, <code>FullName</code>, <code>Country</code>, <code>Region</code>, <code>EducationalStage</code>, <code>GradeLevel</code>, <code>InviterCode</code>). The messages are already Arabic.</span></label></li>
-      <li class="important"><label><input type="checkbox" id="t-g-sms" data-task="g-sms"><span><span class="tag imp">important</span> <span class="tag chg">changed</span> <b>Codes now go by SMS</b>, not WhatsApp: the code answers carry <code>sms</code> instead of <code>whatsApp</code> (<code>sent</code>, <code>to</code>, <code>language</code>, <code>otp</code>, <code>text</code>, <code>messageId</code>, <code>error</code>). <b>Test only, until the SMS provider is connected:</b> when <code>sms.sent</code> is <code>false</code>, show <code>sms.text</code> in the small box under the code field (verify page, Google phone step, change phone, and after a resend). <code>Debug Code</code> stays in <code>message</code>.</span></label></li>
+      <li class="important"><label><input type="checkbox" id="t-g-sms" data-task="g-sms"><span><span class="tag imp">important</span> <span class="tag chg">changed</span> <b>Codes now really go by SMS</b> (sender <code>M-EXP</code>), to <b>Egyptian mobiles only</b> (010, 011, 012, 015). The code answers carry <code>sms</code> (<code>sent</code>, <code>to</code>, <code>language</code>, <code>otp</code>, <code>text</code>, <code>messageId</code>, <code>error</code>): an Egyptian number gets <code>"sent": true</code> and the SMS on the phone; any other number gets <code>"sent": false</code> with <code>"error": "Sending is to Egyptian phones only"</code>.</span></label></li>
       <li><label><input type="checkbox" id="t-g-sms-words" data-task="g-sms-words"><span><span class="tag chg">changed</span> Replace every «واتساب» wording around the code with SMS wording: the button <span class="ar">إرسال الرمز عبر واتساب</span> becomes <span class="ar">إرسال الرمز</span>, and the verify page says <span class="ar">أرسلنا رمز التحقق في رسالة نصية إلى</span> + the number.</span></label></li>
     </ul>
   </div>
@@ -211,7 +210,7 @@ td code { white-space: pre-wrap; }
 
   <article class="ep">
     <div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-login-request</span><span class="who">anyone</span><span class="tag chg">changed</span></div>
-    <p class="brief"><span class="tag chg">changed</span> Sends the sign-in code by SMS, Arabic for Arab countries and English otherwise (today no provider is connected, so it also returns the code, see <code>sms</code>). Used by <span class="ar">تسجيل دخول</span>, <span class="ar">إنشاء الحساب</span> and <span class="ar">إعادة إرسال الرمز</span>.</p>
+    <p class="brief"><span class="tag chg">changed</span> Sends the sign-in code by SMS to Egyptian mobiles (other numbers get no SMS yet), Arabic for Arab countries and English otherwise. For testing it also returns the code, see <code>sms</code>. Used by <span class="ar">تسجيل دخول</span>, <span class="ar">إنشاء الحساب</span> and <span class="ar">إعادة إرسال الرمز</span>.</p>
     <div class="table-wrap"><table class="params">
       <tbody><tr><th>Body field</th><th>Rules</th><th>Meaning</th></tr>
       <tr><td>phoneNumber</td><td>required · <span class="tag chg">changed</span> any country</td><td><code>"+" + dialCode</code> from the picker + the number as typed. <span class="tag chg">changed</span> Stored as <code>+E.164</code> for every country, Egypt too (<code>+201094341573</code>). A bare <code>01…</code> with no <code>+</code> still works (read as Egyptian).</td></tr>
@@ -219,26 +218,31 @@ td code { white-space: pre-wrap; }
     </tbody></table></div>
     <div class="case"><span class="lbl">Valid · new number</span>
       <div class="io">
-        <div><pre class="code">{ "phoneNumber": "01000000171" }
+        <div><pre class="code">{ "phoneNumber": "01094341573" }
 
 { "phoneNumber": "+447400123171" }</pre></div>
-        <div><pre class="code">200
-{ "message": "OTP sent successfully. Debug Code: 352284",
-  "sms": { "sent": false, "to": "+201000000171",
-    "language": "ar", "otp": "352284",
-    "text": "رمز التحقق في متقن: 352284. لا تشاركه مع أحد.",
-    "messageId": null,
-    "error": "SMS sending is off (Sms:Enabled is false)" },
-  "isNewUser": true,
-  "resendCooldownSeconds": 60,
-  "resendsRemaining": 4 }
+        <div><pre class="code">200 · an Egyptian mobile → the SMS is sent
+{ "message": "OTP sent successfully. Debug Code: 779649",
+  "sms": { "sent": true, "to": "+201094341573",
+    "language": "ar", "otp": "779649",
+    "text": "متقن otp : 779649\nلا تشارك الرمز مع اي شخص",
+    "messageId": "1030103", "error": null },
+  "isNewUser": false,
+  "resendCooldownSeconds": 120,
+  "resendsRemaining": 2 }
 
-200 · a UK number → English
-{ …, "sms": { "sent": false, "to": "+447400123171",
-    "language": "en", "otp": "672600",
-    "text": "Your Motqin code is 672600. Do not share it.", … } }</pre></div>
+200 · a UK number → English, no SMS
+{ "message": "OTP sent successfully. Debug Code: 304863",
+  "sms": { "sent": false, "to": "+447400123171",
+    "language": "en", "otp": "304863",
+    "text": "Your Motqin code is 304863. Do not share it.",
+    "messageId": null,
+    "error": "Sending is to Egyptian phones only" },
+  "isNewUser": true,
+  "resendCooldownSeconds": 0,
+  "resendsRemaining": 3 }</pre></div>
       </div>
-      <p class="expect">An existing number: the same shape with <code>"isNewUser": false</code>; a wrong <code>inviterCode</code> is ignored. Once the provider is connected: <code>"sent": true</code> with the provider's <code>messageId</code> and <code>"error": null</code>.</p></div>
+      <p class="expect"><span class="tag chg">changed</span> Only an SMS that went out counts: after one, wait <b>120 s</b> before the next, and a number gets <b>3 SMS in 20 minutes</b> (<code>resendsRemaining</code> 2 → 1 → 0). When <code>sms.sent</code> is <code>false</code> nothing is counted: <code>resendCooldownSeconds</code> is <code>0</code> and <code>resendsRemaining</code> stays the same. The phone shows the two lines of <code>sms.text</code>: <span class="ar">متقن otp : 779649</span> then <span class="ar">لا تشارك الرمز مع اي شخص</span>. A new number: the same shape with <code>"isNewUser": true</code>. An existing number ignores a wrong <code>inviterCode</code>. If the SMS company refuses or is down, the answer is still <b>200</b> with <code>"sent": false</code> and the reason in <code>error</code>.</p></div>
     <div class="case"><span class="lbl">Valid · every typed form <span class="tag">new</span></span>
       <div class="table-wrap"><table>
         <tbody><tr><th>Picked</th><th>Student typed</th><th>Send</th><th>Get <code>sms.to</code></th></tr>
@@ -261,13 +265,14 @@ td code { white-space: pre-wrap; }
         <tr><td><code>"+20966500000231"</code> (Egypt picked, a Saudi number typed without <code>+</code>)</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ مصر. مثال: 01001234567</td></tr>
         <tr><td><code>"+96522123456"</code> (a Kuwaiti landline: no SMS reaches it)</td><td><span class="s b4">400</span> <code>PhoneNumber</code></td><td class="ar">رقم الموبايل غير صحيح لـ الكويت. مثال: 50012345</td></tr>
         <tr><td>a new number with <code>"inviterCode": "ZZZZ9999"</code></td><td><span class="s b4">400</span> <code>invalid_inviter_code</code>, <code>InviterCode</code></td><td class="ar">كود الدعوة غير صحيح</td></tr>
-        <tr><td>again within 60 s</td><td><span class="s b3">429</span> <code>{ "retryAfterSeconds": 40, "blocked": false }</code></td><td class="ar">انتظر 40 ثانية قبل طلب رمز جديد.</td></tr>
-        <tr><td>the 5th code in 15 minutes</td><td><span class="s b3">429</span> <code>"blocked": true</code></td><td class="ar">طلبت رموزًا كثيرة. حاول مرة أخرى بعد 15 دقيقة.</td></tr>
+        <tr><td><span class="tag chg">changed</span> again within 2 minutes of an SMS</td><td><span class="s b3">429</span> <code>otp_cooldown</code>, <code>{ "retryAfterSeconds": 115, "blocked": false }</code></td><td class="ar">انتظر 115 ثانية قبل طلب رمز جديد.</td></tr>
+        <tr><td><span class="tag chg">changed</span> a 4th code after 3 SMS in 20 minutes</td><td><span class="s b3">429</span> <code>otp_blocked</code>, <code>{ "retryAfterSeconds": 1197, "blocked": true }</code></td><td class="ar">طلبت رموزًا كثيرة. حاول مرة أخرى بعد 20 دقيقة.</td></tr>
       </tbody></table></div></div>
     <div class="todo-box">
       <div class="todo-head"><span class="lbl">Notes · front tasks</span><span class="count" data-count-for="p-req"></span></div>
       <ul class="todo" data-group="p-req">
         <li><label><input type="checkbox" id="t-p-req-invite" data-task="p-req-invite"><span>On the sign-up page, send <code>inviterCode</code> with this call; on <code>invalid_inviter_code</code> stay on the page with the message under the invite field.</span></label></li>
+        <li class="important"><label><input type="checkbox" id="t-p-req-limits" data-task="p-req-limits"><span><span class="tag imp">important</span> <span class="tag">new</span> Start the resend countdown from <code>resendCooldownSeconds</code> in each answer, never a fixed 60: <b>120</b> after an SMS, <b>0</b> when <code>sms.sent</code> is <code>false</code> (resend stays on). On <code>otp_blocked</code> show the minutes from <code>retryAfterSeconds</code> (1197 → 20). The same on the Google phone step and change phone.</span></label></li>
         <li><label><input type="checkbox" id="t-p-req-store" data-task="p-req-store"><span>Keep <code>resendCooldownSeconds</code> and <code>resendsRemaining</code> for the verify page's countdown (already done), and the phone number for the next calls.</span></label></li>
         <li><label><input type="checkbox" id="t-p-req-msg" data-task="p-req-msg"><span><span class="tag chg">changed</span> The phone error now names the country and gives an example (<span class="ar">رقم الموبايل غير صحيح لـ الكويت. مثال: 50012345</span>): show <code>details.PhoneNumber</code> as it comes, under the phone field.</span></label></li>
         <li><label><input type="checkbox" id="t-p-req-new" data-task="p-req-new"><span>Use <code>isNewUser</code>: a registered number on the sign-up page gets a short line such as <span class="ar">لديك حساب بهذا الرقم، سجّلنا دخولك</span>.</span></label></li>
@@ -436,8 +441,8 @@ second call, Secondary / teacher / parent → phone step
         <div><pre class="code">{ "idToken": "…", "phoneNumber": "+20 100 000 0204" }</pre></div>
         <div><pre class="code">200
 { "message": "OTP sent successfully. Debug Code: …",
-  "sms": { "sent": false, "to": "+201000000204", "language": "ar", … },
-  "resendCooldownSeconds": 60, "resendsRemaining": 4 }</pre></div>
+  "sms": { "sent": true, "to": "+201000000204", "language": "ar", "messageId": "…", … },
+  "resendCooldownSeconds": 120, "resendsRemaining": 2 }</pre></div>
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
@@ -503,11 +508,11 @@ second call, Secondary / teacher / parent → phone step
         <div><pre class="code">{ "newPhoneNumber": "01000000172" }</pre></div>
         <div><pre class="code">200
 { "message": "OTP sent to new number. Debug Code: 149584",
-  "sms": { "sent": false, "to": "+201000000172",
+  "sms": { "sent": true, "to": "+201000000172",
     "language": "ar", "otp": "149584",
-    "text": "رمز التحقق في متقن: 149584. لا تشاركه مع أحد.",
-    "messageId": null, "error": "SMS sending is off (Sms:Enabled is false)" },
-  "resendCooldownSeconds": 60, "resendsRemaining": 4 }</pre></div>
+    "text": "متقن otp : 149584\nلا تشارك الرمز مع اي شخص",
+    "messageId": "…", "error": null },
+  "resendCooldownSeconds": 120, "resendsRemaining": 2 }</pre></div>
       </div></div>
     <div class="case bad"><span class="lbl">Bad cases</span>
       <div class="table-wrap"><table>
@@ -581,6 +586,8 @@ second call, Secondary / teacher / parent → phone step
 
   <div class="flow"><ol>
     <li class="stage">Phone sign-up</li>
+    <li><div class="ep-line"><span class="tag">new</span> Your own Egyptian mobile on <span class="path">/api/auth/phone-login-request</span></div>
+      <p class="expect"><b>200</b>, <code>sms.sent</code> <code>true</code> and a <code>messageId</code>; the SMS arrives within seconds as <span class="ar">متقن otp : …</span> / <span class="ar">لا تشارك الرمز مع اي شخص</span>, with the same code as <code>Debug Code</code>. Verify with it: <b>200</b>.</p></li>
     <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-login-request</span> <code>{ "phoneNumber": "+966 50 000 0123", "inviterCode": "ZZZZ9999" }</code></div>
       <p class="expect"><b>400</b> <code>invalid_inviter_code</code>; no code sent. Again without the invite: <b>200</b>, <code>sms.to</code> <code>+966500000123</code>, <code>sms.language</code> <code>ar</code>.</p></li>
     <li><div class="ep-line"><span class="m post">POST</span><span class="path">/api/auth/phone-verify</span> with <code>sms.otp</code></div>
@@ -589,6 +596,11 @@ second call, Secondary / teacher / parent → phone step
       <p class="expect"><b>400</b> each time, naming the fields.</p></li>
     <li><div class="ep-line">The same with <code>"country": 2, "educationalStage": 3, "gradeLevel": 2</code></div>
       <p class="expect"><b>200</b> with a token; <code>users/me</code> shows country 2, no region, stage 3, grade 2.</p></li>
+    <li class="stage">Code limits</li>
+    <li><div class="ep-line"><span class="tag">new</span> A UK number five times in a row on <span class="path">/api/auth/phone-login-request</span></div>
+      <p class="expect"><b>200</b> each time, <code>sms.sent</code> <code>false</code>, <code>resendCooldownSeconds</code> <code>0</code>, <code>resendsRemaining</code> <code>3</code>; never a 429.</p></li>
+    <li><div class="ep-line"><span class="tag">new</span> Your own Egyptian mobile: send, then send again at once</div>
+      <p class="expect"><b>200</b> with <code>resendCooldownSeconds</code> <code>120</code> and <code>resendsRemaining</code> <code>2</code>, then <b>429</b> <code>otp_cooldown</code> (about 115 s left). After 2 minutes a 2nd SMS (<code>1</code>), after 2 more a 3rd (<code>0</code>); a 4th → <b>429</b> <code>otp_blocked</code>, about 1,200 s. Uses 3 credits, and the number stays blocked for 20 minutes.</p></li>
     <li class="stage">Roles</li>
     <li><div class="ep-line">A new number with <code>"accountType": "Teacher"</code> and no stage</div>
       <p class="expect"><b>200</b>; <code>users/me</code> → <code>roles: ["Teacher"]</code>, stage 5, grade 0.</p></li>
@@ -607,7 +619,7 @@ second call, Secondary / teacher / parent → phone step
     <li><div class="ep-line">A new Google account as Secondary, or through <span class="ar">للمدرسين</span></div>
       <p class="expect"><code>needsPhone</code>, then the phone and code steps.</p></li>
   </ol></div>
-  <p class="foot">In Swagger on the dev server, with made-up numbers; the code is in each answer's <code>sms.otp</code> (and <code>Debug Code</code>). Google needs a real Google sign-in on the site. Bodies and responses captured on 22–29 November 2026 from a local server on the shared dev database; the test rows are removed by <code>Docs/auth-test-cleanup.sql</code> <code>Docs/phone-format-test-cleanup.sql</code> and <code>Docs/sms-otp-test-cleanup.sql</code>.</p>
+  <p class="foot"><span class="tag imp">important</span> A made-up <b>Egyptian</b> number now gets a real SMS (to whoever owns it) and uses 1 credit: test Egyptian numbers with your own phone, and use non-Egyptian made-up numbers for everything else. In Swagger on the dev server; the code is in each answer's <code>sms.otp</code> (and <code>Debug Code</code>). Google needs a real Google sign-in on the site. Bodies and responses captured on 22 November – 3 December 2026 from a local server on the shared dev database; the test rows are removed by <code>Docs/auth-test-cleanup.sql</code> <code>Docs/phone-format-test-cleanup.sql</code> and <code>Docs/sms-otp-test-cleanup.sql</code>.</p>
 </section>
 
 </main>
@@ -622,7 +634,7 @@ second call, Secondary / teacher / parent → phone step
     <button class="btn" id="save-btn" type="button" disabled="">Save progress</button>
   </div>
 </div>
-<script type="application/json" id="page-state">{"done":{"g-invite":true,"g-type":true,"g-after":true,"g-picker":true,"g-details":true,"p-req-invite":true,"p-req-store":true,"p-req-new":true,"p-ver-ar":true,"p-comp-form":true,"p-comp-pickers":true,"p-comp-teacher":true,"p-comp-errors":true,"g-login-form":true,"g-login-answers":true,"g-login-phone":true,"g-login-type":true,"g-req-picker":true,"g-ver-form":true,"g-ver-back":true,"change-add":true,"change-hint":true,"change-token":true,"countries-order":true,"countries-cache":true},"notes":{},"savedAt":"2026-11-24T18:38:27.155Z"}</script>
+<script type="application/json" id="page-state">{"done":{"g-invite":true,"g-lines":true,"g-type":true,"g-after":true,"g-picker":true,"g-phone-typed":true,"g-phone-stored":true,"g-details":true,"g-sms-words":true,"p-req-invite":true,"p-req-store":true,"p-req-msg":true,"p-req-new":true,"p-ver-ar":true,"p-comp-form":true,"p-comp-pickers":true,"p-comp-teacher":true,"p-comp-errors":true,"g-login-form":true,"g-login-answers":true,"g-login-phone":true,"g-login-type":true,"g-req-picker":true,"g-ver-form":true,"g-ver-back":true,"change-add":true,"change-hint":true,"change-token":true,"countries-order":true,"countries-example":true,"countries-cache":true},"notes":{},"savedAt":"2026-12-01T08:32:23.686Z"}</script>
 <script id="page-script">
 (function () {
   // Capture the authored parts before anything changes the page; the saved version is rebuilt from these + state.

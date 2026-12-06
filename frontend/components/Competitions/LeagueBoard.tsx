@@ -12,6 +12,7 @@ import {
 import { League, LeagueMember, LeagueZone } from "@/app/types/competition.types";
 import { TierBadge } from "./TierBadge";
 import { LeagueRow } from "./LeagueRow";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const zoneFor = (rank: number, league: League): LeagueZone => {
   if (rank <= league.promoteCount) return "promotion";
@@ -46,6 +47,7 @@ interface LeagueBoardProps {
 }
 
 export const LeagueBoard = ({ league }: LeagueBoardProps) => {
+  const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
 
   const myRank = league.members.find((m) => m.isCurrentUser)?.rank ?? 1;
@@ -72,7 +74,7 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
       <div key={member.userId}>
         {isPromotionLine && !hasGap && (
           <CutLine
-            label={up ? `خط الصعود إلى الدوري ${TIER_META[up].label}` : "خط الصدارة"}
+            label={up ? t(`خط الصعود إلى الدوري ${TIER_META[up].label}`, `Promotion to the ${TIER_META[up].label} league`) : t("خط الصدارة", "Top line")}
             tone="promotion"
           />
         )}
@@ -80,13 +82,13 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
         {hasGap && (
           <div className="my-2 flex items-center justify-center gap-2 text-zinc-400">
             <span className="text-lg leading-none">⋯</span>
-            <span className="text-xs">{member.rank - prev.rank - 1} متعلمًا</span>
+            <span className="text-xs">{t(`${member.rank - prev.rank - 1} متعلمًا`, `${member.rank - prev.rank - 1} learners`)}</span>
           </div>
         )}
 
         {isRelegationLine && (
           <CutLine
-            label={down ? `خط الهبوط إلى الدوري ${TIER_META[down].label}` : "منطقة الخطر"}
+            label={down ? t(`خط الهبوط إلى الدوري ${TIER_META[down].label}`, `Relegation to the ${TIER_META[down].label} league`) : t("منطقة الخطر", "Danger zone")}
             tone="relegation"
           />
         )}
@@ -97,7 +99,7 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
   };
 
   return (
-    <section className="space-y-4" dir="rtl">
+    <section className="space-y-4">
       {/* Board header */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 sm:p-5">
         <div className="flex items-center gap-3">
@@ -107,7 +109,7 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
               {league.weekLabel}
             </p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400">
-              {total} متعلمًا · يُعاد الضبط خلال {formatTimeLeft(league.endsAt)}
+              {t(`${total} متعلمًا · يُعاد الضبط خلال ${formatTimeLeft(league.endsAt)}`, `${total} learners · resets in ${formatTimeLeft(league.endsAt)}`)}
             </p>
           </div>
         </div>
@@ -115,12 +117,12 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
             <ArrowUp size={14} />
-            أول {league.promoteCount} يصعدون
+            {t(`أول ${league.promoteCount} يصعدون`, `Top ${league.promoteCount} go up`)}
           </span>
           {league.relegateCount > 0 && (
             <span className="inline-flex items-center gap-1.5 font-semibold text-red-500 dark:text-red-400">
               <ArrowDown size={14} />
-              آخر {league.relegateCount} يهبطون
+              {t(`آخر ${league.relegateCount} يهبطون`, `Bottom ${league.relegateCount} go down`)}
             </span>
           )}
         </div>
@@ -134,14 +136,16 @@ export const LeagueBoard = ({ league }: LeagueBoardProps) => {
           onClick={() => setExpanded((prev) => !prev)}
           className="rounded-full border border-zinc-300 px-5 py-2 text-sm font-semibold text-zinc-600 transition hover:bg-white dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
         >
-          {expanded ? "عرض مختصر" : "عرض الدوري كامل"}
+          {expanded ? t("عرض مختصر", "Short view") : t("عرض الدوري كامل", "Show the whole league")}
         </button>
 
         <p className="flex max-w-xl items-start gap-2 px-2 text-center text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
           <Info size={14} className="mt-0.5 shrink-0" />
           <span>
-            دوريك يضم {total} متعلمًا في مرحلة دراسية قريبة من مرحلتك، ويُعاد ترتيبه كل أسبوع.
-            الترتيب يقارنك بمن يشبهك — لا بكل متعلمي متقن.
+            {t(
+              `دوريك يضم ${total} متعلمًا في مرحلة دراسية قريبة من مرحلتك، ويُعاد ترتيبه كل أسبوع. الترتيب يقارنك بمن يشبهك — لا بكل متعلمي متقن.`,
+              `Your league has ${total} learners at a study stage close to yours, and it's re-ranked every week. It compares you with people like you — not with every Motqin learner.`,
+            )}
           </span>
         </p>
       </div>

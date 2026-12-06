@@ -5,13 +5,16 @@ import { Check, X } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
 import { getApiErrorMessage, getCodedApiError, isAuthGateError } from "@/app/lib/api-error";
-import { canonicalPhone, EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
+import { canonicalPhone, EMPTY_PHONE, phoneRequiredMessage, PhoneValue, phoneForApi } from "@/app/lib/phone";
 import PhoneField from "@/components/auth/PhoneField";
 import { useAssistantPermissions } from "@/app/hooks/useLookups";
 import { useAddAssistant, useTrackingTables, useUpdateAssistant } from "@/app/hooks/useTrackingTables";
 import { isOwnTable } from "@/app/lib/tracking-table";
 import { AssistantPermission, TrackingAssistant } from "@/app/types/tracking-table.types";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
+import { lookupName } from "@/app/types/lookup.types";
 
 interface AssistantFormDialogProps {
   // null when adding.
@@ -22,6 +25,7 @@ interface AssistantFormDialogProps {
 }
 
 export const AssistantFormDialog = ({ assistant, onClose, onExisting }: AssistantFormDialogProps) => {
+  const { t } = useI18n();
   const allPermissions = useAssistantPermissions();
   const { data: tables } = useTrackingTables();
   const addAssistant = useAddAssistant();
@@ -60,7 +64,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
     if (assistant) {
       try {
         await updateAssistant.mutateAsync({ id: assistant.id, body });
-        toast.success(`تم تحديث صلاحيات ${assistant.name}، وتسري من الطلب التالي`);
+        toastSuccess(`تم تحديث صلاحيات ${assistant.name}، وتسري من الطلب التالي`, `${assistant.name}'s permissions updated; they apply from the next request`);
         onClose();
       } catch (err) {
         if (!isAuthGateError(err)) setError(getApiErrorMessage(err));
@@ -71,25 +75,25 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
     // Any country: "+" + the picked code + the number as typed.
     const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setPhoneError(PHONE_REQUIRED_MESSAGE);
+      setPhoneError(phoneRequiredMessage());
       return;
     }
     try {
       const added = await addAssistant.mutateAsync({ phoneNumber, ...body });
-      toast.success(`تمت إضافة ${added.name} إلى المساعدين، والوصول متاح من الآن`);
+      toastSuccess(`تمت إضافة ${added.name} إلى المساعدين، والوصول متاح من الآن`, `${added.name} added to your assistants, with access from now`);
       onClose();
     } catch (err) {
       if (isAuthGateError(err)) return;
       const code = getCodedApiError(err)?.code;
       if (code === "assistant_exists") {
-        toast.info("هذا الرقم من مساعديك بالفعل، فعرضنا الصلاحيات الحالية للتعديل");
+        toast.info(t("هذا الرقم من مساعديك بالفعل، فعرضنا الصلاحيات الحالية للتعديل", "This number is already one of your assistants, so we opened their current permissions"));
         // Compared with the list's +E.164 numbers.
         onExisting(canonicalPhone(phone));
         return;
       }
       const message =
         code === "user_not_found"
-          ? "هذا الرقم ليس له حساب في متقن. اطلب من صاحبه التسجيل أولًا، ثم أضفه."
+          ? t("هذا الرقم ليس له حساب في متقن. اطلب من صاحبه التسجيل أولًا، ثم أضفه.", "This number has no Motqin account. Ask its owner to sign up first, then add them.")
           : getApiErrorMessage(err);
       if (code === "user_not_found" || code === "invalid_phone" || code === "cannot_assist_self" || code === "validation_error") {
         setPhoneError(message);
@@ -101,7 +105,6 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
 
   return (
     <div
-      dir="rtl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="assistant-form-title"
@@ -114,13 +117,13 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
       >
         <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 id="assistant-form-title" className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {assistant ? `صلاحيات ${assistant.name}` : "إضافة مساعد"}
+            {assistant ? t(`صلاحيات ${assistant.name}`, `${assistant.name}'s permissions`) : t("إضافة مساعد", "Add an assistant")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="إغلاق"
+            aria-label={t("إغلاق", "Close")}
             className="flex size-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <X size={18} />
@@ -138,7 +141,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
             {!assistant && (
               <div className="flex flex-col gap-1.5">
                 <PhoneField
-                  label="رقم هاتف المساعد"
+                  label={t("رقم هاتف المساعد", "Assistant's phone number")}
                   value={phone}
                   autoFocus
                   onChange={(next) => {
@@ -149,7 +152,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                 />
                 {!phoneError && (
                   <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                    أي حساب مسجّل في متقن. يبدأ الوصول فورًا دون قبول، ولا يتغير نوع حسابه.
+                    {t("أي حساب مسجّل في متقن. يبدأ الوصول فورًا دون قبول، ولا يتغير نوع حسابه.", "Any registered Motqin account. Access starts right away with no accepting, and their account type doesn't change.")}
                   </span>
                 )}
               </div>
@@ -157,7 +160,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
 
             <fieldset className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <legend className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">ما يمكنه فعله</legend>
+                <legend className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("ما يمكنه فعله", "What they can do")}</legend>
                 <button
                   type="button"
                   onClick={() =>
@@ -165,11 +168,11 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                   }
                   className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                  {permissions.length === allPermissions.length ? "إلغاء الكل" : "تحديد الكل"}
+                  {permissions.length === allPermissions.length ? t("إلغاء الكل", "Clear all") : t("تحديد الكل", "Select all")}
                 </button>
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                رؤية الجداول ومتعلميها وتقرير الأداء متاحة دائمًا. بدون أي اختيار يكون للعرض فقط.
+                {t("رؤية الجداول ومتعلميها وتقرير الأداء متاحة دائمًا. بدون أي اختيار يكون للعرض فقط.", "Seeing tables, their learners and the performance report is always allowed. With nothing chosen, access is view-only.")}
               </p>
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                 {allPermissions.map((item) => {
@@ -196,7 +199,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                       >
                         {on && <Check size={12} />}
                       </span>
-                      {item.nameAr}
+                      {lookupName(item)}
                     </button>
                   );
                 })}
@@ -206,15 +209,15 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
             <div className="flex flex-col gap-3">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">كل الجداول</p>
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("كل الجداول", "All tables")}</p>
                   <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                    ومنها الجداول التي تُنشئها لاحقًا. أوقفه لتختار جداول بعينها.
+                    {t("ومنها الجداول التي تُنشئها لاحقًا. أوقفه لتختار جداول بعينها.", "Including tables you create later. Turn it off to choose specific tables.")}
                   </p>
                 </div>
                 <Switch
                   checked={allTables}
                   onCheckedChange={(next) => setAllTables(next)}
-                  aria-label="كل الجداول"
+                  aria-label={t("كل الجداول", "All tables")}
                   className="mt-0.5 bg-zinc-300 data-[checked]:bg-blue-600 dark:bg-zinc-700 dark:data-[checked]:bg-blue-500"
                 />
               </div>
@@ -222,7 +225,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
               {!allTables &&
                 (ownTables.length === 0 ? (
                   <p className="rounded-lg border border-dashed border-zinc-300 px-3 py-4 text-center text-xs text-zinc-500 dark:border-zinc-700">
-                    ليس لديك جداول بعد.
+                    {t("ليس لديك جداول بعد.", "You have no tables yet.")}
                   </p>
                 ) : (
                   <div className="flex max-h-52 flex-col gap-1 overflow-y-auto rounded-xl border border-zinc-200 p-1.5 dark:border-zinc-800">
@@ -251,7 +254,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                             {on && <Check size={12} />}
                           </span>
                           <span className="truncate">{table.groupName}</span>
-                          <span className="ms-auto shrink-0 text-xs text-zinc-400">{table.rows} متعلم</span>
+                          <span className="ms-auto shrink-0 text-xs text-zinc-400">{table.rows} {t("متعلم", "learners")}</span>
                         </button>
                       );
                     })}
@@ -259,7 +262,7 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
                 ))}
               {nothingChosen && (
                 <p className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                  اختر جدولًا واحدًا على الأقل، أو شغّل «كل الجداول».
+                  {t("اختر جدولًا واحدًا على الأقل، أو شغّل «كل الجداول».", "Choose at least one table, or turn on \"All tables\".")}
                 </p>
               )}
             </div>
@@ -278,14 +281,14 @@ export const AssistantFormDialog = ({ assistant, onClose, onExisting }: Assistan
               disabled={saving}
               className="rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              إلغاء
+              {t("إلغاء", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={saving || nothingChosen || (!assistant && !phone.number.trim())}
               className="rounded-lg bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {saving ? "جاري الحفظ..." : assistant ? "حفظ الصلاحيات" : "إضافة المساعد"}
+              {saving ? t("جاري الحفظ...", "Saving...") : assistant ? t("حفظ الصلاحيات", "Save permissions") : t("إضافة المساعد", "Add the assistant")}
             </button>
           </div>
         </form>

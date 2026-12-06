@@ -2,7 +2,7 @@
 
 import { AlertCircle, ChevronDown, Trash2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { QUESTION_CATEGORIES } from "@/app/constants/question.constants";
+import { QUESTION_CATEGORIES, toCategoryKey } from "@/app/constants/question.constants";
 import {
   hasDraftErrors,
   type QuestionDraft,
@@ -11,24 +11,26 @@ import {
 import type { ReviewItem } from "@/app/lib/ai-questions-review.store";
 import { QuestionFields } from "@/components/QuestionFields";
 import { EditableInfoCard } from "@/components/EditableInfoCard";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 const CATEGORY_CHIP: Record<string, string> = {
-  "أساسيات": "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
-  "معلومات إضافية": "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
-  "معلومات مهمة": "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
+  basics: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+  extra: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
+  important: "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
 };
 
 const categoryLabel = (value: string) =>
-  QUESTION_CATEGORIES.find((c) => c.value === value)?.label ?? value;
+  QUESTION_CATEGORIES.find((c) => c.value === toCategoryKey(value))?.label ?? value;
 
 // What each validation error is about, for the "missing" note under the card.
 const FIELD_LABELS: Record<keyof QuestionDraftErrors, string> = {
-  description: "الوصف",
-  explanation: "الشرح",
-  mcqText: "نص السؤال",
-  options: "الخيارات والإجابة الصحيحة",
-  fibText: "سؤال أكمل الفراغ",
-  correctTexts: "الإجابات المقبولة",
+  get description() { return tx("الوصف", "Description"); },
+  get explanation() { return tx("الشرح", "Explanation"); },
+  get mcqText() { return tx("نص السؤال", "Question text"); },
+  get options() { return tx("الخيارات والإجابة الصحيحة", "Options and the correct answer"); },
+  get fibText() { return tx("سؤال أكمل الفراغ", "Fill-in-the-blank question"); },
+  get correctTexts() { return tx("الإجابات المقبولة", "Accepted answers"); },
 };
 
 interface ReviewQuestionViewProps {
@@ -60,6 +62,7 @@ export const ReviewQuestionView = ({
   onChange,
   onRemove,
 }: ReviewQuestionViewProps) => {
+  const { t } = useI18n();
   const { draft } = item;
   const invalid = hasDraftErrors(errors);
   const errorKeys = Object.keys(errors) as (keyof QuestionDraftErrors)[];
@@ -77,7 +80,7 @@ export const ReviewQuestionView = ({
       {/* Where we are, and what this question is */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-          المعلومة <span className="tabular-nums">{number}</span> من{" "}
+          {t("المعلومة", "Fact")} <span className="tabular-nums">{number}</span> {t("من", "of")}{" "}
           <span className="tabular-nums">{total}</span>
         </span>
         <span
@@ -89,20 +92,20 @@ export const ReviewQuestionView = ({
           {categoryLabel(draft.category)}
         </span>
         {item.pageNumber !== null && (
-          <span className="text-xs tabular-nums text-zinc-400">صفحة {item.pageNumber}</span>
+          <span className="text-xs tabular-nums text-zinc-400">{t("صفحة", "Page")} {item.pageNumber}</span>
         )}
         {item.saveError ? (
           <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300">
-            فشل الحفظ
+            {t("فشل الحفظ", "Saving failed")}
           </span>
         ) : invalid ? (
           <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-300">
-            يحتاج تعديل
+            {t("يحتاج تعديل", "Needs editing")}
           </span>
         ) : (
           item.edited && (
             <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-              معدّل
+              {t("معدّل", "Edited")}
             </span>
           )
         )}
@@ -114,7 +117,7 @@ export const ReviewQuestionView = ({
           className="ms-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
         >
           <Trash2 className="size-3.5" />
-          حذف المعلومة
+          {t("حذف المعلومة", "Delete the fact")}
         </button>
       </div>
 
@@ -134,7 +137,7 @@ export const ReviewQuestionView = ({
               : "border-zinc-200 text-blue-700 hover:bg-blue-50 dark:border-zinc-700 dark:text-blue-300 dark:hover:bg-blue-950/40"
           )}
         >
-          {editorOpen ? "إخفاء الأسئلة" : "عرض الأسئلة وتعديلها"}
+          {editorOpen ? t("إخفاء الأسئلة", "Hide the questions") : t("عرض الأسئلة وتعديلها", "Show and edit the questions")}
           <ChevronDown className={cn("size-4 transition-transform", editorOpen && "rotate-180")} />
         </button>
       </div>
@@ -144,8 +147,11 @@ export const ReviewQuestionView = ({
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <p>
             {item.saveError
-              ? `تعذّر حفظ هذه المعلومة: ${item.saveError}`
-              : `ينقص هذه المعلومة: ${missing.join("، ")}.${needsEditor ? " افتح الأسئلة لإكمالها." : ""}`}
+              ? t(`تعذّر حفظ هذه المعلومة: ${item.saveError}`, `Couldn't save this fact: ${item.saveError}`)
+              : t(
+                  `ينقص هذه المعلومة: ${missing.join("، ")}.${needsEditor ? " افتح الأسئلة لإكمالها." : ""}`,
+                  `This fact is missing: ${missing.join(", ")}.${needsEditor ? " Open the questions to finish it." : ""}`,
+                )}
           </p>
         </div>
       )}

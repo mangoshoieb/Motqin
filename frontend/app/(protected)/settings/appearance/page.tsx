@@ -6,13 +6,30 @@ import { Check, Languages, Monitor, Moon, RotateCcw, Sun, Type, type LucideIcon 
 import { cn } from "@/app/lib/utils";
 import { LANGUAGES, TEXT_SIZES } from "@/app/lib/appearance";
 import { useAppearanceStore } from "@/app/lib/appearance.store";
+import type { Bilingual } from "@/app/lib/i18n";
 
+import { useI18n } from "@/app/hooks/useI18n";
 type ThemeValue = "light" | "dark" | "system";
 
-const THEMES: { value: ThemeValue; label: string; description: string; icon: LucideIcon }[] = [
-  { value: "light", label: "فاتح", description: "خلفيات فاتحة ونص داكن", icon: Sun },
-  { value: "dark", label: "داكن", description: "أريح للعين في الإضاءة الخافتة", icon: Moon },
-  { value: "system", label: "مطابقة النظام", description: "يتبع إعداد جهازك تلقائيًا", icon: Monitor },
+const THEMES: { value: ThemeValue; label: Bilingual; description: Bilingual; icon: LucideIcon }[] = [
+  {
+    value: "light",
+    label: { ar: "فاتح", en: "Light" },
+    description: { ar: "خلفيات فاتحة ونص داكن", en: "Light backgrounds, dark text" },
+    icon: Sun,
+  },
+  {
+    value: "dark",
+    label: { ar: "داكن", en: "Dark" },
+    description: { ar: "أريح للعين في الإضاءة الخافتة", en: "Easier on the eyes in dim light" },
+    icon: Moon,
+  },
+  {
+    value: "system",
+    label: { ar: "مطابقة النظام", en: "Match system" },
+    description: { ar: "يتبع إعداد جهازك تلقائيًا", en: "Follows your device's setting" },
+    icon: Monitor,
+  },
 ];
 
 // The "أ" drawn on each text-size option, growing with the size.
@@ -67,6 +84,7 @@ const AppearanceSettingsPage = () => {
   const setTextSize = useAppearanceStore((s) => s.setTextSize);
   const language = useAppearanceStore((s) => s.language);
   const setLanguage = useAppearanceStore((s) => s.setLanguage);
+  const { t } = useI18n();
 
   // next-themes and the persisted store only know the saved values in the
   // browser; render no selection on the server so nothing flips on hydrate.
@@ -79,16 +97,16 @@ const AppearanceSettingsPage = () => {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">المظهر</h1>
+        <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t("المظهر", "Appearance")}</h1>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          تُطبَّق التغييرات فورًا وتُحفظ على هذا الجهاز.
+          {t("تُطبَّق التغييرات فورًا وتُحفظ على هذا الجهاز.", "Changes apply at once and are saved on this device.")}
         </p>
       </div>
 
       {/* Theme */}
       <section className={card}>
-        <SectionHeader icon={Sun} title="السمة" description="اختر شكل الألوان في التطبيق." />
-        <div role="radiogroup" aria-label="السمة" className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <SectionHeader icon={Sun} title={t("السمة", "Theme")} description={t("اختر شكل الألوان في التطبيق.", "Choose the app's colours.")} />
+        <div role="radiogroup" aria-label={t("السمة", "Theme")} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {THEMES.map((item) => {
             const selected = mounted && theme === item.value;
             const Icon = item.icon;
@@ -113,9 +131,9 @@ const AppearanceSettingsPage = () => {
                   <div>
                     <p className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
                       <Icon size={16} />
-                      {item.label}
+                      {t(item.label)}
                     </p>
-                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{item.description}</p>
+                    <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t(item.description)}</p>
                   </div>
                   <span
                     className={cn(
@@ -137,7 +155,11 @@ const AppearanceSettingsPage = () => {
       {/* Text size */}
       <section className={card}>
         <div className="flex items-start justify-between gap-4">
-          <SectionHeader icon={Type} title="حجم الخط" description="يكبّر النصوص والمسافات في كل صفحات التطبيق." />
+          <SectionHeader
+            icon={Type}
+            title={t("حجم الخط", "Text size")}
+            description={t("يكبّر النصوص والمسافات في كل صفحات التطبيق.", "Scales text and spacing on every page of the app.")}
+          />
           {mounted && textSize !== "md" && (
             <button
               type="button"
@@ -145,14 +167,14 @@ const AppearanceSettingsPage = () => {
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
             >
               <RotateCcw size={14} />
-              الافتراضي
+              {t("الافتراضي", "Default")}
             </button>
           )}
         </div>
 
         <div
           role="radiogroup"
-          aria-label="حجم الخط"
+          aria-label={t("حجم الخط", "Text size")}
           className="grid grid-cols-2 gap-2 rounded-2xl bg-zinc-100 p-1.5 sm:grid-cols-4 dark:bg-zinc-800/60"
         >
           {TEXT_SIZES.map((size) => {
@@ -171,26 +193,33 @@ const AppearanceSettingsPage = () => {
                     : "text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100",
                 )}
               >
-                <span className={cn("font-bold leading-none", GLYPH_SIZE[size.value])}>أ</span>
-                <span className="text-xs font-semibold">{size.label}</span>
+                <span className={cn("font-bold leading-none", GLYPH_SIZE[size.value])}>{t("أ", "A")}</span>
+                <span className="text-xs font-semibold">{t(size.label)}</span>
               </button>
             );
           })}
         </div>
 
         <div className="mt-4 rounded-xl border border-dashed border-zinc-300 p-4 dark:border-zinc-700">
-          <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">معاينة</p>
-          <p className="mt-1.5 font-bold text-zinc-900 dark:text-zinc-100">مراجعة الدرس الثالث في الفيزياء</p>
+          <p className="text-xs font-semibold text-zinc-400 dark:text-zinc-500">{t("معاينة", "Preview")}</p>
+          <p className="mt-1.5 font-bold text-zinc-900 dark:text-zinc-100">{t("مراجعة الدرس الثالث في الفيزياء", "Reviewing physics, lesson three")}</p>
           <p className="mt-1 text-sm leading-7 text-zinc-600 dark:text-zinc-400">
-            هكذا ستظهر النصوص في متقن: في المخطط، والاختبارات، وإجابات دليل.
+            {t("هكذا ستظهر النصوص في متقن: في المخطط، والاختبارات، وإجابات دليل.", "This is how text will look in Motqin: in the planner, the quizzes and Daleel's answers.")}
           </p>
         </div>
       </section>
 
       {/* Language */}
       <section className={card}>
-        <SectionHeader icon={Languages} title="اللغة" description="لغة واجهة التطبيق." />
-        <div role="radiogroup" aria-label="اللغة" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <SectionHeader
+          icon={Languages}
+          title={t("اللغة", "Language")}
+          description={t(
+            "لغة واجهة التطبيق، وتُحفظ على حسابك أيضًا. يمكنك تبديلها من الشريط العلوي.",
+            "The app's language, saved on your account too. You can also switch it from the top bar.",
+          )}
+        />
+        <div role="radiogroup" aria-label={t("اللغة", "Language")} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {LANGUAGES.map((lang) => {
             const selected = mounted && language === lang.value;
             return (
@@ -199,41 +228,32 @@ const AppearanceSettingsPage = () => {
                 type="button"
                 role="radio"
                 aria-checked={selected}
-                aria-disabled={!lang.available}
-                disabled={!lang.available}
-                onClick={() => setLanguage(lang.value)}
+                onClick={() => {
+                  if (language !== lang.value) setLanguage(lang.value);
+                }}
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3.5 text-start transition",
                   selected
                     ? "border-blue-600 bg-blue-50/60 dark:border-blue-500 dark:bg-blue-500/10"
-                    : "border-zinc-200 dark:border-zinc-800",
-                  lang.available
-                    ? !selected && "hover:border-zinc-300 dark:hover:border-zinc-700"
-                    : "cursor-not-allowed opacity-60",
+                    : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-800 dark:hover:border-zinc-700",
                 )}
               >
                 <div>
-                  <p className="font-semibold text-zinc-900 dark:text-zinc-100">{lang.label}</p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400" dir="ltr">
-                    {lang.native}
+                  <p className="font-semibold text-zinc-900 dark:text-zinc-100" lang={lang.value}>
+                    {lang.label}
                   </p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">{lang.short}</p>
                 </div>
-                {lang.available ? (
-                  <span
-                    className={cn(
-                      "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
-                      selected
-                        ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-700"
-                        : "border-zinc-300 dark:border-zinc-600",
-                    )}
-                  >
-                    {selected && <Check size={12} strokeWidth={3} />}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700 dark:bg-amber-500/15 dark:text-amber-400">
-                    قريبًا
-                  </span>
-                )}
+                <span
+                  className={cn(
+                    "flex size-5 shrink-0 items-center justify-center rounded-full border-2",
+                    selected
+                      ? "border-blue-600 bg-blue-600 text-white dark:border-blue-500 dark:bg-blue-700"
+                      : "border-zinc-300 dark:border-zinc-600",
+                  )}
+                >
+                  {selected && <Check size={12} strokeWidth={3} />}
+                </span>
               </button>
             );
           })}

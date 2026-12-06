@@ -7,9 +7,11 @@ import { useReports } from "@/app/hooks/useTrackingTables";
 import { formatNumber } from "@/app/lib/tracking-table";
 import { formatMoment } from "@/app/lib/date";
 import { CountsBar, ReportStatusDialog, reportTotal } from "./ReportStatus";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // Every report sent (and any prepared but never sent), newest first.
 export function ReportsHistory() {
+  const { t } = useI18n();
   const { data: reports, isLoading } = useReports();
   const [open, setOpen] = useState<string | null>(null);
 
@@ -29,9 +31,12 @@ export function ReportsHistory() {
         <span className="flex size-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:text-emerald-400 dark:bg-emerald-500/15">
           <MessageCircle size={26} />
         </span>
-        <h2 className="mt-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">لم ترسل تقارير بعد</h2>
+        <h2 className="mt-4 text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("لم ترسل تقارير بعد", "You haven't sent any reports yet")}</h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-500">
-          افتح أي جدول واضغط &quot;إرسال تقرير&quot; لإرسال النتائج أو الحضور لأولياء الأمور على واتساب.
+          {t(
+            "افتح أي جدول واضغط \"إرسال تقرير\" لإرسال النتائج أو الحضور لأولياء الأمور على واتساب.",
+            "Open any table and press \"Send a report\" to send results or attendance to parents on WhatsApp.",
+          )}
         </p>
       </div>
     );
@@ -60,9 +65,12 @@ export function ReportsHistory() {
                     {formatMoment(report.createdAt, "shortDateTime", "")}
                     {" · "}
                     {(c.draft ?? 0) > 0 && !c.sent
-                      ? "لم يُرسل بعد"
-                      : `أُرسل ${formatNumber(c.sent ?? 0)} من ${formatNumber(reportTotal(c))}`}
-                    {c.failed ? ` · فشل ${formatNumber(c.failed)}` : ""}
+                      ? t("لم يُرسل بعد", "Not sent yet")
+                      : t(
+                          `أُرسل ${formatNumber(c.sent ?? 0)} من ${formatNumber(reportTotal(c))}`,
+                          `${formatNumber(c.sent ?? 0)} of ${formatNumber(reportTotal(c))} sent`,
+                        )}
+                    {c.failed ? t(` · فشل ${formatNumber(c.failed)}`, ` · ${formatNumber(c.failed)} failed`) : ""}
                   </p>
                   <CountsBar counts={c} className="mt-2 max-w-sm" />
                 </div>

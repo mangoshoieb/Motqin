@@ -21,6 +21,7 @@ import {
 } from "@/app/types/tracking-table.types";
 import { getApiErrorStatus, toastApiError } from "@/app/lib/api-error";
 import { NAME_FIELD_CODES, apiErrorCode } from "@/app/lib/tracking-table";
+import { tx } from "@/app/lib/i18n";
 
 // Name errors show under the name field in the form; anything else is a toast.
 const toastUnlessNameError = (label: string) => (error: unknown) => {
@@ -72,7 +73,7 @@ export const useCreateTable = () => {
     mutationFn: ({ groupName, forTeacherId }: { groupName: string; forTeacherId?: string }) =>
       api.createTable(groupName, forTeacherId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.list }),
-    onError: toastUnlessNameError("تعذر إنشاء الجدول"),
+    onError: toastUnlessNameError(tx("تعذر إنشاء الجدول", "Couldn't create the table")),
   });
 };
 
@@ -81,7 +82,7 @@ export const useRenameTable = (groupId: string) => {
   return useMutation({
     mutationFn: (groupName: string) => api.renameTable(groupId, groupName),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.all }),
-    onError: toastUnlessNameError("تعذر تغيير اسم الجدول"),
+    onError: toastUnlessNameError(tx("تعذر تغيير اسم الجدول", "Couldn't rename the table")),
   });
 };
 
@@ -90,7 +91,7 @@ export const useDeleteTable = () => {
   return useMutation({
     mutationFn: api.deleteTable,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.list }),
-    onError: (error) => toastApiError("تعذر حذف الجدول", error),
+    onError: (error) => toastApiError(tx("تعذر حذف الجدول", "Couldn't delete the table"), error),
   });
 };
 
@@ -99,7 +100,7 @@ export const useRestoreTable = () => {
   return useMutation({
     mutationFn: api.restoreTable,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.list }),
-    onError: (error) => toastApiError("تعذر استرجاع الجدول", error),
+    onError: (error) => toastApiError(tx("تعذر استرجاع الجدول", "Couldn't restore the table"), error),
   });
 };
 
@@ -138,7 +139,7 @@ export const useAddRow = (groupId: string) => {
   return useMutation({
     mutationFn: (body: SaveRowBody) => api.addRow(groupId, body),
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر إضافة المتعلم", error),
+    onError: (error) => toastApiError(tx("تعذر إضافة المتعلم", "Couldn't add the learner"), error),
   });
 };
 
@@ -161,7 +162,7 @@ export const useUpdateRow = (groupId: string) => {
     },
     onError: (error, _vars, context) => {
       context?.snapshot.forEach(([key, data]) => queryClient.setQueryData(key, data));
-      toastApiError("تعذر حفظ التعديل", error);
+      toastApiError(tx("تعذر حفظ التعديل", "Couldn't save the change"), error);
       // Someone else changed this student: show their version.
       if (apiErrorCode(error) === "edited_elsewhere") {
         void queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.rows(groupId) });
@@ -180,7 +181,7 @@ export const useDeleteRows = (groupId: string) => {
   return useMutation({
     mutationFn: (rowIds: number[]) => Promise.all(rowIds.map((id) => api.deleteRow(groupId, id))),
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر حذف المتعلم", error),
+    onError: (error) => toastApiError(tx("تعذر حذف المتعلم", "Couldn't delete the learner"), error),
   });
 };
 
@@ -189,7 +190,7 @@ export const useRestoreRows = (groupId: string) => {
   return useMutation({
     mutationFn: (rowIds: number[]) => Promise.all(rowIds.map((id) => api.restoreRow(groupId, id))),
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر استرجاع المتعلم", error),
+    onError: (error) => toastApiError(tx("تعذر استرجاع المتعلم", "Couldn't restore the learner"), error),
   });
 };
 
@@ -211,7 +212,7 @@ export const useClearColumn = (groupId: string) => {
         ),
       ),
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر مسح العمود", error),
+    onError: (error) => toastApiError(tx("تعذر مسح العمود", "Couldn't clear the column"), error),
   });
 };
 
@@ -221,7 +222,7 @@ export const useSetCoreFields = (groupId: string) => {
     mutationFn: (body: Partial<Record<CoreField, string | null>>) =>
       api.setCoreFields(groupId, body),
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر حفظ الأعمدة الأساسية", error),
+    onError: (error) => toastApiError(tx("تعذر حفظ الأعمدة الأساسية", "Couldn't save the core columns"), error),
   });
 };
 
@@ -242,7 +243,7 @@ export const useDeleteColumn = (groupId: string) => {
   return useMutation({
     mutationFn: (columnId: string) => api.deleteColumn(groupId, columnId),
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر حذف العمود", error),
+    onError: (error) => toastApiError(tx("تعذر حذف العمود", "Couldn't delete the column"), error),
   });
 };
 
@@ -251,7 +252,7 @@ export const useRestoreColumn = (groupId: string) => {
   return useMutation({
     mutationFn: (columnId: string) => api.restoreColumn(groupId, columnId),
     onSuccess: invalidate,
-    onError: (error) => toastApiError("تعذر استرجاع العمود", error),
+    onError: (error) => toastApiError(tx("تعذر استرجاع العمود", "Couldn't restore the column"), error),
   });
 };
 
@@ -269,7 +270,7 @@ export const useReorderColumns = (groupId: string) => {
       });
     },
     onSettled: invalidate,
-    onError: (error) => toastApiError("تعذر ترتيب الأعمدة", error),
+    onError: (error) => toastApiError(tx("تعذر ترتيب الأعمدة", "Couldn't reorder the columns"), error),
   });
 };
 
@@ -290,7 +291,7 @@ export const useImportTable = () => {
 export const useExportTable = (groupId: string) =>
   useMutation({
     mutationFn: (query: RowQuery) => api.exportTable(groupId, query),
-    onError: (error) => toastApiError("تعذر تصدير الجدول", error),
+    onError: (error) => toastApiError(tx("تعذر تصدير الجدول", "Couldn't export the table"), error),
   });
 
 // --- Reports -------------------------------------------------------------------
@@ -322,7 +323,7 @@ export const useStopReport = () => {
   return useMutation({
     mutationFn: api.stopReport,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.reports }),
-    onError: (error) => toastApiError("تعذر إيقاف الإرسال", error),
+    onError: (error) => toastApiError(tx("تعذر إيقاف الإرسال", "Couldn't stop sending"), error),
   });
 };
 
@@ -387,7 +388,7 @@ export const useRemoveAssistant = () => {
   return useMutation({
     mutationFn: (id: number) => api.removeAssistant(id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.assistants }),
-    onError: (error) => toastApiError("تعذر إزالة المساعد", error),
+    onError: (error) => toastApiError(tx("تعذر إزالة المساعد", "Couldn't remove the assistant"), error),
   });
 };
 
@@ -415,6 +416,6 @@ export const useLeaveTeacher = () => {
       void queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.assisting });
       void queryClient.invalidateQueries({ queryKey: TRACKING_KEYS.list });
     },
-    onError: (error) => toastApiError("تعذر إيقاف المساعدة", error),
+    onError: (error) => toastApiError(tx("تعذر إيقاف المساعدة", "Couldn't stop assisting"), error),
   });
 };

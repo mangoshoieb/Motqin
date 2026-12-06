@@ -15,20 +15,24 @@ import {
   toHHmm,
 } from "@/app/lib/distraction-blocker";
 import { BlockSchedule, BlockScheduleInput } from "@/app/types/distraction-blocker.types";
+import { lookupName } from "@/app/types/lookup.types";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 type ScheduleKind = "window" | "plan";
 
 const KINDS: { value: ScheduleKind; label: string; description: string; icon: typeof Clock }[] = [
   {
     value: "window",
-    label: "فترة زمنية",
-    description: "يحجب بين وقتين في الأيام التي تختارها.",
+    get label() { return tx("فترة زمنية", "Time window"); },
+    get description() { return tx("يحجب بين وقتين في الأيام التي تختارها.", "Blocks between two times on the days you choose."); },
     icon: Clock,
   },
   {
     value: "plan",
-    label: "حتى إنهاء خطة اليوم",
-    description: "يحجب طوال اليوم، ويُرفع بعد إنهاء مهام اليوم ومراجعاته.",
+    get label() { return tx("حتى إنهاء خطة اليوم", "Until today's plan is done"); },
+    get description() { return tx("يحجب طوال اليوم، ويُرفع بعد إنهاء مهام اليوم ومراجعاته.", "Blocks all day and lifts once today's tasks and reviews are done."); },
     icon: ListChecks,
   },
 ];
@@ -55,6 +59,7 @@ interface ScheduleDialogProps {
 }
 
 export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogProps) => {
+  const { t } = useI18n();
   const createSchedule = useCreateSchedule();
   const updateSchedule = useUpdateSchedule();
   const { data: weekDaysData } = useWeekDays();
@@ -89,19 +94,22 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
       : [],
   );
   const conflicts = days.filter((day) => takenPlanDays.has(day));
-  const dayName = (value: number) => weekDays.find((d) => d.value === value)?.nameAr ?? value;
+  const dayName = (value: number) => lookupName(weekDays.find((d) => d.value === value)) || value;
 
   const validationError =
     days.length === 0
       ? tried
-        ? "اختر يومًا واحدًا على الأقل."
+        ? t("اختر يومًا واحدًا على الأقل.", "Choose at least one day.")
         : null
       : conflicts.length > 0
-        ? `هذه الأيام لها جدول «حتى إنهاء الخطة» مفعّل بالفعل: ${conflicts.map(dayName).join("، ")}.`
+        ? t(
+            `هذه الأيام لها جدول «حتى إنهاء الخطة» مفعّل بالفعل: ${conflicts.map(dayName).join("، ")}.`,
+            `These days already have an "Until the plan is done" schedule on: ${conflicts.map(dayName).join(", ")}.`,
+          )
         : kind === "window" && (!startTime || !endTime)
-          ? "حدد وقت بداية الحجب ونهايته."
+          ? t("حدد وقت بداية الحجب ونهايته.", "Set the blocking start and end times.")
           : kind === "window" && startTime === endTime
-            ? "وقت البداية والنهاية لا يمكن أن يتطابقا."
+            ? t("وقت البداية والنهاية لا يمكن أن يتطابقا.", "The start and end times can't be the same.")
             : null;
 
   const selectable = weekDays.filter((d) => !takenPlanDays.has(d.value)).map((d) => d.value);
@@ -126,10 +134,10 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
     try {
       if (schedule) {
         await updateSchedule.mutateAsync({ id: schedule.id, input });
-        toast.success("تم حفظ الجدول");
+        toastSuccess("تم حفظ الجدول", "Schedule saved");
       } else {
         await createSchedule.mutateAsync(input);
-        toast.success("تمت إضافة الجدول، وسيصل إلى هاتفك تلقائيًا");
+        toastSuccess("تمت إضافة الجدول، وسيصل إلى هاتفك تلقائيًا", "Schedule added; it reaches your phone on its own");
       }
       onClose();
     } catch (error) {
@@ -141,7 +149,6 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
 
   return (
     <div
-      dir="rtl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="schedule-dialog-title"
@@ -154,13 +161,13 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
       >
         <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 id="schedule-dialog-title" className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {schedule ? "تعديل جدول الحجب" : "جدول حجب جديد"}
+            {schedule ? t("تعديل جدول الحجب", "Edit the blocking schedule") : t("جدول حجب جديد", "New blocking schedule")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={saving}
-            aria-label="إغلاق"
+            aria-label={t("إغلاق", "Close")}
             className="flex size-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <X size={18} />
@@ -210,7 +217,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
             {/* Days */}
             <fieldset className="flex flex-col gap-2">
               <div className="flex items-center justify-between">
-                <legend className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">الأيام</legend>
+                <legend className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("الأيام", "Days")}</legend>
                 <button
                   type="button"
                   onClick={() => {
@@ -219,7 +226,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
                   }}
                   className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                  {allSelected ? "إلغاء الكل" : "كل الأيام"}
+                  {allSelected ? t("إلغاء الكل", "Clear all") : t("كل الأيام", "Every day")}
                 </button>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -233,7 +240,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
                       onClick={() => toggleDay(day.value)}
                       disabled={taken && !selected}
                       aria-pressed={selected}
-                      title={taken ? "لهذا اليوم جدول آخر «حتى إنهاء الخطة»" : undefined}
+                      title={taken ? t("لهذا اليوم جدول آخر «حتى إنهاء الخطة»", "This day has another \"Until the plan is done\" schedule") : undefined}
                       className={cn(
                         "rounded-lg border px-3 py-1.5 text-sm font-semibold transition",
                         selected
@@ -244,7 +251,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
                         taken && !selected && "cursor-not-allowed line-through opacity-40",
                       )}
                     >
-                      {day.nameAr}
+                      {lookupName(day)}
                     </button>
                   );
                 })}
@@ -256,7 +263,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
               <div className="flex flex-col gap-2">
                 <div className="grid grid-cols-2 gap-3">
                   <label className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">من</span>
+                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("من", "From")}</span>
                     <input
                       type="time"
                       required
@@ -269,7 +276,7 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
                     />
                   </label>
                   <label className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">إلى</span>
+                    <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("إلى", "To")}</span>
                     <input
                       type="time"
                       required
@@ -286,11 +293,14 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
                   <p className="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
                     {crossesMidnight(startTime, endTime) && <Moon size={13} className="shrink-0" />}
                     {crossesMidnight(startTime, endTime)
-                      ? `يمتد عبر منتصف الليل حتى ${formatTimeOfDay(endTime)} في اليوم التالي — ${formatUsage(minutes)} حجب.`
-                      : `${formatUsage(minutes)} حجب كل يوم مختار.`}
+                      ? t(
+                          `يمتد عبر منتصف الليل حتى ${formatTimeOfDay(endTime)} في اليوم التالي — ${formatUsage(minutes)} حجب.`,
+                          `Runs past midnight until ${formatTimeOfDay(endTime)} the next day — ${formatUsage(minutes)} of blocking.`,
+                        )
+                      : t(`${formatUsage(minutes)} حجب كل يوم مختار.`, `${formatUsage(minutes)} of blocking on each chosen day.`)}
                   </p>
                 )}
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">الأوقات حسب ساعة هاتفك.</p>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">{t("الأوقات حسب ساعة هاتفك.", "Times follow your phone's clock.")}</p>
               </div>
             )}
 
@@ -308,14 +318,14 @@ export const ScheduleDialog = ({ schedule, schedules, onClose }: ScheduleDialogP
               disabled={saving}
               className="rounded-lg border border-zinc-200 px-4 py-2 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              إلغاء
+              {t("إلغاء", "Cancel")}
             </button>
             <button
               type="submit"
               disabled={saving || Boolean(validationError)}
               className="rounded-lg bg-blue-600 dark:bg-blue-700 px-5 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {saving ? "جاري الحفظ..." : schedule ? "حفظ التعديلات" : "إضافة الجدول"}
+              {saving ? t("جاري الحفظ...", "Saving...") : schedule ? t("حفظ التعديلات", "Save changes") : t("إضافة الجدول", "Add the schedule")}
             </button>
           </div>
         </form>

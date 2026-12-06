@@ -1,27 +1,30 @@
+import { tx } from "@/app/lib/i18n";
 // Backend enums (see Swagger GradeLevel / EducationalStage).
 export const GRADE_LEVEL_OPTIONS: { value: number; label: string }[] = [
-  { value: 1, label: "الصف الأول" },
-  { value: 2, label: "الصف الثاني" },
-  { value: 3, label: "الصف الثالث" },
-  { value: 4, label: "الصف الرابع" },
-  { value: 5, label: "الصف الخامس" },
-  { value: 6, label: "الصف السادس" },
+  { value: 1, get label() { return tx("الصف الأول", "Grade 1"); } },
+  { value: 2, get label() { return tx("الصف الثاني", "Grade 2"); } },
+  { value: 3, get label() { return tx("الصف الثالث", "Grade 3"); } },
+  { value: 4, get label() { return tx("الصف الرابع", "Grade 4"); } },
+  { value: 5, get label() { return tx("الصف الخامس", "Grade 5"); } },
+  { value: 6, get label() { return tx("الصف السادس", "Grade 6"); } },
 ];
 
 export const EDUCATIONAL_STAGE_LABELS: Record<number, string> = {
-  1: "ابتدائي",
-  2: "إعدادي",
-  3: "ثانوي",
-  4: "جامعي",
-  5: "خريج",
+  get 1() { return tx("ابتدائي", "Primary"); },
+  get 2() { return tx("إعدادي", "Preparatory"); },
+  get 3() { return tx("ثانوي", "Secondary"); },
+  get 4() { return tx("جامعي", "University"); },
+  get 5() { return tx("خريج", "Graduate"); },
 };
 
 // Graduates (stage 5) have no grade.
 export const GRADUATE_STAGE = 5;
 
-export const EDUCATIONAL_STAGE_OPTIONS = Object.entries(EDUCATIONAL_STAGE_LABELS).map(([value, label]) => ({
+export const EDUCATIONAL_STAGE_OPTIONS = Object.keys(EDUCATIONAL_STAGE_LABELS).map((value) => ({
   value: Number(value),
-  label,
+  get label() {
+    return EDUCATIONAL_STAGE_LABELS[Number(value)];
+  },
 }));
 
 export const gradeLevelLabel = (value?: number | null) =>

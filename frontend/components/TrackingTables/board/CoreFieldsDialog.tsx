@@ -7,6 +7,8 @@ import { CORE_FIELD_LABELS, CORE_FIELDS } from "@/app/constants/tracking-table.c
 import { useSetCoreFields } from "@/app/hooks/useTrackingTables";
 import { CoreField, TrackingColumn } from "@/app/types/tracking-table.types";
 import { Modal, inputClass, primaryButton, secondaryButton } from "../ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // Fill the name and phones from columns of the table — usually right after
 // an import whose headers weren't recognised. The columns themselves stay.
@@ -19,6 +21,7 @@ export function CoreFieldsDialog({
   columns: TrackingColumn[];
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [picked, setPicked] = useState<Record<CoreField, string>>({ name: "", studentPhone: "", parentPhone: "" });
   const setCoreFields = useSetCoreFields(groupId);
   const any = Object.values(picked).some(Boolean);
@@ -32,9 +35,9 @@ export function CoreFieldsDialog({
       },
       {
         onSuccess: (result) => {
-          toast.success(`تم تحديث ${result?.rowsUpdated ?? 0} متعلم`, {
+          toastSuccess(`تم تحديث ${result?.rowsUpdated ?? 0} متعلم`, `${result?.rowsUpdated ?? 0} learners updated`, { // i18n-ok
             description: result?.warnings?.length
-              ? result.warnings.slice(0, 3).map((w) => `صف ${w.row}: ${w.message}`).join("\n")
+              ? result.warnings.slice(0, 3).map((w) => t(`صف ${w.row}: ${w.message}`, `Row ${w.row}: ${w.message}`)).join("\n")
               : undefined,
           });
           onClose();
@@ -44,16 +47,16 @@ export function CoreFieldsDialog({
 
   return (
     <Modal
-      title="الأعمدة الأساسية"
-      description="اختر العمود الذي تُنسخ منه قيم الاسم والأرقام لكل المتعلمين."
+      title={t("الأعمدة الأساسية", "Core columns")}
+      description={t("اختر العمود الذي تُنسخ منه قيم الاسم والأرقام لكل المتعلمين.", "Choose the column to copy the name and numbers from for every learner.")}
       onClose={onClose}
       footer={
         <>
           <button type="button" onClick={onClose} className={cn(secondaryButton, "flex-1")}>
-            إلغاء
+            {t("إلغاء", "Cancel")}
           </button>
           <button type="button" onClick={submit} disabled={!any || setCoreFields.isPending} className={cn(primaryButton, "flex-1")}>
-            {setCoreFields.isPending ? "جارٍ النسخ..." : "نسخ القيم"}
+            {setCoreFields.isPending ? t("جارٍ النسخ...", "Copying...") : t("نسخ القيم", "Copy the values")}
           </button>
         </>
       }
@@ -67,7 +70,7 @@ export function CoreFieldsDialog({
               onChange={(e) => setPicked((prev) => ({ ...prev, [field]: e.target.value }))}
               className={inputClass}
             >
-              <option value="">— بدون تغيير —</option>
+              <option value="">{t("— بدون تغيير —", "— No change —")}</option>
               {columns.map((column) => (
                 <option key={column.id} value={column.id}>
                   {column.name}

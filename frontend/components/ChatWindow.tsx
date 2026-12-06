@@ -41,12 +41,12 @@ export const ChatWindow = ({ messages }: ChatWindowProps) => {
             className={cn(
               "max-w-xl px-4 py-3 rounded-2xl text-lg leading-relaxed whitespace-pre-line",
               msg.role === "user"
-                ? "bg-blue-600 dark:bg-blue-700 text-white rounded-br-md"
+                ? "bg-blue-600 dark:bg-blue-700 text-white rounded-es-md"
                 : `
                   bg-[var(--assistant-bg)]
                   text-[var(--assistant-text)]
                   border border-zinc-200 dark:border-zinc-700
-                  rounded-bl-md
+                  rounded-ee-md
                 `
             )}
           >

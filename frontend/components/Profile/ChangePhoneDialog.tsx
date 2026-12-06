@@ -8,13 +8,18 @@ import CustomButton from "@/components/CustomButton";
 import CustomInput from "@/components/CustomInput";
 import PhoneField from "@/components/auth/PhoneField";
 import CodeDebugBox from "@/components/auth/CodeDebugBox";
+import CodeSentText from "@/components/auth/CodeSentText";
+import { useSecondsUntil } from "@/app/hooks/useSecondsUntil";
+import { codeSentToast } from "@/app/lib/sms-status";
 import { authService } from "@/app/services/auth.services";
 import { authStorage } from "@/app/lib/auth-storage";
 import { useAuthStore } from "@/app/lib/auth.store";
 import { authFieldErrors } from "@/app/lib/auth-field-errors";
 import { codeResultOf } from "@/app/types/auth.types";
 import { otpErrorMessage, otpRetryAfterSeconds } from "@/app/lib/otp-errors";
-import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneForApi } from "@/app/lib/phone";
+import { EMPTY_PHONE, phoneRequiredMessage, PhoneValue, phoneForApi } from "@/app/lib/phone";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 interface ChangePhoneDialogProps {
   // true: the account has no number yet («أضف رقم هاتفك»).
@@ -28,8 +33,9 @@ interface ChangePhoneDialogProps {
  * (POST /auth/change-phone-confirm), which answers a new token pair.
  */
 export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialogProps) {
+  const { t } = useI18n();
   const queryClient = useQueryClient();
-  const setCodeDebug = useAuthStore((state) => state.setCodeDebug);
+  const setSms = useAuthStore((state) => state.setSms);
 
   const [step, setStep] = useState<"phone" | "code">("phone");
   const [phone, setPhone] = useState<PhoneValue>(EMPTY_PHONE);
@@ -39,21 +45,19 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
   const [newPhoneDisplay, setNewPhoneDisplay] = useState("");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useState(0);
+  // When a new code may be asked for: resendCooldownSeconds of the last
+  // answer (120 after an SMS, 0 when none went out) or a 429's wait.
+  const [resendAt, setResendAt] = useState(0);
+  const cooldown = useSecondsUntil(resendAt);
   const [resendsRemaining, setResendsRemaining] = useState(1);
 
   const request = useMutation({ mutationFn: authService.changePhoneRequest });
   const confirm = useMutation({ mutationFn: authService.changePhoneConfirm });
   const busy = request.isPending || confirm.isPending;
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setInterval(() => setCooldown((c) => Math.max(c - 1, 0)), 1000);
-    return () => clearInterval(timer);
-  }, [cooldown]);
-
-  // The test-only code box belongs to this dialog while it's open.
-  useEffect(() => () => setCodeDebug(null), [setCodeDebug]);
+  // The SMS answer (and the test-only code box) belong to this dialog while
+  // it's open.
+  useEffect(() => () => setSms(null), [setSms]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -69,14 +73,14 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
       const data = await request.mutateAsync(number);
       setNewPhoneNumber(number);
       setNewPhoneDisplay(codeResultOf(data)?.to || number);
-      setCooldown(data.resendCooldownSeconds);
+      setResendAt(Date.now() + data.resendCooldownSeconds * 1000);
       setResendsRemaining(data.resendsRemaining);
-      setCodeDebug(codeResultOf(data));
+      setSms(codeResultOf(data));
+      toast.success(codeSentToast(codeResultOf(data), step === "code"));
       setStep("code");
-      toast.success("أرسلنا رمز التحقق في رسالة نصية");
     } catch (err) {
       const retryAfter = otpRetryAfterSeconds(err);
-      if (retryAfter) setCooldown(retryAfter);
+      if (retryAfter) setResendAt(Date.now() + retryAfter * 1000);
       setError(authFieldErrors(err)?.NewPhoneNumber ?? otpErrorMessage(err));
     }
   };
@@ -84,7 +88,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
   const submitPhone = () => {
     const number = phoneForApi(phone);
     if (!number) {
-      setError(PHONE_REQUIRED_MESSAGE);
+      setError(phoneRequiredMessage());
       return;
     }
     void sendCode(number);
@@ -92,7 +96,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
 
   const submitCode = async () => {
     if (!/^\d{6}$/.test(code)) {
-      setError("رمز التحقق 6 أرقام.");
+      setError(t("رمز التحقق 6 أرقام.", "The verification code is 6 digits."));
       return;
     }
     setError(null);
@@ -100,7 +104,8 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
       const data = await confirm.mutateAsync({ newPhoneNumber, code });
       authStorage.setTokens(data.token.token, data.token.refreshToken);
       await queryClient.invalidateQueries({ queryKey: ["current-user"] });
-      toast.success(adding ? "تمت إضافة رقم هاتفك" : "تم تغيير رقم هاتفك");
+      if (adding) toastSuccess("تمت إضافة رقم هاتفك", "Your phone number was added");
+      else toastSuccess("تم تغيير رقم هاتفك", "Your phone number was changed");
       onClose();
     } catch (err) {
       setError(otpErrorMessage(err));
@@ -109,7 +114,6 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
 
   return (
     <div
-      dir="rtl"
       role="dialog"
       aria-modal="true"
       aria-labelledby="change-phone-title"
@@ -122,13 +126,13 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
       >
         <div className="flex items-center justify-between border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 id="change-phone-title" className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {adding ? "أضف رقم هاتفك" : "تغيير رقم الهاتف"}
+            {adding ? t("أضف رقم هاتفك", "Add your phone number") : t("تغيير رقم الهاتف", "Change your phone number")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            aria-label="إغلاق"
+            aria-label={t("إغلاق", "Close")}
             className="flex size-8 items-center justify-center rounded-full text-zinc-500 transition hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <X size={18} />
@@ -145,10 +149,10 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
             className="flex flex-col gap-5 px-6 py-5"
           >
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              سنرسل رمز تحقق في رسالة نصية إلى الرقم الجديد.
+              {t("سنرسل رمز تحقق في رسالة نصية إلى الرقم الجديد.", "We'll text a verification code to the new number.")}
             </p>
             <PhoneField
-              label={adding ? "رقم الهاتف" : "الرقم الجديد"}
+              label={adding ? t("رقم الهاتف", "Phone number") : t("الرقم الجديد", "New number")}
               value={phone}
               autoFocus
               onChange={(next) => {
@@ -158,13 +162,13 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
               error={error ?? undefined}
             />
             <CustomButton
-              title={request.isPending ? "جارٍ الإرسال..." : "إرسال الرمز"}
+              title={request.isPending ? t("جارٍ الإرسال...", "Sending...") : t("إرسال الرمز", "Send the code")}
               type="submit"
               className="w-full font-semibold"
               disabled={request.isPending || cooldown > 0}
             />
             {cooldown > 0 && (
-              <p className="-mt-2 text-center text-sm text-zinc-500">يمكنك طلب رمز بعد {cooldown} ثانية</p>
+              <p className="-mt-2 text-center text-sm text-zinc-500">{t(`يمكنك طلب رمز بعد ${cooldown} ثانية`, `You can ask for a code in ${cooldown}s`)}</p>
             )}
           </form>
         ) : (
@@ -177,14 +181,10 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
             className="flex flex-col gap-5 px-6 py-5"
           >
             <p className="text-sm leading-7 text-zinc-500 dark:text-zinc-400">
-              أرسلنا رمز التحقق في رسالة نصية إلى{" "}
-              <span dir="ltr" className="font-semibold text-zinc-700 dark:text-zinc-300">
-                {newPhoneDisplay}
-              </span>
-              . أدخل الرمز المكوّن من 6 أرقام.
+              <CodeSentText to={newPhoneDisplay} />
             </p>
             <CustomInput
-              label="رمز التحقق"
+              label={t("رمز التحقق", "Verification code")}
               placeholder="123456"
               inputMode="numeric"
               autoComplete="one-time-code"
@@ -199,7 +199,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
             />
             <CodeDebugBox />
             <CustomButton
-              title={confirm.isPending ? "جارٍ التحقق..." : "تأكيد"}
+              title={confirm.isPending ? t("جارٍ التحقق...", "Checking...") : t("تأكيد", "Confirm")}
               type="submit"
               className="w-full font-semibold"
               disabled={confirm.isPending}
@@ -212,10 +212,10 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
                 className="font-medium text-blue-600 hover:underline disabled:cursor-not-allowed disabled:text-zinc-400 disabled:no-underline dark:text-blue-400"
               >
                 {resendsRemaining <= 0
-                  ? "تم استنفاد عدد المحاولات"
+                  ? t("تم استنفاد عدد المحاولات", "No attempts left")
                   : cooldown > 0
-                    ? `إعادة الإرسال بعد ${cooldown} ثانية`
-                    : "إعادة إرسال الرمز"}
+                    ? t(`إعادة الإرسال بعد ${cooldown} ثانية`, `Resend in ${cooldown}s`)
+                    : t("إعادة إرسال الرمز", "Resend the code")}
               </button>
               <button
                 type="button"
@@ -226,7 +226,7 @@ export default function ChangePhoneDialog({ adding, onClose }: ChangePhoneDialog
                 }}
                 className="font-semibold text-zinc-700 hover:text-blue-600 dark:text-zinc-300 dark:hover:text-blue-300"
               >
-                تغيير الرقم
+                {t("تغيير الرقم", "Change the number")}
               </button>
             </div>
           </form>

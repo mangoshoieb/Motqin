@@ -49,11 +49,15 @@ import { MobilePriceBar } from "@/components/Payments/MobilePriceBar";
 import { GroupCard, visibleGroups } from "@/components/Payments/PlanGroups";
 import { SubscriptionSuccess } from "@/components/Payments/SubscriptionSuccess";
 import { inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // Coupons are stored without dashes or spaces, in capitals.
 const normalizeCoupon = (text: string) => text.replace(/[\s-]+/g, "").toUpperCase();
 
 const CheckoutContent = () => {
+  const { t } = useI18n();
   const searchParams = useSearchParams();
   const bundleId = Number(searchParams.get("bundleId")) || null;
   const registered = useAuthKind() === "user";
@@ -110,10 +114,10 @@ const CheckoutContent = () => {
     return (
       <Shell>
         <div className="mx-auto max-w-md rounded-3xl border border-zinc-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-zinc-900">
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">هذه الباقة غير متاحة</h2>
-          <p className="mt-1 text-sm text-zinc-500">ربما توقف بيعها أو الرابط غير صحيح.</p>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("هذه الباقة غير متاحة", "This plan isn't available")}</h2>
+          <p className="mt-1 text-sm text-zinc-500">{t("ربما توقف بيعها أو الرابط غير صحيح.", "It may have stopped selling, or the link is wrong.")}</p>
           <Link href="/subscription" className={cn(primaryButton, "mt-5")}>
-            عرض الباقات
+            {t("عرض الباقات", "See plans")}
           </Link>
         </div>
       </Shell>
@@ -168,7 +172,7 @@ const CheckoutContent = () => {
           setResult(done);
           // The confirmation replaces the page; show it from the top.
           window.scrollTo({ top: 0, behavior: "smooth" });
-          toast.success("تم تفعيل باقتك");
+          toastSuccess("تم تفعيل باقتك", "Your plan is active");
         },
         onError: (err) => {
           const coded = getCodedApiError<{ walletBalance?: number; amountDue?: number }>(err);
@@ -199,15 +203,15 @@ const CheckoutContent = () => {
         {/* Order summary */}
         <div className="flex flex-col gap-6 lg:col-span-2">
           <div className="rounded-3xl border border-zinc-200 bg-white p-8 dark:border-zinc-800 dark:bg-zinc-900">
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">ملخص الطلب</h2>
+            <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("ملخص الطلب", "Order summary")}</h2>
 
             <dl className="mt-6 flex flex-col gap-4 text-sm">
-              <Row label="الخطة" value={meta?.name ?? bundle.title} />
-              {bundle.audience && <Row label="الفئة" value={AUDIENCE_LABELS[bundle.audience]} />}
-              <Row label="مدة الاشتراك" value={durationLabel(bundle)} />
-              {operation && <Row label="العملية" value={operation.label} />}
+              <Row label={t("الخطة", "Plan")} value={meta?.name ?? bundle.title} />
+              {bundle.audience && <Row label={t("الفئة", "Audience")} value={AUDIENCE_LABELS[bundle.audience]} />}
+              <Row label={t("مدة الاشتراك", "Subscription length")} value={durationLabel(bundle)} />
+              {operation && <Row label={t("العملية", "Operation")} value={operation.label} />}
               {preview?.startsAt && (
-                <Row label="الفترة" value={`${formatDay(preview.startsAt)} — ${formatDay(preview.endsAt)}`} />
+                <Row label={t("الفترة", "Period")} value={`${formatDay(preview.startsAt)} — ${formatDay(preview.endsAt)}`} />
               )}
             </dl>
 
@@ -218,7 +222,7 @@ const CheckoutContent = () => {
                 {sendGroups ? (
                   <KeptGroups groups={sendGroups} />
                 ) : (
-                  <span className="text-xs text-zinc-500">الباقة كاملة بكل مميزاتها</span>
+                  <span className="text-xs text-zinc-500">{t("الباقة كاملة بكل مميزاتها", "The full plan with all its features")}</span>
                 )}
               </div>
             )}
@@ -230,7 +234,7 @@ const CheckoutContent = () => {
                   <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300">
                     <Tag size={16} />
                     <span className="flex-1">
-                      كوبون <b dir="ltr">{coupon}</b> · خصم {preview.discountPercent}٪
+                      {t("كوبون", "Coupon")} <b dir="ltr">{coupon}</b> · {t("خصم", "discount")} {preview.discountPercent}%
                     </span>
                     <button
                       type="button"
@@ -238,7 +242,7 @@ const CheckoutContent = () => {
                         setCoupon("");
                         setCouponInput("");
                       }}
-                      aria-label="إزالة الكوبون"
+                      aria-label={t("إزالة الكوبون", "Remove coupon")}
                     >
                       <X size={16} />
                     </button>
@@ -255,22 +259,22 @@ const CheckoutContent = () => {
                       dir="ltr"
                       value={couponInput}
                       onChange={(e) => setCouponInput(e.target.value)}
-                      placeholder="كود الخصم"
+                      placeholder={t("كود الخصم", "Discount code")}
                       className={cn(inputClass, "py-2 text-center uppercase")}
                     />
                     <button type="submit" disabled={!couponInput.trim() || previewing} className={cn(secondaryButton, "shrink-0 py-2")}>
-                      تطبيق
+                      {t("تطبيق", "Apply")}
                     </button>
                   </form>
                 )}
                 {coupon && couponError && (
                   <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
-                    {couponError} — أزل الكوبون أو غيّره لإتمام الشراء.
+                    {couponError} — {t("أزل الكوبون أو غيّره لإتمام الشراء.", "remove or change the coupon to complete the purchase.")}
                   </p>
                 )}
                 {wholeForCoupon && (
                   <p className="mt-1.5 text-xs text-amber-700 dark:text-amber-400">
-                    هذا الكوبون للباقة كاملة، فأعدنا كل المميزات. أزل الكوبون لتعديلها.
+                    {t("هذا الكوبون للباقة كاملة، فأعدنا كل المميزات. أزل الكوبون لتعديلها.", "This coupon is for the full plan, so we brought back every feature. Remove the coupon to change them.")}
                   </p>
                 )}
               </div>
@@ -281,38 +285,38 @@ const CheckoutContent = () => {
                 <dl className="mt-6 flex flex-col gap-3 text-sm">
                   <div className="h-px bg-zinc-200 dark:bg-zinc-800" />
                   <Row
-                    label="السعر"
-                    value={<AnimatedMoney value={preview.operation ? preview.fullPrice ?? preview.listPrice : bundle.price} suffix=" ج.م" />}
+                    label={t("السعر", "Price")}
+                    value={<AnimatedMoney value={preview.operation ? preview.fullPrice ?? preview.listPrice : bundle.price} suffix={t(" ج.م", " EGP")} />}
                     strike={preview.discountAmount > 0 || credit > 0 || (preview.featuresDiscount ?? 0) > 0}
                   />
                   {(preview.featuresDiscount ?? 0) > 0 && (
                     <Row
-                      label={`خصم المميزات المحذوفة (${preview.featuresDiscountPercent ?? 0}٪)`}
-                      value={<>- <AnimatedMoney value={preview.featuresDiscount!} suffix=" ج.م" /></>}
+                      label={t(`خصم المميزات المحذوفة (${preview.featuresDiscountPercent ?? 0}%)`, `Removed features discount (${preview.featuresDiscountPercent ?? 0}%)`)}
+                      value={<>- <AnimatedMoney value={preview.featuresDiscount!} suffix={t(" ج.م", " EGP")} /></>}
                       tone="good"
                     />
                   )}
                   {preview.discountAmount > 0 && (
-                    <Row label={`الخصم (${preview.discountPercent}٪)`} value={<>- <AnimatedMoney value={preview.discountAmount} suffix=" ج.م" /></>} tone="good" />
+                    <Row label={t(`الخصم (${preview.discountPercent}%)`, `Discount (${preview.discountPercent}%)`)} value={<>- <AnimatedMoney value={preview.discountAmount} suffix={t(" ج.م", " EGP")} /></>} tone="good" />
                   )}
                   {credit > 0 && (
-                    <Row label="رصيد الأيام المتبقية من باقتك" value={<>- <AnimatedMoney value={credit} suffix=" ج.م" /></>} tone="good" />
+                    <Row label={t("رصيد الأيام المتبقية من باقتك", "Credit for the days left on your plan")} value={<>- <AnimatedMoney value={credit} suffix={t(" ج.م", " EGP")} /></>} tone="good" />
                   )}
                   <div className="h-px bg-zinc-200 dark:bg-zinc-800" />
                   <div className="flex items-center justify-between text-base">
-                    <dt className="font-bold text-zinc-900 dark:text-zinc-100">المطلوب دفعه</dt>
+                    <dt className="font-bold text-zinc-900 dark:text-zinc-100">{t("المطلوب دفعه", "Amount due")}</dt>
                     <dd className="text-xl font-extrabold tabular-nums text-blue-950 dark:text-blue-100">
-                      <AnimatedMoney value={preview.amountDue} suffix=" ج.م" />
+                      <AnimatedMoney value={preview.amountDue} suffix={t(" ج.م", " EGP")} />
                     </dd>
                   </div>
                   <div className="flex items-center justify-between text-zinc-500">
                     <dt className="flex items-center gap-1.5">
-                      <Wallet size={14} /> رصيد المحفظة
+                      <Wallet size={14} /> {t("رصيد المحفظة", "Wallet balance")}
                     </dt>
                     <dd className="tabular-nums">{formatEgp(preview.walletBalance)}</dd>
                   </div>
                   {short > 0 && (
-                    <p className="text-xs text-amber-700 dark:text-amber-400">ينقصك {formatEgp(short)} لإتمام الشراء.</p>
+                    <p className="text-xs text-amber-700 dark:text-amber-400">{t(`ينقصك ${formatEgp(short)} لإتمام الشراء.`, `You need ${formatEgp(short)} more to complete the purchase.`)}</p>
                   )}
                 </dl>
               ) : (
@@ -326,7 +330,7 @@ const CheckoutContent = () => {
                   <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {blocked}
                 </p>
                 <Link href="/subscription" className={cn(secondaryButton, "mt-4 w-full")}>
-                  الرجوع إلى الباقات
+                  {t("الرجوع إلى الباقات", "Back to plans")}
                 </Link>
               </div>
             )}
@@ -334,9 +338,9 @@ const CheckoutContent = () => {
 
             {!registered ? (
               <div className="mt-6 rounded-2xl bg-blue-50 p-4 text-sm text-blue-900 dark:bg-blue-500/10 dark:text-blue-200">
-                <p>أنشئ حسابك أولاً لتشترك. كل ما أنجزته كزائر ينتقل معك.</p>
+                <p>{t("أنشئ حسابك أولاً لتشترك. كل ما أنجزته كزائر ينتقل معك.", "Create your account first to subscribe. Everything you did as a guest comes with you.")}</p>
                 <Link href="/sign-up" className={cn(primaryButton, "mt-3 w-full")}>
-                  إنشاء حساب
+                  {t("إنشاء حساب", "Sign up")}
                 </Link>
               </div>
             ) : blocked ? null : short > 0 ? (
@@ -345,7 +349,7 @@ const CheckoutContent = () => {
                 onClick={() => setTopUp(rechargeAmount)}
                 className="mt-8 w-full rounded-full bg-blue-950 py-3 font-semibold text-white transition hover:bg-blue-900 dark:bg-blue-100 dark:text-blue-950 dark:hover:bg-white"
               >
-                اشحن {formatMoney(rechargeAmount)} ج.م
+                {t(`اشحن ${formatMoney(rechargeAmount)} ج.م`, `Top up EGP ${formatMoney(rechargeAmount)}`)}
               </button>
             ) : (
               <button
@@ -355,7 +359,7 @@ const CheckoutContent = () => {
                 className="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-blue-950 py-3 font-semibold text-white transition hover:bg-blue-900 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-100 dark:text-blue-950 dark:hover:bg-white"
               >
                 {purchase.isPending && <Loader2 size={16} className="animate-spin" />}
-                {preview && preview.amountDue === 0 ? "تفعيل الباقة" : `تأكيد الدفع${preview ? ` · ${formatEgp(preview.amountDue)}` : ""}`}
+                {preview && preview.amountDue === 0 ? t("تفعيل الباقة", "Activate plan") : `${t("تأكيد الدفع", "Confirm payment")}${preview ? ` · ${formatEgp(preview.amountDue)}` : ""}`}
               </button>
             )}
           </div>
@@ -374,11 +378,11 @@ const CheckoutContent = () => {
             )}
           >
             {highlighted && (
-              <span className="absolute -top-3 right-6 rounded-full bg-amber-400 dark:bg-amber-600 px-3 py-1 text-xs font-bold text-zinc-900">
-                الأكثر طلباً
+              <span className="absolute -top-3 start-6 rounded-full bg-amber-400 dark:bg-amber-600 px-3 py-1 text-xs font-bold text-zinc-900">
+                {t("الأكثر طلباً", "Most popular")}
               </span>
             )}
-            <h2 className="text-xl font-bold">تفاصيل خطة {meta?.name ?? bundle.title}</h2>
+            <h2 className="text-xl font-bold">{t(`تفاصيل خطة ${meta?.name ?? bundle.title}`, `${meta?.name ?? bundle.title} plan details`)}</h2>
             <p className={cn("mt-1 text-sm", highlighted ? "text-blue-200" : "text-zinc-500 dark:text-zinc-400")}>
               {meta?.tagline ?? bundle.description}
             </p>
@@ -386,7 +390,7 @@ const CheckoutContent = () => {
               <span className="text-3xl font-extrabold tabular-nums">
                 <AnimatedMoney value={perMonthPrice(planPrice, term)} />
               </span>
-              <span className="text-sm">ج.م / شهرياً</span>
+              <span className="text-sm">{t("ج.م / شهرياً", "EGP / month")}</span>
               {planPrice < bundle.price && (
                 <span className={cn("ms-2 text-sm line-through", highlighted ? "text-blue-300" : "text-zinc-400")}>
                   <AnimatedMoney value={perMonthPrice(bundle.price, term)} />
@@ -395,7 +399,7 @@ const CheckoutContent = () => {
             </div>
             {term > 1 && (
               <p className={cn("mt-1 text-xs", highlighted ? "text-blue-200" : "text-zinc-500 dark:text-zinc-400")}>
-                يُدفع <AnimatedMoney value={planPrice} /> ج.م {TERM_EVERY[term as TermMonths]}
+                {t("يُدفع", "Paid")} <AnimatedMoney value={planPrice} /> {t("ج.م", "EGP")} {TERM_EVERY[term as TermMonths]}
               </p>
             )}
             {customisable && (
@@ -405,7 +409,7 @@ const CheckoutContent = () => {
                   highlighted ? "bg-white/15 text-white" : "bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
                 )}
               >
-                <SlidersHorizontal size={15} /> اشتراكك على كيفك: أوقف ما لا تحتاجه من المميزات وادفع أقل
+                <SlidersHorizontal size={15} /> {t("اشتراكك على كيفك: أوقف ما لا تحتاجه من المميزات وادفع أقل", "Your plan, your way: turn off features you don't need and pay less")}
               </p>
             )}
           </div>
@@ -434,8 +438,8 @@ const CheckoutContent = () => {
         <>
           <div className="h-24 lg:hidden" />
           <MobilePriceBar
-            price={<AnimatedMoney value={preview.amountDue} suffix=" ج.م" />}
-            note={short > 0 ? `ينقصك ${formatEgp(short)}` : `رصيدك ${formatEgp(preview.walletBalance)}`}
+            price={<AnimatedMoney value={preview.amountDue} suffix={t(" ج.م", " EGP")} />}
+            note={short > 0 ? t(`ينقصك ${formatEgp(short)}`, `${formatEgp(short)} short`) : t(`رصيدك ${formatEgp(preview.walletBalance)}`, `Balance ${formatEgp(preview.walletBalance)}`)}
             warn={short > 0}
             action={
               short > 0 ? (
@@ -444,7 +448,7 @@ const CheckoutContent = () => {
                   onClick={() => setTopUp(rechargeAmount)}
                   className="rounded-full bg-blue-950 px-6 py-3 font-semibold text-white dark:bg-blue-100 dark:text-blue-950"
                 >
-                  اشحن المحفظة
+                  {t("اشحن المحفظة", "Top up wallet")}
                 </button>
               ) : (
                 <button
@@ -454,7 +458,7 @@ const CheckoutContent = () => {
                   className="flex items-center gap-2 rounded-full bg-blue-950 px-6 py-3 font-semibold text-white disabled:opacity-50 dark:bg-blue-100 dark:text-blue-950"
                 >
                   {purchase.isPending && <Loader2 size={16} className="animate-spin" />}
-                  {preview.amountDue === 0 ? "تفعيل الباقة" : "ادفع"}
+                  {preview.amountDue === 0 ? t("تفعيل الباقة", "Activate plan") : t("ادفع", "Pay")}
                 </button>
               )
             }
@@ -497,17 +501,17 @@ function Row({ label, value, strike, tone }: { label: string; value: React.React
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div dir="rtl" className="min-h-screen bg-zinc-100 px-6 py-12 sm:px-10 dark:bg-zinc-950">
+    <div className="min-h-screen bg-zinc-100 px-6 py-12 sm:px-10 dark:bg-zinc-950">
       <div className="mx-auto mb-8 max-w-5xl">
         <Link
           href="/subscription"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition hover:text-blue-950 dark:text-zinc-400 dark:hover:text-blue-100"
         >
           <ArrowRight className="size-4" />
-          الرجوع لاختيار خطة أخرى
+          {tx("الرجوع لاختيار خطة أخرى", "Back to choose another plan")}
         </Link>
-        <h1 className="mt-4 text-3xl font-extrabold text-blue-950 sm:text-4xl dark:text-blue-100">ملخص الدفع</h1>
-        <p className="mt-2 text-zinc-500 dark:text-zinc-400">راجع تفاصيل اشتراكك قبل إتمام عملية الدفع</p>
+        <h1 className="mt-4 text-3xl font-extrabold text-blue-950 sm:text-4xl dark:text-blue-100">{tx("ملخص الدفع", "Payment summary")}</h1>
+        <p className="mt-2 text-zinc-500 dark:text-zinc-400">{tx("راجع تفاصيل اشتراكك قبل إتمام عملية الدفع", "Check your subscription details before completing the payment")}</p>
       </div>
       <div className="mx-auto max-w-5xl">{children}</div>
     </div>

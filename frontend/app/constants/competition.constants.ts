@@ -5,6 +5,7 @@ import {
   LeagueTier,
   PointSource,
 } from "../types/competition.types";
+import { tx, isEnglish } from "@/app/lib/i18n";
 
 // The live Competition controller: the student's invite, and the three
 // leaderboards (top n, n clamped to 1..100 server-side). Only my-invite needs
@@ -55,28 +56,47 @@ export const POINT_SOURCE_LABELS: Record<
   { label: string; rule: string; icon: string }
 > = {
   tasks: {
-    label: "مهام المخطط",
-    rule: `${POINT_RULES.PER_TASK} نقاط لكل مهمة منجزة`,
+    get label() { return tx("مهام المخطط", "Planner tasks"); },
+    get rule() {
+      return tx(`${POINT_RULES.PER_TASK} نقاط لكل مهمة منجزة`, `${POINT_RULES.PER_TASK} points per finished task`);
+    },
     icon: "✅",
   },
   focus: {
-    label: "دقائق التركيز",
-    rule: `${POINT_RULES.PER_FOCUS_BLOCK} نقاط لكل ${POINT_RULES.FOCUS_BLOCK_MINUTES} دقيقة تركيز`,
+    get label() { return tx("دقائق التركيز", "Focus minutes"); },
+    get rule() {
+      return tx(
+        `${POINT_RULES.PER_FOCUS_BLOCK} نقاط لكل ${POINT_RULES.FOCUS_BLOCK_MINUTES} دقيقة تركيز`,
+        `${POINT_RULES.PER_FOCUS_BLOCK} points per ${POINT_RULES.FOCUS_BLOCK_MINUTES} focused minutes`,
+      );
+    },
     icon: "⏱️",
   },
   quiz: {
-    label: "دقة الاختبارات",
-    rule: `حتى ${POINT_RULES.QUIZ_ACCURACY_MULTIPLIER} نقطة حسب نسبة الإجابات الصحيحة`,
+    get label() { return tx("دقة الاختبارات", "Quiz accuracy"); },
+    get rule() {
+      return tx(
+        `حتى ${POINT_RULES.QUIZ_ACCURACY_MULTIPLIER} نقطة حسب نسبة الإجابات الصحيحة`,
+        `Up to ${POINT_RULES.QUIZ_ACCURACY_MULTIPLIER} points by your share of correct answers`,
+      );
+    },
     icon: "🎯",
   },
   fullDay: {
-    label: "يوم مكتمل",
-    rule: `${POINT_RULES.FULL_DAY_BONUS} نقطة عند إنهاء كل مهام اليوم`,
+    get label() { return tx("يوم مكتمل", "Full day"); },
+    get rule() {
+      return tx(`${POINT_RULES.FULL_DAY_BONUS} نقطة عند إنهاء كل مهام اليوم`, `${POINT_RULES.FULL_DAY_BONUS} points for finishing every task of the day`);
+    },
     icon: "🌟",
   },
   streak: {
-    label: "السلسلة",
-    rule: `${POINT_RULES.STREAK_BONUS_PER_DAY} نقاط لكل يوم متتالٍ (بحد أقصى ${POINT_RULES.STREAK_BONUS_CAP_DAYS} أيام)`,
+    get label() { return tx("السلسلة", "Streak"); },
+    get rule() {
+      return tx(
+        `${POINT_RULES.STREAK_BONUS_PER_DAY} نقاط لكل يوم متتالٍ (بحد أقصى ${POINT_RULES.STREAK_BONUS_CAP_DAYS} أيام)`,
+        `${POINT_RULES.STREAK_BONUS_PER_DAY} points per day in a row (up to ${POINT_RULES.STREAK_BONUS_CAP_DAYS} days)`,
+      );
+    },
     icon: "🔥",
   },
 };
@@ -100,35 +120,35 @@ export const TIER_META: Record<
   { label: string; icon: string; accent: string; ring: string; glow: string }
 > = {
   bronze: {
-    label: "برونزي",
+    get label() { return tx("برونزي", "Bronze"); },
     icon: "🥉",
     accent: "text-amber-700 dark:text-amber-500",
     ring: "from-amber-600/80 dark:from-amber-800/80 to-amber-800/80",
     glow: "shadow-amber-700/20",
   },
   silver: {
-    label: "فضي",
+    get label() { return tx("فضي", "Silver"); },
     icon: "🥈",
     accent: "text-zinc-500 dark:text-zinc-300",
     ring: "from-zinc-400/80 to-zinc-600/80",
     glow: "shadow-zinc-500/20",
   },
   gold: {
-    label: "ذهبي",
+    get label() { return tx("ذهبي", "Gold"); },
     icon: "🥇",
     accent: "text-yellow-600 dark:text-yellow-400",
     ring: "from-yellow-400/80 dark:from-yellow-600/80 to-amber-600/80 dark:to-amber-800/80",
     glow: "shadow-yellow-500/25",
   },
   platinum: {
-    label: "بلاتيني",
+    get label() { return tx("بلاتيني", "Platinum"); },
     icon: "💠",
     accent: "text-sky-600 dark:text-sky-400",
     ring: "from-sky-400/80 dark:from-sky-600/80 to-cyan-600/80 dark:to-cyan-800/80",
     glow: "shadow-sky-500/25",
   },
   diamond: {
-    label: "ألماسي",
+    get label() { return tx("ألماسي", "Diamond"); },
     icon: "💎",
     accent: "text-violet-600 dark:text-violet-400",
     ring: "from-violet-400/80 dark:from-violet-600/80 to-fuchsia-600/80 dark:to-fuchsia-800/80",
@@ -159,9 +179,21 @@ export const CHALLENGE_METRIC_META: Record<
   ChallengeMetric,
   { label: string; unit: string; icon: string }
 > = {
-  quiz: { label: "دقة الاختبارات", unit: "نقطة", icon: "🎯" },
-  studyHours: { label: "ساعات المذاكرة", unit: "ساعة", icon: "⏱️" },
-  tasks: { label: "المهام المنجزة", unit: "مهمة", icon: "✅" },
+  quiz: {
+    get label() { return tx("دقة الاختبارات", "Quiz accuracy"); },
+    get unit() { return tx("نقطة", "points"); },
+    icon: "🎯",
+  },
+  studyHours: {
+    get label() { return tx("ساعات المذاكرة", "Study hours"); },
+    get unit() { return tx("ساعة", "hours"); },
+    icon: "⏱️",
+  },
+  tasks: {
+    get label() { return tx("المهام المنجزة", "Tasks done"); },
+    get unit() { return tx("مهمة", "tasks"); },
+    icon: "✅",
+  },
 };
 
 export const REWARD_META: Record<
@@ -186,10 +218,10 @@ export const REWARD_META: Record<
 };
 
 export const ACHIEVEMENT_CATEGORY_LABELS: Record<AchievementCategory, string> = {
-  discipline: "الانضباط",
-  focus: "التركيز",
-  mastery: "الإتقان",
-  social: "المشاركة",
+  get discipline() { return tx("الانضباط", "Discipline"); },
+  get focus() { return tx("التركيز", "Focus"); },
+  get mastery() { return tx("الإتقان", "Mastery"); },
+  get social() { return tx("المشاركة", "Sharing"); },
 };
 
 // ---------------------------------------------------------------------------
@@ -206,29 +238,31 @@ export const formatPoints = (points: number) => points.toLocaleString("en-US");
 // Arabic counts its nouns differently at 1, 2, 3–10 and 11+, so "7 يوم" is
 // wrong where "7 أيام" is right. Used for both streaks and countdowns.
 export const formatDays = (days: number) => {
-  if (days === 1) return "يوم واحد";
-  if (days === 2) return "يومان";
-  if (days <= 10) return `${days} أيام`;
-  return `${days} يومًا`;
+  if (isEnglish()) return days === 1 ? "1 day" : `${days} days`;
+  if (days === 1) return "يوم واحد"; // i18n-ok
+  if (days === 2) return "يومان"; // i18n-ok
+  if (days <= 10) return `${days} أيام`; // i18n-ok
+  return `${days} يومًا`; // i18n-ok
 };
 
 // "صديق واحد" / "صديقان" / "5 أصدقاء" / "12 صديقًا" — Arabic count agreement.
 export const formatFriends = (count: number) => {
-  if (count === 1) return "صديق واحد";
-  if (count === 2) return "صديقان";
-  if (count >= 3 && count <= 10) return `${count} أصدقاء`;
-  return `${count} صديقًا`;
+  if (isEnglish()) return count === 1 ? "1 friend" : `${count} friends`;
+  if (count === 1) return "صديق واحد"; // i18n-ok
+  if (count === 2) return "صديقان"; // i18n-ok
+  if (count >= 3 && count <= 10) return `${count} أصدقاء`; // i18n-ok
+  return `${count} صديقًا`; // i18n-ok
 };
 
 // "3 أيام" / "12 ساعة" / "انتهت" — used for both the weekly reset and the
 // challenge countdowns.
 export const formatTimeLeft = (endsAt: string, now: Date = new Date()) => {
   const diffMs = new Date(endsAt).getTime() - now.getTime();
-  if (diffMs <= 0) return "انتهت";
+  if (diffMs <= 0) return tx("انتهت", "Ended");
 
   const hours = Math.floor(diffMs / (1000 * 60 * 60));
-  if (hours < 1) return "أقل من ساعة";
-  if (hours < 24) return `${hours} ساعة`;
+  if (hours < 1) return tx("أقل من ساعة", "Under an hour");
+  if (hours < 24) return tx(`${hours} ساعة`, `${hours} hours`);
 
   return formatDays(Math.floor(hours / 24));
 };

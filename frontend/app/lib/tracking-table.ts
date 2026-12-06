@@ -1,4 +1,5 @@
 import axios from "axios";
+import { dateFormat, numberFormat, tx } from "@/app/lib/i18n";
 import {
   ABSENT,
   CORE_FIELD_LABELS,
@@ -98,10 +99,10 @@ export const isEmptyValue = (value: CellValue | undefined) =>
 
 // --- Cell display ------------------------------------------------------------
 
-const dateFormat = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" });
-const numberFormat = new Intl.NumberFormat("ar-EG", { maximumFractionDigits: 2 });
+const cellDateFormat = dateFormat("ar-EG", { day: "numeric", month: "short", year: "numeric" });
+const cellNumberFormat = numberFormat("ar-EG", { maximumFractionDigits: 2 });
 
-export const formatNumber = (value: number) => numberFormat.format(value);
+export const formatNumber = (value: number) => cellNumberFormat.format(value);
 
 // The date part of an ISO value, for <input type="date">.
 export const toDateInput = (value: CellValue) =>
@@ -111,15 +112,15 @@ export const formatDate = (value: CellValue) => {
   const iso = toDateInput(value);
   if (!iso) return "";
   const date = new Date(`${iso}T00:00:00`);
-  return Number.isNaN(date.getTime()) ? iso : dateFormat.format(date);
+  return Number.isNaN(date.getTime()) ? iso : cellDateFormat.format(date);
 };
 
 // Teachers often type Arabic-Indic digits (١٨) or a comma for the decimal.
 export const normalizeDigits = (text: string) =>
   text
-    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[٫,]/g, ".");
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)) // i18n-ok
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0)) // i18n-ok
+    .replace(/[٫,]/g, "."); // i18n-ok
 
 export const isAbsent = (value: CellValue) =>
   typeof value === "string" && value.toLowerCase() === ABSENT;
@@ -165,11 +166,13 @@ export const summarizeColumn = (column: TrackingColumn, rows: TrackingRow[]): Co
     case "Exam": {
       const absent = values.filter(isAbsent).length;
       const scores = values.map(asNumber).filter((n): n is number => n !== null);
-      if (scores.length === 0) return absent ? { primary: `غياب ${formatNumber(absent)}` } : null;
+      if (scores.length === 0) return absent ? { primary: tx(`غياب ${formatNumber(absent)}`, `${formatNumber(absent)} absent`) } : null;
       const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
       return {
-        primary: `متوسط ${formatNumber(avg)}${column.maxScore ? ` / ${formatNumber(column.maxScore)}` : ""}`,
-        secondary: `أعلى ${formatNumber(Math.max(...scores))}${absent ? ` · غياب ${formatNumber(absent)}` : ""}`,
+        primary: tx("متوسط", "Avg") + ` ${formatNumber(avg)}${column.maxScore ? ` / ${formatNumber(column.maxScore)}` : ""}`,
+        secondary:
+          tx("أعلى", "Top") +
+          ` ${formatNumber(Math.max(...scores))}${absent ? ` · ${tx(`غياب ${formatNumber(absent)}`, `${formatNumber(absent)} absent`)}` : ""}`,
       };
     }
     case "Number": {
@@ -177,16 +180,16 @@ export const summarizeColumn = (column: TrackingColumn, rows: TrackingRow[]): Co
       if (numbers.length === 0) return null;
       const sum = numbers.reduce((a, b) => a + b, 0);
       return {
-        primary: `متوسط ${formatNumber(sum / numbers.length)}`,
-        secondary: `المجموع ${formatNumber(sum)}`,
+        primary: tx(`متوسط ${formatNumber(sum / numbers.length)}`, `Avg ${formatNumber(sum / numbers.length)}`),
+        secondary: tx(`المجموع ${formatNumber(sum)}`, `Total ${formatNumber(sum)}`),
       };
     }
     case "YesNo": {
       const yes = values.filter((v) => v === true).length;
       if (filled.length === 0) return null;
       return {
-        primary: `نعم ${formatNumber(Math.round((yes / rows.length) * 100))}%`,
-        secondary: `${formatNumber(yes)} من ${formatNumber(rows.length)}`,
+        primary: tx("نعم", "Yes") + ` ${formatNumber(Math.round((yes / rows.length) * 100))}%`,
+        secondary: tx(`${formatNumber(yes)} من ${formatNumber(rows.length)}`, `${formatNumber(yes)} of ${formatNumber(rows.length)}`),
       };
     }
     case "Choice": {
@@ -194,10 +197,10 @@ export const summarizeColumn = (column: TrackingColumn, rows: TrackingRow[]): Co
       const counts = new Map<string, number>();
       filled.forEach((v) => counts.set(String(v), (counts.get(String(v)) ?? 0) + 1));
       const [top, count] = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
-      return { primary: top, secondary: `${formatNumber(count)} متعلم` };
+      return { primary: top, secondary: tx(`${formatNumber(count)} متعلم`, `${formatNumber(count)} learners`) };
     }
     default:
-      return { primary: `مملوء ${formatNumber(filled.length)} / ${formatNumber(rows.length)}` };
+      return { primary: tx(`مملوء ${formatNumber(filled.length)} / ${formatNumber(rows.length)}`, `Filled ${formatNumber(filled.length)} / ${formatNumber(rows.length)}`) };
   }
 };
 
@@ -225,10 +228,10 @@ export const opLabel = (op: FilterOp, type: ColumnType | "Phone") =>
 export const opNeedsValue = (op: FilterOp) => op !== "empty" && op !== "notEmpty";
 
 const describeValue = (value: RowFilter["value"], type: ColumnType | "Phone"): string => {
-  if (Array.isArray(value)) return value.map((v) => describeValue(v, type)).join("، ");
-  if (value === true) return "نعم";
-  if (value === false) return "لا";
-  if (isAbsent(value ?? null)) return "غائب";
+  if (Array.isArray(value)) return value.map((v) => describeValue(v, type)).join(tx("، ", ", "));
+  if (value === true) return tx("نعم", "Yes");
+  if (value === false) return tx("لا", "No");
+  if (isAbsent(value ?? null)) return tx("غائب", "Absent");
   if (type === "Date") return formatDate(value ?? null);
   return String(value ?? "");
 };
@@ -245,7 +248,7 @@ export const describeFilter = (filter: RowFilter, field: GridField | undefined) 
 // (السبت، الأحد...), which would give every table the same "ا".
 export const tableInitial = (name: string) => {
   const word = name.trim().split(/\s+/)[0] ?? "";
-  return (word.startsWith("ال") && word.length > 2 ? word.slice(2) : word).charAt(0) || "؟";
+  return (word.startsWith("ال") && word.length > 2 ? word.slice(2) : word).charAt(0) || "?"; // i18n-ok
 };
 
 // --- Files -------------------------------------------------------------------

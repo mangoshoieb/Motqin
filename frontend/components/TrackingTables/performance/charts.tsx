@@ -5,6 +5,8 @@ import { formatNumber } from "@/app/lib/tracking-table";
 import { usePerformanceFlags } from "@/app/hooks/useLookups";
 import { DistributionBin, Standing } from "@/app/types/tracking-table.types";
 import { STANDING_ORDER, STANDING_STYLE } from "./format";
+import { useI18n } from "@/app/hooks/useI18n";
+import { lookupName } from "@/app/types/lookup.types";
 
 const Tooltip = ({ children }: { children: React.ReactNode }) => (
   <span className="pointer-events-none absolute bottom-full start-1/2 z-20 mb-2 hidden w-max max-w-[12rem] -translate-x-1/2 rounded-xl border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 shadow-lg group-hover:block group-focus-visible:block rtl:translate-x-1/2 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
@@ -26,11 +28,12 @@ export function StandingBar({
   active?: Standing | null;
   onPick?: (standing: Standing) => void;
 }) {
+  const { t } = useI18n();
   const { standings } = usePerformanceFlags();
-  const label = (key: Standing) => standings.find((s) => s.key === key)?.nameAr ?? key;
+  const label = (key: Standing) => lookupName(standings.find((s) => s.key === key)) || key;
   const total = STANDING_ORDER.reduce((sum, key) => sum + counts[key], 0);
 
-  if (total === 0) return <p className="text-xs text-zinc-500">لا توجد درجات بعد.</p>;
+  if (total === 0) return <p className="text-xs text-zinc-500">{t("لا توجد درجات بعد.", "No scores yet.")}</p>;
 
   return (
     <div className="flex flex-col gap-2">
@@ -42,7 +45,7 @@ export function StandingBar({
             type="button"
             onClick={() => onPick?.(key)}
             disabled={!onPick}
-            aria-label={`${label(key)}: ${formatNumber(counts[key])} متعلم`}
+            aria-label={t(`${label(key)}: ${formatNumber(counts[key])} متعلم`, `${label(key)}: ${formatNumber(counts[key])} learners`)}
             style={{ width: `${(counts[key] / total) * 100}%` }}
             className={cn(
               "group relative h-full outline-none first:rounded-s last:rounded-e focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-zinc-900 dark:focus-visible:ring-white",
@@ -51,7 +54,7 @@ export function StandingBar({
             )}
           >
             <Tooltip>
-              {label(key)}: {formatNumber(counts[key])} متعلم
+              {label(key)}: {formatNumber(counts[key])} {t("متعلم", "learners")}
             </Tooltip>
           </button>
         ))}
@@ -86,12 +89,13 @@ const PLOT_HEIGHT = 72;
  * column's tooltip and the table view; only the fullest range is labelled.
  */
 export function DistributionChart({ bins }: { bins: DistributionBin[] }) {
+  const { t } = useI18n();
   const max = Math.max(1, ...bins.map((b) => b.count));
   const fullest = bins.reduce<DistributionBin | null>((top, b) => (b.count > (top?.count ?? 0) ? b : top), null);
 
   return (
     <figure className="flex flex-col gap-1">
-      <figcaption className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">توزيع الدرجات</figcaption>
+      <figcaption className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{t("توزيع الدرجات", "Score distribution")}</figcaption>
       <div aria-hidden className="flex items-end gap-0.5 border-b border-zinc-200 dark:border-zinc-700" style={{ height: PLOT_HEIGHT + 18 }}>
         {bins.map((bin) => {
           const height = Math.round((bin.count / max) * PLOT_HEIGHT);
@@ -113,7 +117,7 @@ export function DistributionChart({ bins }: { bins: DistributionBin[] }) {
                 />
               )}
               <Tooltip>
-                <span dir="ltr">{bin.range}%</span>: {formatNumber(bin.count)} متعلم
+                <span dir="ltr">{bin.range}%</span>: {formatNumber(bin.count)} {t("متعلم", "learners")}
               </Tooltip>
             </div>
           );
@@ -123,12 +127,12 @@ export function DistributionChart({ bins }: { bins: DistributionBin[] }) {
         {bins.map((bin) => (
           <span key={bin.range} className="flex flex-1 flex-col items-center text-[10px] leading-tight text-zinc-500">
             <span dir="ltr">{bin.range}</span>
-            {bin.range.startsWith("0") && <span className="font-semibold text-red-700 dark:text-red-400">راسب</span>}
+            {bin.range.startsWith("0") && <span className="font-semibold text-red-700 dark:text-red-400">{t("راسب", "Failing")}</span>}
           </span>
         ))}
       </div>
       <table className="sr-only">
-        <caption>عدد المتعلمين في كل نطاق درجات</caption>
+        <caption>{t("عدد المتعلمين في كل نطاق درجات", "Number of learners in each score range")}</caption>
         <tbody>
           {bins.map((bin) => (
             <tr key={bin.range}>

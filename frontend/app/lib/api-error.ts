@@ -1,106 +1,60 @@
 import axios, { AxiosError } from "axios";
 import { toast } from "sonner";
-import { errorCodeMessage } from "./error-codes";
+import { errorCodeMessage, generalMessageFor } from "./error-codes";
 import { assistantPermissionName } from "./assistant-permissions";
+import { tx } from "./i18n";
 
-// Shape we've seen the .NET backend send back on errors. Not every field is
-// present on every error — we just take the first one that has a string in
-// it. Loosen/extend this as you find more shapes coming back.
-type BackendErrorBody = {
-  message?: string;
-  title?: string;
-  detail?: string;
-  // A string on older endpoints; { code, message, details } on newer ones.
-  error?: string | { code?: string; details?: Record<string, unknown> };
-  code?: string;
-  details?: Record<string, unknown>;
-  errors?: Record<string, string[] | string>;
-} | string;
+// Every failure is { success: false, data: null, error: { code, message,
+// details? } } with the HTTP status (Response Contract guide, Dec 2026).
+// What the user reads comes from the code lists, in the toggle's language;
+// error.message is English text for developers and is never shown. A flat
+// { code } body (older servers) is read the same way.
+type BackendErrorBody =
+  | {
+      code?: string;
+      details?: Record<string, unknown>;
+      error?: string | { code?: string; message?: string; details?: Record<string, unknown> } | null;
+    }
+  | string;
 
-// Generic Arabic fallback per status code, used only when the backend
-// response has no usable message field. Customize these once you've seen
-// what the backend actually sends for each case.
-const STATUS_FALLBACKS: Record<number, string> = {
-  400: "طلب غير صالح (400 Bad Request)",
-  401: "يجب تسجيل الدخول مرة أخرى (401 Unauthorized)",
-  403: "ليس لديك صلاحية للقيام بهذا الإجراء (403 Forbidden)",
-  404: "لم يتم العثور على البيانات المطلوبة (404 Not Found)",
-  409: "تعارض في البيانات (409 Conflict)",
-  422: "بيانات غير صالحة (422 Unprocessable Entity)",
-  429: "طلبات كثيرة جدًا، حاول لاحقًا (429 Too Many Requests)",
-  500: "حدث خطأ في الخادم، حاول لاحقًا (500 Internal Server Error)",
-  502: "الخادم غير متاح حاليًا (502 Bad Gateway)",
-  503: "الخدمة غير متاحة حاليًا (503 Service Unavailable)",
+const codedOf = (data: BackendErrorBody | undefined) => {
+  if (!data || typeof data !== "object") return undefined;
+  return typeof data.error === "object" && data.error ? data.error : data;
 };
 
-/** Best-effort human-readable message for any API error. */
+/** The message to show for any API error, in the interface language. */
 export function getApiErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
-    return "حدث خطأ غير متوقع";
+    return tx("حدث خطأ غير متوقع", "Something unexpected went wrong");
   }
 
   const axiosError = error as AxiosError<BackendErrorBody>;
 
   if (!axiosError.response) {
     return axiosError.code === "ECONNABORTED"
-      ? "انتهت مهلة الاتصال بالخادم"
-      : "تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت";
+      ? tx("انتهت مهلة الاتصال بالخادم", "The server took too long to answer")
+      : tx("تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت", "Couldn't reach the server, check your connection");
   }
 
   const { status, data } = axiosError.response;
+  const coded = codedOf(data);
 
-  if (typeof data === "string" && data.trim()) {
-    return data;
+  const catalogued = errorCodeMessage(coded?.code);
+  if (catalogued) {
+    const permission = coded?.details?.permission;
+    if (coded?.code === "assistant_permission_missing" && typeof permission === "string") {
+      return `${tx("ليس لديك صلاحية لهذا الإجراء", "You don't have permission for this")}: ${assistantPermissionName(permission)}`;
+    }
+    return catalogued;
   }
 
-  if (data && typeof data === "object") {
-    // A coded error — { error: { code, details } } or a flat { code } —
-    // reads from the server's Arabic catalogue. Its own message is English
-    // text meant for developers.
-    const coded = typeof data.error === "object" && data.error ? data.error : data;
-    const catalogued = errorCodeMessage(coded.code);
-    if (catalogued) {
-      const permission = coded.details?.permission;
-      if (coded.code === "assistant_permission_missing" && typeof permission === "string") {
-        return `ليس لديك صلاحية لهذا الإجراء: ${assistantPermissionName(permission)}`;
-      }
-      return catalogued;
-    }
-
-    if (typeof data.message === "string" && data.message.trim()) {
-      return data.message;
-    }
-
-    if (typeof data.title === "string" && data.title.trim()) {
-      return data.title;
-    }
-
-    if (typeof data.detail === "string" && data.detail.trim()) {
-      return data.detail;
-    }
-
-    if (typeof data.error === "string" && data.error.trim()) {
-      return data.error;
-    }
-
-    if (data.errors && typeof data.errors === "object") {
-      const firstEntry = Object.values(data.errors)[0];
-
-      if (Array.isArray(firstEntry) && typeof firstEntry[0] === "string") {
-        return firstEntry[0];
-      }
-
-      if (typeof firstEntry === "string") {
-        return firstEntry;
-      }
-    }
-  }
-
-  return STATUS_FALLBACKS[status] ?? `حدث خطأ غير متوقع (${status})`;
+  return (
+    generalMessageFor(status) ??
+    tx(`حدث خطأ غير متوقع (${status})`, `Something unexpected went wrong (${status})`)
+  );
 }
 
-// { success: false, data: null, error: { code, message, details } } — the
-// error shape newer controllers (mentorship, the blocker lock) send back.
+// { success: false, data: null, error: { code, message, details } }.
 export interface CodedApiError<TDetails = Record<string, unknown>> {
   code: string;
   message: string;
@@ -111,8 +65,9 @@ export function getCodedApiError<TDetails = Record<string, unknown>>(
   error: unknown,
 ): CodedApiError<TDetails> | null {
   if (!axios.isAxiosError(error)) return null;
-  const body = error.response?.data as { error?: unknown } | undefined;
-  const coded = body?.error as CodedApiError<TDetails> | undefined;
+  const coded = codedOf(error.response?.data as BackendErrorBody | undefined) as
+    | CodedApiError<TDetails>
+    | undefined;
   return coded && typeof coded === "object" && typeof coded.code === "string" ? coded : null;
 }
 
@@ -120,12 +75,11 @@ export function getApiErrorStatus(error: unknown): number | undefined {
   return axios.isAxiosError(error) ? error.response?.status : undefined;
 }
 
-// 403 bodies that mean "this needs an account / a plan", not a real error:
-// { success: false, code, message, feature?, remaining? }. The axios
-// interceptor opens the signup/subscribe popup for these, so callers should
-// not also toast them.
-// "subscription_required" is our name for the paid-feature case — confirm
-// the exact code with the backend.
+// 403s that mean "this needs an account / a plan", not a real error. The
+// axios interceptor opens the signup/subscribe popup for these, so callers
+// should not also toast them.
+// "subscription_required" is our name for the paid-feature case; the server
+// uses quota_exhausted / not_in_plan (PLAN_LIMIT_CODES) for plans.
 export const AUTH_GATE_CODES = [
   "registration_required",
   "guest_limit_reached",
@@ -139,15 +93,29 @@ export interface AuthGateErrorBody {
   message?: string;
   feature?: string;
   remaining?: number;
+  resetsAt?: string | null;
 }
 
 export function getAuthGateError(error: unknown): AuthGateErrorBody | null {
   if (!axios.isAxiosError(error) || error.response?.status !== 403) return null;
 
-  const data = error.response.data as Partial<AuthGateErrorBody> | undefined;
-  return data && AUTH_GATE_CODES.includes(data.code as AuthGateCode)
-    ? (data as AuthGateErrorBody)
-    : null;
+  // { error: { code, details: { feature, remaining, resetsAt } } } now; a
+  // flat { code, feature, remaining } before Dec 2026.
+  const body = error.response.data as
+    | (Partial<AuthGateErrorBody> & { details?: Record<string, unknown> })
+    | undefined;
+  const coded = codedOf(body as BackendErrorBody) as
+    | (Partial<AuthGateErrorBody> & { details?: Record<string, unknown> })
+    | undefined;
+  if (!coded || !AUTH_GATE_CODES.includes(coded.code as AuthGateCode)) return null;
+  const details = coded.details ?? {};
+  return {
+    code: coded.code as AuthGateCode,
+    message: errorCodeMessage(coded.code),
+    feature: typeof details.feature === "string" ? details.feature : coded.feature,
+    remaining: typeof details.remaining === "number" ? details.remaining : coded.remaining,
+    resetsAt: typeof details.resetsAt === "string" ? details.resetsAt : null,
+  };
 }
 
 export function isAuthGateError(error: unknown): boolean {
@@ -168,25 +136,20 @@ export interface PlanLimitError {
 
 export function getPlanLimitError(error: unknown): PlanLimitError | null {
   if (!axios.isAxiosError(error) || error.response?.status !== 403) return null;
-  // Flat { code, details } or wrapped { error: { code, details } }.
-  const data = error.response.data as
-    | { code?: string; message?: string; details?: Record<string, unknown>; error?: { code?: string; message?: string; details?: Record<string, unknown> } }
-    | undefined;
-  const coded = data?.error && typeof data.error === "object" ? data.error : data;
+  const coded = codedOf(error.response.data as BackendErrorBody);
   if (!coded || !PLAN_LIMIT_CODES.includes(coded.code as PlanLimitError["code"])) return null;
   const details = coded.details ?? {};
   return {
     code: coded.code as PlanLimitError["code"],
-    message: coded.message,
+    message: errorCodeMessage(coded.code),
     feature: typeof details.feature === "string" ? details.feature : undefined,
     resetsAt: typeof details.resetsAt === "string" ? details.resetsAt : null,
   };
 }
 
 /**
- * Reports a failed API action: the toast carries our label plus whatever the
- * backend actually said, and the console keeps the full response. Without
- * this a generic "تعذر ..." hides the one thing that explains the failure.
+ * Reports a failed API action: the toast carries our label plus the code's
+ * text, and the console keeps the full response.
  */
 export function toastApiError(label: string, error: unknown): void {
   // The signup/subscribe popup is already explaining this one.
@@ -202,7 +165,5 @@ export function toastApiError(label: string, error: unknown): void {
     url: axios.isAxiosError(error) ? error.config?.url : undefined,
   });
 
-  toast.error(label, {
-    description: status ? `${message} (${status})` : message,
-  });
+  toast.error(label, { description: message });
 }

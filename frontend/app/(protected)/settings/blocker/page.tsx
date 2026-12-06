@@ -20,6 +20,8 @@ import { MentorLockCard } from "@/components/Blocker/MentorLockCard";
 import { WebsitesEditor } from "@/components/Settings/Blocker/WebsitesEditor";
 import { AllowedAppsList } from "@/components/Settings/Blocker/AllowedAppsList";
 import { UnsavedChangesDialog } from "@/components/Settings/UnsavedChangesDialog";
+import { useI18n } from "@/app/hooks/useI18n";
+import { toastSuccess } from "@/app/lib/success-toast";
 
 // The editable part of the settings — the lock fields are read-only and
 // would be ignored if sent back.
@@ -99,6 +101,7 @@ function SectionCard({
 }
 
 const BlockerSettingsPage = () => {
+  const { t } = useI18n();
   const router = useRouter();
   const { data, isLoading, isError, refetch } = useBlockerSettings();
   const updateSettings = useUpdateBlockerSettings();
@@ -114,20 +117,20 @@ const BlockerSettingsPage = () => {
   const { pendingHref, confirmLeave, cancelLeave } = useUnsavedChangesGuard(isDirty);
 
   if (isLoading) {
-    return <p className="text-sm text-zinc-500 dark:text-zinc-400">جاري التحميل...</p>;
+    return <p className="text-sm text-zinc-500 dark:text-zinc-400">{t("جاري التحميل...", "Loading...")}</p>;
   }
 
   if (isError || !value) {
     return (
       <div className="flex flex-col items-start gap-3 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-900">
-        <p className="text-sm text-red-600 dark:text-red-400">تعذر تحميل إعدادات منع المشتتات</p>
+        <p className="text-sm text-red-600 dark:text-red-400">{t("تعذر تحميل إعدادات منع المشتتات", "Couldn't load the distraction-blocking settings")}</p>
         <button
           type="button"
           onClick={() => void refetch()}
           className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 dark:hover:bg-blue-800"
         >
           <RotateCcw size={14} />
-          إعادة المحاولة
+          {t("إعادة المحاولة", "Try again")}
         </button>
       </div>
     );
@@ -142,19 +145,19 @@ const BlockerSettingsPage = () => {
     try {
       await updateSettings.mutateAsync(draft);
       setDraft(null);
-      toast.success("تم حفظ إعدادات منع المشتتات");
+      toastSuccess("تم حفظ إعدادات منع المشتتات", "Distraction-blocking settings saved");
       return true;
     } catch (error) {
       if (isPlannerPreferencesMissing(error)) {
-        toast.error("اضبط تفضيلات المخطط أولًا", {
-          description: "يحتاج منع المشتتات وقت نومك وساعات دراستك قبل حفظ إعداداته.",
+        toast.error(t("اضبط تفضيلات المخطط أولًا", "Set your planner preferences first"), {
+          description: t("يحتاج منع المشتتات وقت نومك وساعات دراستك قبل حفظ إعداداته.", "The distraction blocker needs your sleep time and study hours before its settings can be saved."),
           action: {
-            label: "تفضيلات المخطط",
+            label: t("تفضيلات المخطط", "Planner preferences"),
             onClick: () => router.push("/settings/planner?return=/settings/blocker"),
           },
         });
       } else {
-        toastBlockerError("تعذر حفظ الإعدادات", error);
+        toastBlockerError(t("تعذر حفظ الإعدادات", "Couldn't save the settings"), error);
       }
       return false;
     }
@@ -178,9 +181,9 @@ const BlockerSettingsPage = () => {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">منع المشتتات</h1>
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t("منع المشتتات", "Distraction blocker")}</h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            ما يُحجب على هاتفك ومتى، بعيدًا عن جداول الحجب.
+            {t("ما يُحجب على هاتفك ومتى، بعيدًا عن جداول الحجب.", "What's blocked on your phone and when, apart from the blocking schedules.")}
           </p>
         </div>
 
@@ -193,7 +196,7 @@ const BlockerSettingsPage = () => {
               className="flex items-center gap-1.5 rounded-full border border-zinc-200 px-4 py-2.5 text-sm text-zinc-600 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <Undo2 size={15} />
-              تراجع
+              {t("تراجع", "Undo")}
             </button>
           )}
           <button
@@ -201,12 +204,12 @@ const BlockerSettingsPage = () => {
             onClick={() => void handleSave()}
             disabled={saving || !isDirty || isLocked}
             title={
-              isLocked ? "مقفلة من مشرفك" : isDirty ? undefined : "لا توجد تغييرات لحفظها"
+              isLocked ? t("مقفلة من مشرفك", "Locked by your mentor") : isDirty ? undefined : t("لا توجد تغييرات لحفظها", "No changes to save")
             }
             className="flex items-center gap-1.5 rounded-full bg-blue-600 dark:bg-blue-700 px-6 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLocked && <Lock size={15} />}
-            {saving ? "جاري الحفظ..." : "حفظ الإعدادات"}
+            {saving ? t("جاري الحفظ...", "Saving...") : t("حفظ الإعدادات", "Save settings")}
           </button>
         </div>
       </div>
@@ -216,8 +219,10 @@ const BlockerSettingsPage = () => {
         <div className="flex gap-3">
           <Info size={18} className="mt-0.5 shrink-0" />
           <p className="leading-relaxed">
-            الحجب يعمل من تطبيق متقن على هاتفك فقط، وتصله هذه الإعدادات تلقائيًا. لا يمكن تغييرها أثناء
-            حجب يعمل على الهاتف.
+            {t(
+              "الحجب يعمل من تطبيق متقن على هاتفك فقط، وتصله هذه الإعدادات تلقائيًا. لا يمكن تغييرها أثناء حجب يعمل على الهاتف.",
+              "Blocking runs only from the Motqin app on your phone, and these settings reach it on their own. They can't change while blocking is running on the phone.",
+            )}
           </p>
         </div>
         <Link
@@ -225,7 +230,7 @@ const BlockerSettingsPage = () => {
           className="flex shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-4 py-2 text-xs font-bold text-blue-700 shadow-sm transition hover:bg-blue-100 sm:self-auto dark:bg-blue-950 dark:text-blue-300 dark:hover:bg-blue-900"
         >
           <CalendarClock size={14} />
-          جداول الحجب
+          {t("جداول الحجب", "Blocking schedules")}
         </Link>
       </div>
 
@@ -234,28 +239,28 @@ const BlockerSettingsPage = () => {
       <SectionCard
         icon={ShieldCheck}
         iconClass="bg-blue-100 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300"
-        title="متى يعمل الحجب"
-        description="إلى جانب جداول الحجب التي تضبطها من صفحة منع المشتتات."
+        title={t("متى يعمل الحجب", "When blocking runs")}
+        description={t("إلى جانب جداول الحجب التي تضبطها من صفحة منع المشتتات.", "Alongside the blocking schedules you set from the distraction-blocking page.")}
       >
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
           <ToggleRow
-            label="الحجب أثناء جلسات المذاكرة"
-            description="يعمل الحجب طوال جلسة المذاكرة، حتى خارج جداول الحجب."
+            label={t("الحجب أثناء جلسات المذاكرة", "Blocking during study sessions")}
+            description={t("يعمل الحجب طوال جلسة المذاكرة، حتى خارج جداول الحجب.", "Blocking runs through the whole study session, even outside the blocking schedules.")}
             checked={value.blockDuringStudySessions}
             onChange={(checked) => patch({ blockDuringStudySessions: checked })}
             disabled={isLocked}
           />
           <ToggleRow
             nested
-            label="رفع الحجب في الاستراحات"
-            description="يتوقف الحجب خلال استراحة الجلسة، ثم يعود مع الجلسة التالية."
+            label={t("رفع الحجب في الاستراحات", "Lifting the block in breaks")}
+            description={t("يتوقف الحجب خلال استراحة الجلسة، ثم يعود مع الجلسة التالية.", "Blocking stops during the session break and comes back with the next session.")}
             checked={value.unblockDuringBreaks}
             onChange={(checked) => patch({ unblockDuringBreaks: checked })}
             disabled={isLocked || !value.blockDuringStudySessions}
           />
           <ToggleRow
-            label="بدء حجب «حتى إنهاء الخطة» تلقائيًا"
-            description="يبدأ التطبيق حجب اليوم بنفسه عند منتصف الليل، ويرفعه بعد إنهاء خطة اليوم ومراجعاته."
+            label={t("بدء حجب «حتى إنهاء الخطة» تلقائيًا", "Start \"Until the plan is done\" blocking automatically")}
+            description={t("يبدأ التطبيق حجب اليوم بنفسه عند منتصف الليل، ويرفعه بعد إنهاء خطة اليوم ومراجعاته.", "The app starts the day's blocking itself at midnight and lifts it once today's plan and reviews are done.")}
             checked={value.autoStartPlanBlock}
             onChange={(checked) => patch({ autoStartPlanBlock: checked })}
             disabled={isLocked}
@@ -266,8 +271,8 @@ const BlockerSettingsPage = () => {
       <SectionCard
         icon={Globe}
         iconClass="bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-300"
-        title="المواقع المحجوبة"
-        description="تُحجب أثناء أي حجب. الصق الرابط كاملًا إن شئت، ونحفظ اسم الموقع فقط."
+        title={t("المواقع المحجوبة", "Blocked sites")}
+        description={t("تُحجب أثناء أي حجب. الصق الرابط كاملًا إن شئت، ونحفظ اسم الموقع فقط.", "Blocked during any blocking. Paste the full link if you like; we keep the site name only.")}
       >
         <WebsitesEditor
           websites={value.blockedWebsites}
@@ -279,8 +284,8 @@ const BlockerSettingsPage = () => {
       <SectionCard
         icon={Smartphone}
         iconClass="bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-300"
-        title="التطبيقات المسموحة"
-        description="أثناء الحجب تُحجب كل التطبيقات ما عدا هذه. تضيفها من تطبيق متقن على هاتف أندرويد، ويمكنك إزالتها من هنا."
+        title={t("التطبيقات المسموحة", "Allowed apps")}
+        description={t("أثناء الحجب تُحجب كل التطبيقات ما عدا هذه. تضيفها من تطبيق متقن على هاتف أندرويد، ويمكنك إزالتها من هنا.", "While blocking, every app is blocked except these. You add them from the Motqin app on an Android phone, and you can remove them here.")}
       >
         <AllowedAppsList
           apps={value.allowedApps}
@@ -288,8 +293,10 @@ const BlockerSettingsPage = () => {
           disabled={isLocked}
         />
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          {value.allowedApps.length} / {BLOCKER_LIMITS.APPS} تطبيق · اختيارات آيفون تبقى على الهاتف ولا تظهر
-          هنا.
+          {t(
+            `${value.allowedApps.length} / ${BLOCKER_LIMITS.APPS} تطبيق · اختيارات آيفون تبقى على الهاتف ولا تظهر هنا.`,
+            `${value.allowedApps.length} / ${BLOCKER_LIMITS.APPS} apps · iPhone choices stay on the phone and don't show here.`,
+          )}
         </p>
       </SectionCard>
     </div>

@@ -2,11 +2,13 @@
 
 import { Toaster } from "sonner";
 import { useTheme } from "next-themes";
+import { useI18n } from "@/app/hooks/useI18n";
 
 // sonner draws its own (light) palette unless told the theme, so richColors
 // toasts stayed light in dark mode. Follow the resolved app theme instead.
 export default function AppToaster() {
   const { resolvedTheme } = useTheme();
+  const { dir } = useI18n();
 
   return (
     <Toaster
@@ -14,7 +16,7 @@ export default function AppToaster() {
       position="top-center"
       richColors
       expand
-      dir="rtl"
+      dir={dir}
       closeButton
       toastOptions={{
         classNames: {

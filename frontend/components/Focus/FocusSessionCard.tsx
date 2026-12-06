@@ -9,6 +9,7 @@ import {
   formatUsage,
 } from "@/app/constants/focus.constants";
 import { useFocusSession } from "@/app/hooks/useFocusSession";
+import { useI18n } from "@/app/hooks/useI18n";
 
 const RING_RADIUS = 88;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -17,6 +18,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 // leave-count from the Page Visibility API. Everything else here describes a
 // policy the browser cannot enforce; this one does what it says.
 export const FocusSessionCard = () => {
+  const { t } = useI18n();
   const session = useFocusSession(FOCUS_DURATIONS[0]);
   const { status, summary } = session;
 
@@ -27,14 +29,13 @@ export const FocusSessionCard = () => {
   return (
     <section
       className="rounded-3xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 sm:p-6"
-      dir="rtl"
     >
       <div className="mb-5 flex items-center gap-2.5">
         <Timer className="text-blue-600 dark:text-blue-400" size={22} />
         <div>
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">جلسة تركيز</h2>
+          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("جلسة تركيز", "Focus session")}</h2>
           <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-            تعمل داخل المتصفح الآن — لا تحتاج جهازًا مرتبطًا
+            {t("تعمل داخل المتصفح الآن — لا تحتاج جهازًا مرتبطًا", "Runs in the browser now — no linked device needed")}
           </p>
         </div>
       </div>
@@ -79,7 +80,7 @@ export const FocusSessionCard = () => {
                 {formatCountdown(session.remainingSeconds)}
               </span>
               <span className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                {isPaused ? "متوقفة مؤقتًا" : isRunning ? "جارية" : "جاهزة للبدء"}
+                {isPaused ? t("متوقفة مؤقتًا", "Paused") : isRunning ? t("جارية", "Running") : t("جاهزة للبدء", "Ready to start")}
               </span>
             </div>
           </div>
@@ -87,7 +88,7 @@ export const FocusSessionCard = () => {
           {/* Controls */}
           <div className="w-full sm:max-w-xs">
             <p className="mb-2 text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-              مدة الجلسة
+              {t("مدة الجلسة", "Session length")}
             </p>
 
             <div className="flex gap-2">
@@ -104,7 +105,7 @@ export const FocusSessionCard = () => {
                       : "border-zinc-300 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   )}
                 >
-                  {minutes} د
+                  {minutes} {t("د", "min")}
                 </button>
               ))}
             </div>
@@ -114,7 +115,7 @@ export const FocusSessionCard = () => {
             {isActive && (
               <div className="mt-4 rounded-2xl border border-zinc-200 px-4 py-3 dark:border-zinc-800">
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  غادرت الصفحة أثناء الجلسة
+                  {t("غادرت الصفحة أثناء الجلسة", "Left the page during the session")}
                 </p>
                 <p
                   className={cn(
@@ -124,7 +125,7 @@ export const FocusSessionCard = () => {
                       : "text-amber-600 dark:text-amber-400"
                   )}
                 >
-                  {session.leaveCount === 0 ? "لم تغادر بعد" : formatTimes(session.leaveCount)}
+                  {session.leaveCount === 0 ? t("لم تغادر بعد", "Not yet") : formatTimes(session.leaveCount)}
                 </p>
               </div>
             )}
@@ -137,7 +138,7 @@ export const FocusSessionCard = () => {
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 dark:bg-blue-700 px-5 py-3 font-bold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
                 >
                   <Play size={17} />
-                  ابدأ الجلسة
+                  {t("ابدأ الجلسة", "Start the session")}
                 </button>
               )}
 
@@ -148,7 +149,7 @@ export const FocusSessionCard = () => {
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-zinc-300 px-5 py-3 font-bold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
                 >
                   <Pause size={17} />
-                  إيقاف مؤقت
+                  {t("إيقاف مؤقت", "Pause")}
                 </button>
               )}
 
@@ -159,7 +160,7 @@ export const FocusSessionCard = () => {
                   className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 dark:bg-blue-700 px-5 py-3 font-bold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800"
                 >
                   <Play size={17} />
-                  متابعة
+                  {t("متابعة", "Resume")}
                 </button>
               )}
 
@@ -170,7 +171,7 @@ export const FocusSessionCard = () => {
                   className="flex items-center justify-center gap-2 rounded-xl border border-red-300 px-4 py-3 font-bold text-red-600 transition hover:bg-red-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
                 >
                   <Square size={16} />
-                  إنهاء
+                  {t("إنهاء", "End")}
                 </button>
               )}
             </div>
@@ -190,6 +191,7 @@ const SessionSummaryView = ({
   leaveCount: number;
   onReset: () => void;
 }) => {
+  const { t } = useI18n();
   const minutes = Math.round(focusedSeconds / 60);
 
   return (
@@ -199,7 +201,7 @@ const SessionSummaryView = ({
       </span>
 
       <h3 className="mt-3 text-xl font-bold text-zinc-900 dark:text-zinc-100">
-        انتهت الجلسة
+        {t("انتهت الجلسة", "Session over")}
       </h3>
 
       <div className="mt-5 grid w-full max-w-sm grid-cols-2 gap-3">
@@ -207,7 +209,7 @@ const SessionSummaryView = ({
           <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
             {formatUsage(Math.max(1, minutes))}
           </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">وقت التركيز</p>
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("وقت التركيز", "Focus time")}</p>
         </div>
 
         <div className="rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800">
@@ -221,14 +223,14 @@ const SessionSummaryView = ({
           >
             {leaveCount}
           </p>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">مرات مغادرة الصفحة</p>
+          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{t("مرات مغادرة الصفحة", "Times you left the page")}</p>
         </div>
       </div>
 
       <p className="mt-4 max-w-sm text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
         {leaveCount === 0
-          ? "جلسة كاملة دون مغادرة الصفحة — هذا هو الشكل الذي تبدو عليه الجلسة المركّزة."
-          : "المتصفح يعرف فقط أنك غادرت الصفحة، لا إلى أين ذهبت. اعتبرها ملاحظة لا حكمًا."}
+          ? t("جلسة كاملة دون مغادرة الصفحة — هذا هو الشكل الذي تبدو عليه الجلسة المركّزة.", "A whole session without leaving the page — this is what a focused session looks like.")
+          : t("المتصفح يعرف فقط أنك غادرت الصفحة، لا إلى أين ذهبت. اعتبرها ملاحظة لا حكمًا.", "The browser only knows you left the page, not where you went. Take it as a note, not a verdict.")}
       </p>
 
       <button
@@ -237,7 +239,7 @@ const SessionSummaryView = ({
         className="mt-5 inline-flex items-center gap-2 rounded-full border border-zinc-300 px-5 py-2.5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
       >
         <RotateCcw size={15} />
-        جلسة جديدة
+        {t("جلسة جديدة", "New session")}
       </button>
     </div>
   );

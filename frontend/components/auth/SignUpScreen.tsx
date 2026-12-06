@@ -12,12 +12,14 @@ import { useGoogleLogin } from "@/app/hooks/useAuth";
 import { useLogInPhone } from "@/app/hooks/useLoginPhone";
 import { useGuestLogin } from "@/app/hooks/useGuestLogin";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
-import { EMPTY_PHONE, PHONE_REQUIRED_MESSAGE, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
+import { EMPTY_PHONE, phoneRequiredMessage, PhoneValue, phoneCountry, phoneForApi } from "@/app/lib/phone";
 import { useCountries } from "@/app/hooks/useLookups";
 import { useAuthStore } from "@/app/lib/auth.store";
 import { AuthFieldErrors, authFieldErrors } from "@/app/lib/auth-field-errors";
 import { getInviterCode } from "@/app/lib/invite-code";
 import { AccountType, setAccountType } from "@/app/lib/account-type";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 const without = (errors: AuthFieldErrors, key: string) => {
   const next = { ...errors };
@@ -27,14 +29,14 @@ const without = (errors: AuthFieldErrors, key: string) => {
 
 // The three sign-up pages and how each links to the others.
 export const SIGN_UP_PAGES: Record<AccountType, { href: string; title: string; linkLabel: string }> = {
-  Student: { href: "/sign-up", title: "إنشاء حساب", linkLabel: "إنشاء حساب متعلم" },
-  Teacher: { href: "/sign-up/teacher", title: "إنشاء حساب معلم", linkLabel: "للمدرسين" },
-  Mentor: { href: "/sign-up/parent", title: "إنشاء حساب ولي أمر", linkLabel: "لأولياء الأمور والمشرفين" },
+  Student: { href: "/sign-up", get title() { return tx("إنشاء حساب", "Sign up"); }, get linkLabel() { return tx("إنشاء حساب متعلم", "Sign up as a learner"); } },
+  Teacher: { href: "/sign-up/teacher", get title() { return tx("إنشاء حساب معلم", "Teacher sign-up"); }, get linkLabel() { return tx("للمدرسين", "For teachers"); } },
+  Mentor: { href: "/sign-up/parent", get title() { return tx("إنشاء حساب ولي أمر", "Parent sign-up"); }, get linkLabel() { return tx("لأولياء الأمور والمشرفين", "For parents and mentors"); } },
 };
 
 const INTROS: Partial<Record<AccountType, string>> = {
-  Teacher: "تابع متعلميك وجداولهم وأداءهم في مكان واحد.",
-  Mentor: "تابع أبناءك أو من تشرف عليهم، واطمئن على تقدّمهم.",
+  get Teacher() { return tx("تابع متعلميك وجداولهم وأداءهم في مكان واحد.", "Follow your learners, their tables and their performance in one place."); },
+  get Mentor() { return tx("تابع أبناءك أو من تشرف عليهم، واطمئن على تقدّمهم.", "Follow your children or the people you mentor, and keep an eye on their progress."); },
 };
 
 /**
@@ -44,6 +46,7 @@ const INTROS: Partial<Record<AccountType, string>> = {
  * /sign-up resets it to a student.
  */
 export default function SignUpScreen({ accountType }: { accountType: AccountType }) {
+  const { t } = useI18n();
   const { mutate: requestCode, isPending: isPhonePending } = useLogInPhone({ signUp: true });
   const { mutate: startGuest, isPending: isGuestPending } = useGuestLogin();
   // Already a guest? They're here to upgrade, not to start another trial.
@@ -68,7 +71,7 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
     event.preventDefault();
     const phoneNumber = phoneForApi(phone);
     if (!phoneNumber) {
-      setErrors({ PhoneNumber: PHONE_REQUIRED_MESSAGE });
+      setErrors({ PhoneNumber: phoneRequiredMessage() });
       return;
     }
     // «بياناتك» then shows this country locked and doesn't ask for the
@@ -87,11 +90,11 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
   };
 
   return (
-    <main dir="rtl" className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--surface)]">
+    <main className="min-h-screen lg:h-screen lg:overflow-hidden flex bg-[var(--surface)]">
       {/* Form */}
       <section className="w-full lg:w-[40%] flex justify-center items-center p-4 sm:p-6 lg:p-8 order-2 lg:order-1">
         <div className="w-full max-w-md max-h-full overflow-y-auto bg-white dark:bg-zinc-900 rounded-3xl shadow-sm px-6 sm:px-8 py-8">
-          <h1 className="text-3xl font-bold text-right">{page.title}</h1>
+          <h1 className="text-3xl font-bold text-start">{page.title}</h1>
           {INTROS[accountType] && (
             <p className="mt-2 text-sm leading-6 text-gray-500 dark:text-zinc-400">{INTROS[accountType]}</p>
           )}
@@ -104,16 +107,16 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
                 googleLogin({ idToken });
               }}
               onError={() => {
-                toast.error("تعذّر تسجيل الدخول بجوجل", {
-                  description: "اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى، أو سجّل برقم هاتفك.",
+                toast.error(t("تعذّر تسجيل الدخول بجوجل", "Couldn't sign in with Google"), {
+                  description: t("اسمح بالنوافذ المنبثقة لهذا الموقع ثم حاول مرة أخرى، أو سجّل برقم هاتفك.", "Allow pop-ups for this site and try again, or sign up with your phone number."),
                 });
               }}
             />
 
             <div className="flex justify-center gap-2 text-sm sm:text-base font-medium">
-              <span className="text-gray-600 dark:text-zinc-400">لديك حساب بالفعل؟</span>
+              <span className="text-gray-600 dark:text-zinc-400">{t("لديك حساب بالفعل؟", "Already have an account?")}</span>
               <Link href="/sign-in" className="text-blue-600 dark:text-blue-400 hover:underline">
-                تسجيل الدخول
+                {t("تسجيل الدخول", "Sign in")}
               </Link>
             </div>
 
@@ -125,7 +128,7 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
                 disabled={isGuestPending}
                 className="-mt-3 text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
               >
-                جرّب التطبيق بدون حساب
+                {t("جرّب التطبيق بدون حساب", "Try the app without an account")}
               </button>
             )}
 
@@ -144,7 +147,7 @@ export default function SignUpScreen({ accountType }: { accountType: AccountType
             />
 
             <CustomButton
-              title="إنشاء الحساب"
+              title={t("إنشاء الحساب", "Create the account")}
               type="submit"
               className="w-full font-semibold"
               disabled={isPhonePending}

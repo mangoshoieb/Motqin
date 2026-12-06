@@ -9,6 +9,7 @@ import { clearAccountType } from "../lib/account-type";
 import { authReturnPath } from "../lib/auth-gate.store";
 import { useGuestStore } from "../lib/guest.store";
 import { GuestUpgradeResult } from "../types/auth.types";
+import { tx } from "@/app/lib/i18n";
 
 // Shared finish line for every sign-in/sign-up (Google, phone):
 // store the new tokens, drop whatever the cache held for the previous
@@ -28,9 +29,9 @@ export function useAuthSuccess() {
     useGuestStore.getState().clear();
 
     if (result?.guestDataDiscarded) {
-      toast.warning("لم تُنقل بيانات التجربة", {
+      toast.warning(tx("لم تُنقل بيانات التجربة", "Your trial data wasn't moved"), {
         description:
-          "هذا الحساب مسجّل لدينا من قبل، فسجّلنا دخولك إليه. ما أنجزته كزائر لم يُنقل إلى هذا الحساب.",
+          tx("هذا الحساب مسجّل لدينا من قبل، فسجّلنا دخولك إليه. ما أنجزته كزائر لم يُنقل إلى هذا الحساب.", "This account already existed, so we signed you in to it. What you did as a guest wasn't moved to it."),
         duration: 10_000,
       });
     }

@@ -12,21 +12,24 @@ import { Suspense, useState } from "react";
 import { useAuth } from "@/app/(public)/context/auth.context";
 import { useCurrentUser } from "@/app/hooks/useCurrentUser";
 import { useLogout } from "@/app/hooks/useLogout";
+import LanguageToggle from "./LanguageToggle";
+import { tx } from "@/app/lib/i18n";
 
+import { useI18n } from "@/app/hooks/useI18n";
 export const dynamic = "force-dynamic";
 
 // Each feature link takes its feature's own color: a light box of it on
 // hover, a slightly stronger one on its own pages. (The /about page still
 // exists; it's just not linked from the navbar.)
 const navLinks: {
-  label: string;
+  readonly label: string;
   href: string;
   icon: LucideIcon;
   isActive: (pathname: string) => boolean;
   tone: { hover: string; active: string };
 }[] = [
   {
-    label: "الرئيسية",
+    get label() { return tx("الرئيسية", "Home"); },
     href: "/",
     icon: House,
     isActive: (p) => p === "/",
@@ -36,7 +39,7 @@ const navLinks: {
     },
   },
   {
-    label: "المخطط",
+    get label() { return tx("المخطط", "Planner"); },
     // Opens today's plan first.
     href: "/planner/today",
     icon: CalendarCheck,
@@ -47,7 +50,7 @@ const navLinks: {
     },
   },
   {
-    label: "متقن",
+    get label() { return tx("متقن", "Motqin"); },
     href: "/subjects",
     icon: BookOpen,
     isActive: (p) => p.startsWith("/spaced-repetition"),
@@ -57,7 +60,7 @@ const navLinks: {
     },
   },
   {
-    label: "منع المشتتات",
+    get label() { return tx("منع المشتتات", "Distraction blocker"); },
     href: "/focus",
     icon: ShieldOff,
     isActive: (p) => p.startsWith("/focus"),
@@ -67,7 +70,7 @@ const navLinks: {
     },
   },
   {
-    label: "المسابقات والتحديات",
+    get label() { return tx("المسابقات والتحديات", "Competitions"); },
     href: "/competitions",
     icon: Trophy,
     isActive: (p) => p.startsWith("/competitions"),
@@ -87,6 +90,7 @@ const Nav = () => {
   // console.log("-------------")
 
   const pathname = usePathname();
+  const { t } = useI18n();
   // Temporary user object until auth is connected
   const { user, isLoading, isGuest } = useAuth();
   // First two words of the full name, e.g. "Amgad Mahmoud".
@@ -94,8 +98,43 @@ const Nav = () => {
   return (
     <nav className="w-full border-b border-zinc-200 bg-[var(--background)] transition-colors duration-300 print:hidden dark:border-zinc-800">
       <div className="mx-auto h-16 max-w-7xl flex items-center px-3">
-        {/* Left Section */}
+        {/* Start (right in Arabic, left in English): the feature links */}
         <div className="flex items-center justify-start">
+          <div className="flex items-center gap-1 sm:gap-2">
+            {navLinks.map((link) => {
+              const Icon = link.icon;
+              const active = link.isActive(pathname);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-label={link.label}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 whitespace-nowrap rounded-xl border border-transparent px-2.5 py-1.5 text-base font-bold transition-colors duration-200 lg:px-3",
+                    active ? link.tone.active : cn("text-zinc-700 dark:text-zinc-300", link.tone.hover),
+                  )}
+                >
+                  <Icon size={18} className="shrink-0" />
+                  <span className="hidden lg:inline">{link.label}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Center: breadcrumb — desktop only, only on subject/lesson pages */}
+        <div className="flex-1 flex justify-center">
+          <Suspense fallback={null}>
+            <SessionBreadcrumb />
+          </Suspense>
+        </div>
+
+        {/* End (left in Arabic, right in English): profile, then the
+            language toggle at the very edge. Guests get sign in / sign up
+            here too — signing up from a guest session keeps their trial
+            work. */}
+        <div className="flex items-center justify-end gap-3">
           {user || isLoading ? (
             <div className="relative">
               <button
@@ -124,57 +163,19 @@ const Nav = () => {
                 onClose={() => setIsUserMenuOpen(false)}
               />
             </div>
-          ) : (
-            <div />
-          )}
-        </div>
-
-        {/* Center: breadcrumb — desktop only, only on subject/lesson pages */}
-        <div className="flex-1 flex justify-center">
-          <Suspense fallback={null}>
-            <SessionBreadcrumb />
-          </Suspense>
-        </div>
-
-        {/* Right Section */}
-        <div className="flex items-center justify-end gap-3">
-          {/* Center Navigation */}
-          <div dir="rtl" className="flex items-center gap-1 sm:gap-2">
-            {navLinks.map((link) => {
-              const Icon = link.icon;
-              const active = link.isActive(pathname);
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-label={link.label}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "flex items-center gap-2 whitespace-nowrap rounded-xl border border-transparent px-2.5 py-1.5 text-base font-bold transition-colors duration-200 lg:px-3",
-                    active ? link.tone.active : cn("text-zinc-700 dark:text-zinc-300", link.tone.hover),
-                  )}
-                >
-                  <Icon size={18} className="shrink-0" />
-                  <span className="hidden lg:inline">{link.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-          {/* Guests keep these too — signing up from a guest session keeps
-              their trial work. */}
-          {!user || isGuest ? (
+          ) : null}
+          {(!user || isGuest) && (
             <>
               <Link href="/sign-in" className="outline_btn whitespace-nowrap">
-                تسجيل الدخول
+                {t("تسجيل الدخول", "Sign in")}
               </Link>
 
               <Link href="/sign-up" className="black_btn whitespace-nowrap">
-                إنشاء حساب
+                {t("إنشاء حساب", "Sign up")}
               </Link>
             </>
-          ) : (
-            <div />
           )}
+          <LanguageToggle />
         </div>
       </div>
     </nav>

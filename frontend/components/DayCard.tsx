@@ -1,9 +1,13 @@
+"use client";
+
 // components/planner/DayCard.tsx
 import { CheckSquare, Plus, Square, Star } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn } from "@/app/lib/utils";
 import { HoursStatus, formatShortDuration, hoursStatusFor } from "@/app/lib/study-plan";
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 export interface Task {
   id: string;
@@ -15,19 +19,23 @@ export interface Task {
 // Light tints so the rating reads as a label, not a call to action.
 const moodOptions = [
   {
-    value: "مذهل",
+    value: "مذهل", // i18n-ok
+    get label() { return tx("مذهل", "Amazing"); },
     color: "bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-300",
   },
   {
-    value: "ممتاز",
+    value: "ممتاز", // i18n-ok
+    get label() { return tx("ممتاز", "Excellent"); },
     color: "bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300",
   },
   {
-    value: "جيد",
+    value: "جيد", // i18n-ok
+    get label() { return tx("جيد", "Good"); },
     color: "bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300",
   },
   {
-    value: "متوسط",
+    value: "متوسط", // i18n-ok
+    get label() { return tx("متوسط", "Average"); },
     color: "bg-orange-100 text-orange-700 dark:bg-orange-950/50 dark:text-orange-300",
   },
 ];
@@ -41,23 +49,23 @@ const starsFor = (priorityValue?: number) =>
 const hoursBadge: Record<HoursStatus, { className: string; title: string }> = {
   future: {
     className: "bg-zinc-400/15 text-zinc-500 shadow-zinc-400/30 dark:text-zinc-400",
-    title: "لم يبدأ هذا اليوم بعد",
+    get title() { return tx("لم يبدأ هذا اليوم بعد", "This day hasn't started yet"); },
   },
   unknown: {
     className: "bg-zinc-400/15 text-zinc-600 shadow-zinc-400/30 dark:text-zinc-300",
-    title: "حدد ساعات الدراسة اليومية في تفضيلات المخطط",
+    get title() { return tx("حدد ساعات الدراسة اليومية في تفضيلات المخطط", "Set your daily study hours in the planner preferences"); },
   },
   below: {
     className: "bg-red-500/15 text-red-600 shadow-red-500/30 dark:text-red-400",
-    title: "أقل من الحد الأدنى لساعات الدراسة",
+    get title() { return tx("أقل من الحد الأدنى لساعات الدراسة", "Below the minimum study hours"); },
   },
   within: {
     className: "bg-emerald-500/15 text-emerald-600 shadow-emerald-500/30 dark:text-emerald-400",
-    title: "ضمن ساعات الدراسة اليومية",
+    get title() { return tx("ضمن ساعات الدراسة اليومية", "Within the daily study hours"); },
   },
   above: {
     className: "bg-blue-500/15 text-blue-600 shadow-blue-500/30 dark:text-blue-400",
-    title: "أكثر من الحد الأقصى لساعات الدراسة",
+    get title() { return tx("أكثر من الحد الأقصى لساعات الدراسة", "Above the maximum study hours"); },
   },
 };
 
@@ -97,7 +105,7 @@ interface DayCardProps {
   // The user's daily study window (planner preferences); null until known.
   hourLimits?: { min: number; max: number } | null;
 
-  mood:"مذهل" | "ممتاز" | "جيد" | "متوسط";
+  mood:"مذهل" | "ممتاز" | "جيد" | "متوسط"; // i18n-ok
   tasks: Task[];
   isFuture?: boolean;
   // The week's last column (whichever weekday that is) has no divider after it.
@@ -144,6 +152,7 @@ export default function DayCard({
   onClick,
   onAddTask,
 }: DayCardProps) {
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const canDrop = droppable && !isPast;
 
@@ -248,10 +257,9 @@ export default function DayCard({
     <div
       onClick={onClick}
       data-day-index={index}
-      dir="rtl"
       className={cn(
         "flex flex-col overflow-hidden h-full cursor-pointer bg-white transition-all duration-200 hover:shadow-lg dark:bg-zinc-900",
-        !isLast && "border-l border-zinc-200 dark:border-zinc-800",
+        !isLast && "border-e border-zinc-200 dark:border-zinc-800",
         dragOver && "bg-blue-50 ring-2 ring-inset ring-blue-400 dark:bg-blue-950/30",
       )}
     >
@@ -282,16 +290,15 @@ export default function DayCard({
       {/* Body */}
       <div
         className="flex flex-1 flex-col p-3 bg-white dark:bg-zinc-900"
-        dir="rtl"
       >
         {/* Performance: hours studied vs the daily window, sessions done.
             Future days show it greyed out. */}
         <section>
-          <h4 className="mb-3 text-lg font-semibold text-right text-zinc-900 dark:text-zinc-100">الأداء</h4>
+          <h4 className="mb-3 text-lg font-semibold text-start text-zinc-900 dark:text-zinc-100">{t("الأداء", "Performance")}</h4>
 
           <div className="space-y-2 text-sm text-zinc-600 dark:text-zinc-400">
             <div className="flex items-center justify-between">
-              <span>ساعات الأنجاز</span>
+              <span>{t("ساعات الأنجاز", "Hours done")}</span>
               <span
                 title={hoursBadge[hoursStatus].title}
                 className={cn(
@@ -304,12 +311,12 @@ export default function DayCard({
             </div>
 
             <div className="flex justify-between">
-              <span>جلسات التركيز</span>
-              <span className="font-medium text-zinc-900 dark:text-zinc-100 ml-2">{focusSessions}</span>
+              <span>{t("جلسات التركيز", "Focus sessions")}</span>
+              <span className="font-medium text-zinc-900 dark:text-zinc-100 me-2">{focusSessions}</span>
             </div>
 
             {/* <div className="flex items-center justify-between">
-              <span>تقييم اليوم</span>
+              <span>{t("تقييم اليوم", "Day rating")}</span>
 
               <div className="relative">  
                 <button
@@ -323,11 +330,11 @@ export default function DayCard({
                     selectedMood.color
                   )}
                 >
-                  {selectedMood.value}
+                  {selectedMood.label}
                 </button>
 
                 {open && (
-                  <div className="top-full left-0 mt-2 w-32 border border-zinc-200 rounded-lg bg-white shadow-lg z-50 p-2 absolute dark:border-zinc-700 dark:bg-zinc-800">
+                  <div className="top-full end-0 mt-2 w-32 border border-zinc-200 rounded-lg bg-white shadow-lg z-50 p-2 absolute dark:border-zinc-700 dark:bg-zinc-800">
                     <div className="space-y-2">
                       {moodOptions.map((option) => (
                         <button
@@ -338,7 +345,7 @@ export default function DayCard({
                             setSelectedMood(option);
                             setOpen(false);
                           }}
-                          className="w-full text-right"
+                          className="w-full text-start"
                         >
                           <span
                             className={cn(
@@ -346,7 +353,7 @@ export default function DayCard({
                               option.color
                             )}
                           >
-                            {option.value}
+                            {option.label}
                           </span>
                         </button>
                       ))}
@@ -360,7 +367,7 @@ export default function DayCard({
 
         {/* Tasks */}
         <section className="mt-8">
-          <h4 className="mb-3 text-base font-semibold text-right text-zinc-900 dark:text-zinc-100">المهام</h4>
+          <h4 className="mb-3 text-base font-semibold text-start text-zinc-900 dark:text-zinc-100">{t("المهام", "Tasks")}</h4>
 
           {/* Rows animate to their new place whenever the gap moves or a
               row leaves, so the list visibly makes room for the dragged
@@ -414,7 +421,7 @@ export default function DayCard({
                       <span
                         title={task.title}
                         className={cn(
-                          "text-sm flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right text-zinc-700 dark:text-zinc-300",
+                          "text-sm flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-start text-zinc-700 dark:text-zinc-300",
                           task.completed && "text-zinc-400 dark:text-zinc-600 line-through opacity-60"
                         )}
                       >
@@ -424,8 +431,8 @@ export default function DayCard({
                       {starsFor(task.priorityValue) > 0 && (
                         <span
                           className="flex shrink-0 gap-px"
-                          title={`الأولوية ${task.priorityValue}`}
-                          aria-label={`الأولوية ${starsFor(task.priorityValue)} من 3`}
+                          title={t(`الأولوية ${task.priorityValue}`, `Priority ${task.priorityValue}`)}
+                          aria-label={t(`الأولوية ${starsFor(task.priorityValue)} من 3`, `Priority ${starsFor(task.priorityValue)} of 3`)}
                         >
                           {[1, 2, 3].map((star) => (
                             <Star
@@ -451,7 +458,7 @@ export default function DayCard({
           </div>
           {remainingTasks > 0 && (
             <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-500">
-              + {remainingTasks} مهام أخرى
+              {t(`+ ${remainingTasks} مهام أخرى`, `+ ${remainingTasks} more tasks`)}
             </p>
           )}
 
@@ -467,7 +474,7 @@ export default function DayCard({
             className="mt-auto flex items-center justify-center gap-1 self-center rounded-md border border-dashed border-blue-300 px-5 py-1 text-[11px] font-semibold text-blue-700 transition hover:bg-blue-50 dark:border-blue-800 dark:text-blue-400 dark:hover:bg-blue-950/40"
           >
             <Plus size={12} />
-            إضافة مهمة
+            {t("إضافة مهمة", "Add a task")}
           </button>
         )}
       </div>

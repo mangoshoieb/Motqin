@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/app/lib/utils";
 import { AnimatedArrow } from "./AnimatedArrow";
 import { CircleChevronRight, ChevronDown } from "lucide-react";
+import { useI18n } from "@/app/hooks/useI18n";
 
 type LessonState = "start" | "continue" | "review";
 
@@ -38,6 +39,7 @@ export const LessonCard = ({
   badge,
   actions,
 }: LessonCardProps) => {
+  const { t } = useI18n();
   // const [expanded, setExpanded] = useState(false);
 
   // const hasMore = outlines.length > 2;
@@ -78,7 +80,7 @@ console.log(name)
             // stateStyles[state]
           )}
         >
-          أبدأ
+          {t("أبدأ", "Start")}
         </span>
       </div>
 
@@ -100,7 +102,7 @@ console.log(name)
 
         {/* Blur Fade */}
         {/* {!expanded && hasMore && (
-          <div className="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-t from-white to-transparent" />
+          <div className="absolute bottom-0 end-0 w-full h-10 bg-gradient-to-t from-white to-transparent" />
         )} */}
       {/* </div> */}
 

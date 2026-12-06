@@ -22,7 +22,6 @@ export const ConfirmDialog = ({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-6">
       <div
-        dir="rtl"
         className="w-full max-w-sm flex flex-col gap-4 rounded-3xl bg-white border border-zinc-200 p-6 text-center dark:bg-zinc-900 dark:border-zinc-800"
       >
         <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>

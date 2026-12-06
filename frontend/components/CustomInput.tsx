@@ -23,7 +23,7 @@ const CustomInput = forwardRef<HTMLInputElement, CustomInputProps>(
       <div className="relative">
         {/* Left icon */}
         {icon && (
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">
+          <span className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-400">
             {icon}
           </span>
         )}
@@ -40,8 +40,8 @@ const CustomInput = forwardRef<HTMLInputElement, CustomInputProps>(
         }
           className={cn(
             "w-full rounded-lg border px-3 py-3 text-sm mt-2",
-            icon && "pl-10",
-            type=== ' password' && "pr-10",
+            icon && "pe-10",
+            type=== ' password' && "ps-10",
             "border-gray-300 dark:border-zinc-700",
             "focus:border-blue-600 focus:ring-2 focus:ring-blue-100 dark:focus:ring-blue-500/30",
             "outline-none transition",
@@ -55,7 +55,7 @@ const CustomInput = forwardRef<HTMLInputElement, CustomInputProps>(
             type="button"
             
             onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300"
+            className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 dark:hover:text-zinc-300"
           >
             {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
