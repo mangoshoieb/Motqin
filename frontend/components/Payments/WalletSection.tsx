@@ -1,8 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Gauge, Plus, ReceiptText } from "lucide-react";
+import { Plus } from "lucide-react";
 import Skeleton from "@/components/ui/Skeleton";
 import { useAuthKind } from "@/app/hooks/useAuthKind";
 import { useWallet } from "@/app/hooks/usePayments";
@@ -35,27 +34,14 @@ export function WalletSection() {
         <p className="mt-2 text-xs text-blue-200">{t("تُدفع الباقات من رصيد المحفظة، ويُضاف المال فقط عند تأكيد الدفع من Paymob.", "Plans are paid from the wallet balance, and money is added only once Paymob confirms the payment.")}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/settings/billing/transactions"
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-blue-100 transition hover:bg-white/10"
-        >
-          <ReceiptText size={16} /> {t("سجل المعاملات", "Transactions")}
-        </Link>
-        <Link
-          href="/settings/billing/limits"
-          className="inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-blue-100 transition hover:bg-white/10"
-        >
-          <Gauge size={16} /> {t("باقتي وحدودها", "My plan and limits")}
-        </Link>
-        <button
-          type="button"
-          onClick={() => setTopUp(true)}
-          className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-blue-950 transition hover:bg-blue-50"
-        >
-          <Plus size={18} /> {t("اشحن المحفظة", "Top up the wallet")}
-        </button>
-      </div>
+      {/* The transactions and the plan's limits are in Settings. */}
+      <button
+        type="button"
+        onClick={() => setTopUp(true)}
+        className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-blue-950 transition hover:bg-blue-50"
+      >
+        <Plus size={18} /> {t("اشحن المحفظة", "Top up the wallet")}
+      </button>
 
       {topUp && <TopUpDialog onClose={() => setTopUp(false)} />}
     </section>

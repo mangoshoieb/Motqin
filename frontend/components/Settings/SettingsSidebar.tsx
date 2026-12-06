@@ -69,7 +69,7 @@ const navItems: SettingsNavItem[] = [
   },
   { get label() { return tx("الإشعارات", "Notifications"); }, href: "/settings/notifications", icon: Bell },
   { get label() { return tx("باقتي وحدودها", "My plan and limits"); }, href: "/settings/billing/limits", icon: Gauge, get section() { return tx("الاشتراك والمحفظة", "Subscription and wallet"); } },
-  // { label: "سجل المعاملات", href: "/settings/billing/transactions", icon: ReceiptText },
+  { get label() { return tx("سجل المعاملات", "Transactions"); }, href: "/settings/billing/transactions", icon: ReceiptText },
   {
     get label() { return tx("مبيعاتي", "My sales"); },
     href: "/settings/sales",

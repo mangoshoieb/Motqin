@@ -10,6 +10,7 @@ import { TaskNotesFooter } from "./TaskNotesFooter";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
 import { localeFor } from "@/app/lib/i18n";
 import { useI18n } from "@/app/hooks/useI18n";
+import { tx } from "@/app/lib/i18n";
 
 interface ExecutionTaskRowProps {
   task: ExecutionTask;
@@ -58,6 +59,16 @@ const formatClock = (totalSeconds: number, withHours = totalSeconds >= 3600) => 
   const mins = Math.floor((seconds % 3600) / 60);
   const secs = seconds % 60;
   return withHours || hours > 0 ? `${hours}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+};
+
+// A finished session's length: "1 س 3 د", "45 د", "2 س" — no seconds.
+const formatDoneDuration = (minutes: number) => {
+  const total = Math.max(0, Math.round(minutes));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  const h = tx("س", "h"), m = tx("د", "m");
+  if (hours === 0) return `${rest} ${m}`;
+  return rest === 0 ? `${hours} ${h}` : `${hours} ${h} ${rest} ${m}`;
 };
 
 // "2:40 م" — the time a session was finished, in local time (the server
@@ -538,7 +549,9 @@ export const ExecutionTaskRow = ({
                         : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
                     )}
                   >
-                    {formatClock(elapsedSeconds, session.sessionDurationMinutes >= 60)} / {formatClock(session.sessionDurationMinutes * 60)}
+                    {session.status === "completed"
+                      ? formatDoneDuration(session.sessionDurationMinutes)
+                      : <>{formatClock(elapsedSeconds, session.sessionDurationMinutes >= 60)} / {formatClock(session.sessionDurationMinutes * 60)}</>}
                   </span>
 
                   <button
