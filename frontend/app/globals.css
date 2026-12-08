@@ -393,9 +393,41 @@ html[data-text-size="xl"] {
   text-decoration: line-through;
   opacity: 0.6;
 }
+/* The one heading size notes have (Tiptap level 3): a little bigger and
+   bolder than the text. */
+.rich-text h3 {
+  margin: 0.5rem 0 0.15rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.rich-text h3:first-child {
+  margin-top: 0;
+}
+/* Highlights — five colours, a translucent partner in dark mode. */
+.rich-text mark {
+  border-radius: 0.2em;
+  padding: 0 0.1em;
+  color: inherit;
+  background-color: #fef08a;
+}
+.rich-text mark[data-color="green"] { background-color: #bbf7d0; }
+.rich-text mark[data-color="blue"] { background-color: #bfdbfe; }
+.rich-text mark[data-color="pink"] { background-color: #fbcfe8; }
+.rich-text mark[data-color="orange"] { background-color: #fed7aa; }
+.dark .rich-text mark { background-color: rgb(234 179 8 / 0.35); }
+.dark .rich-text mark[data-color="green"] { background-color: rgb(34 197 94 / 0.3); }
+.dark .rich-text mark[data-color="blue"] { background-color: rgb(59 130 246 / 0.35); }
+.dark .rich-text mark[data-color="pink"] { background-color: rgb(236 72 153 / 0.3); }
+.dark .rich-text mark[data-color="orange"] { background-color: rgb(249 115 22 / 0.3); }
+/* Lines take their own direction (dir="auto"), so text sits on the side
+   its language starts from. */
+.rich-text [dir="auto"] {
+  text-align: start;
+}
 .rich-text p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  float: right;
+  float: inline-start;
   color: var(--color-zinc-400);
   pointer-events: none;
   height: 0;

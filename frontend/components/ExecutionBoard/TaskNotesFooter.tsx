@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, NotebookPen, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { ChevronDown, Maximize2, NotebookPen, Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
+import { NoteEditorPopup } from "@/components/ExecutionBoard/NoteEditorPopup";
 import { cn } from "@/app/lib/utils";
 import {
   RichTextContent,
@@ -38,6 +38,8 @@ interface TaskNotesFooterProps {
   // Bumped by the options menu's t("إضافة ملاحظة", "Add a note") to open a new-note editor.
   composeRequest: number;
   onChange: (notes: string[]) => void;
+  // The task's name, for the expanded (popup) view's heading.
+  title?: string;
 }
 
 // A thin footer along the bottom of the task card: the notes icon, how many
@@ -52,8 +54,15 @@ export const TaskNotesFooter = ({
   onOpenChange,
   composeRequest,
   onChange,
+  title,
 }: TaskNotesFooterProps) => {
   const { t, isEn } = useI18n();
+  // The note being edited is open in a popup (a bigger space) instead of in
+  // its place in the list. Only ever one note; it ends with the edit.
+  const [expanded, setExpanded] = useState(false);
+  // Moving the open editor into the popup unmounts the inline one; a blur
+  // that comes from that must not close the edit.
+  const movingRef = useRef(false);
   // Which note is in the editor: its index, "new" for one being written, or
   // none. A new note's first autosave appends it; savedAs is where it landed,
   // so later saves update it — while the editor stays in the same spot and
@@ -79,6 +88,13 @@ export const TaskNotesFooter = ({
     observer.observe(list);
     return () => observer.disconnect();
   }, [listShown]);
+
+  // Open note → popup (from its editor's expand button or the note's own).
+  const expandEditing = () => {
+    movingRef.current = true;
+    window.setTimeout(() => (movingRef.current = false), 0);
+    setExpanded(true);
+  };
 
   const startEditing = (target: number | "new", caret?: number) => {
     const value = target === "new" ? "" : notes[target] ?? "";
@@ -177,18 +193,114 @@ export const TaskNotesFooter = ({
   const total = notes.length + systemNotes.length;
   const latest = notes.at(-1) ?? systemNotes.at(-1);
 
-  const editor = (
+  // The edit ended (saved on blur, or Escape): the popup goes with it.
+  if (expanded && editing === null) setExpanded(false);
+
+  const renderEditor = (inPopup: boolean) => (
     <RichTextEditor
       value={draft}
       onChange={setDraft}
-      onBlur={() => commitRef.current(true)}
+      onBlur={() => {
+        if (movingRef.current) commitRef.current(false);
+        else commitRef.current(true);
+      }}
       onEscape={revert}
       placeholder={t("اكتب ملاحظتك... تُحفظ تلقائيًا", "Write your note... it saves on its own")}
       autoFocus
-      caretOffset={caretOffset}
-      minHeightClass="min-h-16"
+      caretOffset={inPopup ? undefined : caretOffset}
+      minHeightClass={inPopup ? "min-h-64" : "min-h-16"}
+      onExpand={inPopup ? undefined : expandEditing}
     />
   );
+  // Inline, unless the open note is in the popup.
+  const editor = expanded ? null : renderEditor(false);
+
+  // Every note, newest first.
+  const noteItems = (
+    <>
+          {/* Newest first: a note being written goes on top, then the
+              saved ones from the latest back (they're stored oldest first). */}
+          {editing === "new" && editor}
+
+          {notes
+            .map((note, index) => ({ note, index }))
+            .reverse()
+            .map(({ note, index }) =>
+              // The new note being written stays in the editor above.
+              editing === "new" && index === savedAs ? null : editing === index && !expanded ? (
+                <div key={index}>{editor}</div>
+              ) : (
+                <div
+                  key={index}
+                  className="group flex items-start gap-2 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-zinc-900"
+                >
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    title={t("تعديل الملاحظة", "Edit the note")}
+                    // Opens the editor with the cursor where the text was
+                    // clicked, so one click is enough to change a word.
+                    onClick={(event) =>
+                      startEditing(index, caretOffsetFromPoint(event.currentTarget, event.clientX, event.clientY))
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") startEditing(index);
+                    }}
+                    className="min-w-0 flex-1 cursor-text"
+                  >
+                    <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
+                  </div>
+                  <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
+                    <button
+                      type="button"
+                      title={t("توسيع الملاحظة", "Expand the note")}
+                      aria-label={t("توسيع الملاحظة", "Expand the note")}
+                      onClick={() => {
+                        startEditing(index);
+                        setExpanded(true);
+                      }}
+                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    >
+                      <Maximize2 size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      title={t("تعديل الملاحظة", "Edit the note")}
+                      onClick={() => startEditing(index)}
+                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+                    >
+                      <Pencil size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      title={t("حذف الملاحظة", "Delete the note")}
+                      onClick={() => remove(index)}
+                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                </div>
+              ),
+            )}
+
+          {/* The AI planner's notes came with the task — oldest, so last. */}
+          {systemNotes.map((note, index) => (
+            <div
+              key={`system-${index}`}
+              className="rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 dark:border-violet-900/40 dark:bg-violet-950/30"
+            >
+              <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">
+                <Sparkles size={11} />
+                {t("من المخطط الذكي", "From the smart planner")}
+              </p>
+              <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
+            </div>
+          ))}
+
+    </>
+  );
+
 
   const countLabel =
     isEn ? (total === 1 ? "1 note" : `${total} notes`) :
@@ -267,73 +379,7 @@ export const TaskNotesFooter = ({
           ref={listRef}
           className="flex flex-col gap-2 border-t border-blue-200/70 px-4 py-3 dark:border-blue-800/40"
         >
-          {/* Newest first: a note being written goes on top, then the
-              saved ones from the latest back (they're stored oldest first). */}
-          {editing === "new" && editor}
-
-          {notes
-            .map((note, index) => ({ note, index }))
-            .reverse()
-            .map(({ note, index }) =>
-              // The new note being written stays in the editor above.
-              editing === "new" && index === savedAs ? null : editing === index ? (
-                <div key={index}>{editor}</div>
-              ) : (
-                <div
-                  key={index}
-                  className="group flex items-start gap-2 rounded-lg bg-white px-3 py-2 shadow-sm dark:bg-zinc-900"
-                >
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    title={t("تعديل الملاحظة", "Edit the note")}
-                    // Opens the editor with the cursor where the text was
-                    // clicked, so one click is enough to change a word.
-                    onClick={(event) =>
-                      startEditing(index, caretOffsetFromPoint(event.currentTarget, event.clientX, event.clientY))
-                    }
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter") startEditing(index);
-                    }}
-                    className="min-w-0 flex-1 cursor-text"
-                  >
-                    <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
-                  </div>
-                  <div className="flex shrink-0 gap-0.5 opacity-60 transition group-hover:opacity-100">
-                    <button
-                      type="button"
-                      title={t("تعديل الملاحظة", "Edit the note")}
-                      onClick={() => startEditing(index)}
-                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-                    >
-                      <Pencil size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      title={t("حذف الملاحظة", "Delete the note")}
-                      onClick={() => remove(index)}
-                      className="flex size-7 items-center justify-center rounded-md text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                </div>
-              ),
-            )}
-
-          {/* The AI planner's notes came with the task — oldest, so last. */}
-          {systemNotes.map((note, index) => (
-            <div
-              key={`system-${index}`}
-              className="rounded-lg border border-violet-100 bg-violet-50 px-3 py-2 dark:border-violet-900/40 dark:bg-violet-950/30"
-            >
-              <p className="mb-1 flex items-center gap-1 text-[10px] font-semibold text-violet-700 dark:text-violet-300">
-                <Sparkles size={11} />
-                {t("من المخطط الذكي", "From the smart planner")}
-              </p>
-              <RichTextContent value={note} className="text-sm text-zinc-600 dark:text-zinc-300" />
-            </div>
-          ))}
+          {noteItems}
 
           {/* A long list: a way to fold it from the bottom too, without
               scrolling back up to the header. */}
@@ -351,6 +397,12 @@ export const TaskNotesFooter = ({
             </button>
           )}
         </div>
+      )}
+
+      {expanded && editing !== null && (
+        <NoteEditorPopup heading={t("ملاحظة", "Note")} subtitle={title} onClose={() => setExpanded(false)}>
+          {renderEditor(true)}
+        </NoteEditorPopup>
       )}
     </div>
   );

@@ -5,7 +5,8 @@ import { Check, CheckCircle2, CheckSquare, GripVertical, ChevronDown, ChevronUp,
 import { cn } from "@/app/lib/utils";
 import { formatMinutes } from "@/app/lib/duration";
 import { parseServerDate } from "@/app/lib/session-clock";
-import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { RichTextContent, RichTextEditor } from "@/components/ui/RichTextEditor";
+import { NoteEditorPopup } from "@/components/ExecutionBoard/NoteEditorPopup";
 import { TaskNotesFooter } from "./TaskNotesFooter";
 import { BreakTimer, ExecutionSession, ExecutionTask } from "@/app/types/execution-board.types";
 import { localeFor } from "@/app/lib/i18n";
@@ -217,6 +218,8 @@ export const ExecutionTaskRow = ({
   const [titleDraft, setTitleDraft] = useState("");
   const [durationDraft, setDurationDraft] = useState("");
   const [notesDraft, setNotesDraft] = useState("");
+  // The session whose notes are open in the popup (the editor only).
+  const [notesPopupFor, setNotesPopupFor] = useState<string | null>(null);
   // Backend priority 1/2/3 = focus slot; 1 is the most urgent and shows the
   // most stars. Anything else is an extra task with no stars.
   const stars = task.priority && task.priority >= 1 && task.priority <= 3 ? 4 - task.priority : 0;
@@ -528,22 +531,15 @@ export const ExecutionTaskRow = ({
                     {session.title}
                   </span>
 
-                  {/* When it was finished (the server's endTime). */}
-                  {session.status === "completed" && (
-                    <span
-                      title={session.manuallyCompleted ? t("جلسة سُجّلت يدويًا بعد إتمامها", "Session logged by hand after it was done") : undefined}
-                      className="shrink-0 rounded-lg bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    >
-                      {session.manuallyCompleted ? t("مكتمل يدويًا", "Done by hand") : t("مكتمل", "Done")}
-                      {completedAtLabel(session.endTime) && (
-                        <span className="font-normal tabular-nums"> · {completedAtLabel(session.endTime)}</span>
-                      )}
-                    </span>
-                  )}
-
+                  {/* The clock — or, once done, how long it took (fitted to its
+                      text) followed by the "done" tag, which then takes the
+                      clock's place and width so the column stays even. */}
                   <span
                     className={cn(
-                      "shrink-0 rounded-lg px-2 py-0.5 text-xs font-medium tabular-nums",
+                      "shrink-0 rounded-lg px-2 py-0.5 text-center text-xs font-medium tabular-nums",
+                      // One fixed width for the running/upcoming clocks, so
+                      // they line up down the list; a done duration just fits.
+                      session.status !== "completed" && "w-40",
                       session.status === "active"
                         ? "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
                         : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
@@ -553,6 +549,19 @@ export const ExecutionTaskRow = ({
                       ? formatDoneDuration(session.sessionDurationMinutes)
                       : <>{formatClock(elapsedSeconds, session.sessionDurationMinutes >= 60)} / {formatClock(session.sessionDurationMinutes * 60)}</>}
                   </span>
+
+                  {/* When it was finished (the server's endTime). */}
+                  {session.status === "completed" && (
+                    <span
+                      title={session.manuallyCompleted ? t("جلسة سُجّلت يدويًا بعد إتمامها", "Session logged by hand after it was done") : undefined}
+                      className="w-40 shrink-0 truncate rounded-lg bg-emerald-50 px-2 py-0.5 text-center text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    >
+                      {session.manuallyCompleted ? t("مكتمل يدويًا", "Done by hand") : t("مكتمل", "Done")}
+                      {completedAtLabel(session.endTime) && (
+                        <span className="font-normal tabular-nums"> · {completedAtLabel(session.endTime)}</span>
+                      )}
+                    </span>
+                  )}
 
                   <button
                     type="button"
@@ -718,15 +727,41 @@ export const ExecutionTaskRow = ({
 
                     <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
                       {t("ملاحظات الجلسة", "Session notes")}
-                      <RichTextEditor
-                        value={notesDraft}
-                        onChange={setNotesDraft}
-                        onBlur={() => onUpdateSession?.(session.id, { notes: notesDraft })}
-                        onEscape={() => setNotesDraft(session.notes ?? "")}
-                        placeholder={t("أضف ملاحظة عن هذه الجلسة...", "Add a note about this session...")}
-                        className="mt-1"
-                        minHeightClass="min-h-14"
-                      />
+                      {notesPopupFor === session.id ? (
+                        // Being edited in the popup — shown here as it reads.
+                        <div className="mt-1 rounded-lg border border-dashed border-zinc-200 px-3 py-2 dark:border-zinc-700">
+                          <RichTextContent value={notesDraft} className="text-sm text-zinc-600 dark:text-zinc-300" />
+                        </div>
+                      ) : (
+                        <RichTextEditor
+                          value={notesDraft}
+                          onChange={setNotesDraft}
+                          onBlur={() => onUpdateSession?.(session.id, { notes: notesDraft })}
+                          onEscape={() => setNotesDraft(session.notes ?? "")}
+                          placeholder={t("أضف ملاحظة عن هذه الجلسة...", "Add a note about this session...")}
+                          className="mt-1"
+                          minHeightClass="min-h-14"
+                          onExpand={() => setNotesPopupFor(session.id)}
+                        />
+                      )}
+                      {notesPopupFor === session.id && (
+                        // The same notes box, bigger — no "add note": a session has one.
+                        <NoteEditorPopup
+                          heading={t("ملاحظات الجلسة", "Session notes")}
+                          subtitle={session.title}
+                          onClose={() => setNotesPopupFor(null)}
+                        >
+                          <RichTextEditor
+                            value={notesDraft}
+                            onChange={setNotesDraft}
+                            onBlur={() => onUpdateSession?.(session.id, { notes: notesDraft })}
+                            onEscape={() => setNotesDraft(session.notes ?? "")}
+                            placeholder={t("أضف ملاحظة عن هذه الجلسة...", "Add a note about this session...")}
+                            autoFocus
+                            minHeightClass="min-h-64"
+                          />
+                        </NoteEditorPopup>
+                      )}
                     </div>
                   </div>
                 )}
@@ -777,6 +812,7 @@ export const ExecutionTaskRow = ({
         onOpenChange={setNotesOpen}
         composeRequest={composeRequest}
         onChange={(noteList) => onNotesChange(task.id, noteList)}
+        title={task.title}
       />
     </div>
   );
