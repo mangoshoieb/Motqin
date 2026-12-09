@@ -16,7 +16,6 @@ import { useI18n } from "@/app/hooks/useI18n";
 import { tx } from "@/app/lib/i18n";
 
 const EGYPT = 1;
-const SECONDARY_STAGE = 3;
 const UNIVERSITY_STAGE = 4;
 
 // How many grades each stage has (the backend's rule).
@@ -34,11 +33,6 @@ const ACCOUNT_NOTE: Partial<Record<AccountType, string>> = {
   get Teacher() { return tx("تنشئ حساب معلم", "You're creating a teacher account"); },
   get Mentor() { return tx("تنشئ حساب ولي أمر أو مشرف", "You're creating a parent or mentor account"); },
 };
-
-// Whether a Google sign-up will go on to the phone step after this form:
-// a Secondary student, a teacher or a parent.
-export const needsPhoneAfterProfile = (accountType: AccountType, stage: number | null) =>
-  accountType !== "Student" || stage === SECONDARY_STAGE;
 
 export interface SignupDetailsResult {
   name: string;
@@ -58,8 +52,6 @@ interface SignupDetailsFormProps {
   inviterCodeField?: "always" | "never";
   // Phone sign-up: the country of the number's code, shown and not editable.
   lockedCountry?: number | null;
-  // Under the button, when a phone step follows (Google).
-  phoneStepHint?: boolean;
   onSubmit: (result: SignupDetailsResult) => void;
 }
 
@@ -108,7 +100,6 @@ export default function SignupDetailsForm({
   serverErrors,
   inviterCodeField = "always",
   lockedCountry,
-  phoneStepHint,
   onSubmit,
 }: SignupDetailsFormProps) {
   const { t } = useI18n();
@@ -149,7 +140,6 @@ export default function SignupDetailsForm({
   const inEgypt = country === EGYPT;
   const gradeCount = stage ? GRADES_IN_STAGE[stage] ?? 0 : 0;
   const nameError = errors.Name ?? errors.FullName;
-  const phoneFollows = needsPhoneAfterProfile(accountType, stage);
   const showInviter = inviterCodeField === "always" || !!errors.InviterCode;
 
   // Messages for keys this form has no field for.
@@ -308,11 +298,6 @@ export default function SignupDetailsForm({
 
       <div className="flex flex-col gap-2">
         <CustomButton title={submitLabel} type="submit" disabled={submitting} className="w-full font-semibold" />
-        {phoneStepHint && phoneFollows && (
-          <p className="text-center text-xs text-gray-500 dark:text-zinc-400">
-            {t("بعدها نطلب رقم هاتفك ونرسل إليه رمز تحقق في رسالة نصية.", "Next we ask for your phone number and text it a verification code.")}
-          </p>
-        )}
       </div>
     </form>
   );

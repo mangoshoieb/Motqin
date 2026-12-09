@@ -171,7 +171,7 @@ const GooglePhone = () => {
           </div>
           {!restart && needsProfile && (
             <p className="mb-4 text-xs font-semibold text-blue-600 dark:text-blue-400">
-              {step === "profile" ? t("الخطوة 1: أكمل بياناتك", "Step 1: complete your details") : t("الخطوة 2: أكّد رقم هاتفك", "Step 2: confirm your phone number")}
+              {step === "profile" ? t("أكمل بياناتك", "Complete your details") : t("الخطوة الأخيرة", "Last step")}
             </p>
           )}
 
@@ -192,16 +192,12 @@ const GooglePhone = () => {
             </div>
           ) : step === "profile" ? (
             <div className="flex flex-col gap-4">
-              <p className="text-gray-500 text-sm sm:text-base leading-7">
-                {t("أهلًا بك في متقن! أخبرنا عنك قليلًا لنجهّز حسابك.", "Welcome to Motqin! Tell us a little about yourself so we can set up your account.")}
-              </p>
               <SignupDetailsForm
                 initialName={googleFullName}
                 initial={formValues}
                 submitLabel={submitProfile.isPending ? t("جارٍ الحفظ...", "Saving...") : t("التالي", "Next")}
                 submitting={submitProfile.isPending}
                 serverErrors={profileErrors}
-                phoneStepHint
                 onSubmit={(result) => void onProfile(result)}
               />
             </div>
@@ -214,12 +210,6 @@ const GooglePhone = () => {
               }}
               className="flex flex-col gap-5"
             >
-              <p className="text-gray-500 text-sm sm:text-base leading-7">
-                {t(
-                  "آخر خطوة لإنشاء حسابك: أدخل رقم هاتفك، وسنرسل إليه رمز تحقق في رسالة نصية. يحتاجه المعلم أو ولي الأمر ليجدك ويتابعك.",
-                  "Last step to create your account: enter your phone number and we'll text it a verification code. A teacher or parent needs it to find and follow you.",
-                )}
-              </p>
               <PhoneField
                 value={phone}
                 autoFocus
