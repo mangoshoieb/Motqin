@@ -6,14 +6,20 @@ import { toast } from "sonner";
 import { cn } from "@/app/lib/utils";
 import { getApiErrorMessage } from "@/app/lib/api-error";
 import { formatEgp, formatMoney } from "@/app/lib/payments";
-import { momentMs } from "@/app/lib/date";
+import { formatMoment, momentMs } from "@/app/lib/date";
 import { RECHARGE_MIN, RECHARGE_PRESETS } from "@/app/constants/payment.constants";
 import { useRecharge, useStartRecharge } from "@/app/hooks/usePayments";
+import type { RechargeMethod } from "@/app/types/payment.types";
 import { Modal, inputClass, primaryButton, secondaryButton } from "@/components/TrackingTables/ui";
 import { useI18n } from "@/app/hooks/useI18n";
 import { toastSuccess } from "@/app/lib/success-toast";
 
+// How long a checkout stays open: an hour for card / mobile wallet, 48 hours
+// for a Fawry reference.
 const CHECKOUT_LIFETIME_MS = 60 * 60_000;
+const KIOSK_LIFETIME_MS = 48 * 60 * 60_000;
+
+type Choice = "online" | RechargeMethod;
 
 // Up to two decimals, Arabic digits accepted.
 const parseAmount = (text: string) => {
@@ -23,7 +29,7 @@ const parseAmount = (text: string) => {
 };
 
 // Topping up the wallet through Paymob. Paymob's page opens in a new tab and
-// does the card / mobile-wallet form; this dialog only learns the outcome by
+// does the card / mobile-wallet form (or gives the Fawry reference); this dialog only learns the outcome by
 // asking the server, since money arrives through Paymob's callback.
 export function TopUpDialog({
   initialAmount,
@@ -37,7 +43,14 @@ export function TopUpDialog({
   const { t } = useI18n();
   const [text, setText] = useState(initialAmount && initialAmount >= RECHARGE_MIN ? String(initialAmount) : "100");
   const [error, setError] = useState<string | null>(null);
-  const [checkout, setCheckout] = useState<{ reference: string; url: string; startedAt: number } | null>(null);
+  const [choice, setChoice] = useState<Choice>("online");
+  const [checkout, setCheckout] = useState<{
+    reference: string;
+    url: string;
+    startedAt: number;
+    expiresAt: string;
+    kiosk: boolean;
+  } | null>(null);
   const popupRef = useRef<Window | null>(null);
   const reported = useRef(false);
   const start = useStartRecharge();
@@ -59,13 +72,13 @@ export function TopUpDialog({
     const popup = window.open("", "_blank");
     if (popup) popup.opener = null;
     try {
-      const result = await start.mutateAsync(amount!);
+      const kiosk = choice === "kiosk";
+      const result = await start.mutateAsync({ amount: amount!, method: kiosk ? "kiosk" : undefined });
       if (popup) popup.location.href = result.redirectUrl;
       popupRef.current = popup;
       reported.current = false;
-      // A card checkout lasts an hour from when it started.
-      const startedAt = (momentMs(result.expiresAt) ?? NaN) - CHECKOUT_LIFETIME_MS;
-      setCheckout({ reference: result.reference, url: result.redirectUrl, startedAt });
+      const startedAt = (momentMs(result.expiresAt) ?? NaN) - (kiosk ? KIOSK_LIFETIME_MS : CHECKOUT_LIFETIME_MS);
+      setCheckout({ reference: result.reference, url: result.redirectUrl, startedAt, expiresAt: result.expiresAt, kiosk });
     } catch (err) {
       popup?.close();
       setError(getApiErrorMessage(err));
@@ -124,7 +137,12 @@ export function TopUpDialog({
               <Loader2 size={44} className="animate-spin text-blue-600 dark:text-blue-400" />
               <p className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("جارٍ تأكيد الدفع…", "Confirming the payment…")}</p>
               <p className="max-w-sm text-sm leading-6 text-zinc-500">
-                {waitedLong
+                {checkout.kiosk
+                  ? t(
+                      `في صفحة Paymob اضغط "Generate reference number" واحتفظ بالرقم، ثم ادفع به نقدًا في أقرب منفذ قبل ${formatMoment(checkout.expiresAt)}. نضيف المبلغ لمحفظتك فور تأكيد الدفع.`,
+                      `On the Paymob page press "Generate reference number" and keep the number, then pay it in cash at the nearest outlet before ${formatMoment(checkout.expiresAt)}. We add the amount to your wallet once the payment is confirmed.`,
+                    )
+                  : waitedLong
                   ? t("سنضيف المبلغ لمحفظتك فور تأكيده. يمكنك إغلاق هذه النافذة والرجوع لاحقًا.", "We'll add the amount to your wallet once it's confirmed. You can close this window and come back later.")
                   : t("أكمل الدفع في صفحة Paymob التي فُتحت في نافذة جديدة، ثم ارجع هنا. لا تعتمد على رسالة النجاح في صفحة الدفع، الرصيد يُضاف فقط بعد تأكيد Paymob.", "Finish paying on the Paymob page that opened in a new window, then come back here. Don't rely on the success message on the payment page; the balance is added only once Paymob confirms.")}
               </p>
@@ -200,32 +218,56 @@ export function TopUpDialog({
           )}
         </label>
 
-        {/* Paymob's page offers both the card and mobile wallets; Fawry
-            (method "kiosk") isn't set up yet. */}
-        <div className="grid gap-2 sm:grid-cols-3">
-          <div className="flex items-center gap-3 rounded-2xl border border-blue-600 bg-blue-50 px-4 py-3 dark:bg-blue-500/10">
-            <CreditCard size={20} className="shrink-0 text-blue-600 dark:text-blue-400" />
-            <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("بطاقة بنكية", "Bank card")}</p>
-              <p className="text-xs text-zinc-500">{t("فيزا أو ماستركارد", "Visa or Mastercard")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-blue-600 bg-blue-50 px-4 py-3 dark:bg-blue-500/10">
-            <Smartphone size={20} className="shrink-0 text-blue-600 dark:text-blue-400" />
-            <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("محافظ الموبايل", "Mobile wallets")}</p>
-              <p className="text-xs text-zinc-500">{t("فودافون كاش وغيرها", "Vodafone Cash and others")}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-3 rounded-2xl border border-zinc-200 px-4 py-3 opacity-60 dark:border-zinc-700">
-            <Store size={20} className="shrink-0 text-zinc-500" />
-            <div>
-              <p className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{t("فوري", "Fawry")}</p>
-              <p className="text-xs text-zinc-500">{t("قريبًا", "Soon")}</p>
-            </div>
-          </div>
+        {/* Without a method Paymob's page offers the card and mobile wallets;
+            "kiosk" gives a Fawry reference to pay in cash within 48 hours. */}
+        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t("طريقة الدفع", "Payment method")}>
+          {(
+            [
+              {
+                id: "online",
+                icons: [CreditCard, Smartphone],
+                title: t("بطاقة أو محفظة موبايل", "Card or mobile wallet"),
+                hint: t("فيزا، ماستركارد، فودافون كاش وغيرها", "Visa, Mastercard, Vodafone Cash and more"),
+              },
+              {
+                id: "kiosk",
+                icons: [Store],
+                title: t("فوري", "Fawry"),
+                hint: t("ادفع نقدًا في أقرب منفذ خلال 48 ساعة", "Pay in cash at an outlet within 48 hours"),
+              },
+            ] as const
+          ).map((option) => {
+            const selected = choice === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                onClick={() => setChoice(option.id)}
+                className={cn(
+                  "flex items-center gap-3 rounded-2xl border px-4 py-3 text-start transition",
+                  selected
+                    ? "border-blue-600 bg-blue-50 dark:bg-blue-500/10"
+                    : "border-zinc-200 hover:border-zinc-300 dark:border-zinc-700 dark:hover:border-zinc-600",
+                )}
+              >
+                <span className="flex shrink-0 gap-1">
+                  {option.icons.map((Icon, i) => (
+                    <Icon key={i} size={20} className={selected ? "text-blue-600 dark:text-blue-400" : "text-zinc-500"} />
+                  ))}
+                </span>
+                <span>
+                  <span className="block text-sm font-bold text-zinc-900 dark:text-zinc-100">{option.title}</span>
+                  <span className="block text-xs text-zinc-500">{option.hint}</span>
+                </span>
+              </button>
+            );
+          })}
         </div>
-        <p className="-mt-3 text-xs text-zinc-500">{t("تختار طريقة الدفع في صفحة Paymob.", "You choose the payment method on the Paymob page.")}</p>
+        {choice === "online" && (
+          <p className="-mt-3 text-xs text-zinc-500">{t("تختار البطاقة أو المحفظة في صفحة Paymob.", "You pick the card or wallet on the Paymob page.")}</p>
+        )}
 
         {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       </div>

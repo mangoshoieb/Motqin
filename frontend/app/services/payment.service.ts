@@ -9,6 +9,7 @@ import {
   PurchasePreview,
   PurchaseResult,
   Recharge,
+  RechargeMethod,
   RechargeStart,
   UserSubscription,
   Wallet,
@@ -44,7 +45,9 @@ export const paymentService = {
   getWallet: () => get<Wallet>(R.WALLET),
   listTransactions: (page: number, pageSize: number) =>
     get<Paged<WalletTransaction>>(R.WALLET_TRANSACTIONS, { page, pageSize }),
-  startRecharge: (amount: number) => post<RechargeStart>(R.RECHARGE, { amount }),
+  // method "kiosk" = pay cash at an outlet; left out = card and mobile wallets.
+  startRecharge: ({ amount, method }: { amount: number; method?: RechargeMethod }) =>
+    post<RechargeStart>(R.RECHARGE, method ? { amount, method } : { amount }),
   getRecharge: (reference: string) => get<Recharge>(R.RECHARGE_STATUS(reference)),
 
   // --- Subscription ---
