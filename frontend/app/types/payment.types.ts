@@ -106,6 +106,7 @@ export interface Paged<T> {
 }
 
 // POST /payment/recharge-wallet
+export type RechargeMethod = "kiosk";
 export interface RechargeStart {
   redirectUrl: string;
   reference: string;
