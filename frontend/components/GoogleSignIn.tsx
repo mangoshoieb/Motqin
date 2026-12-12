@@ -1,6 +1,7 @@
 "use client";
 
 import { GoogleLogin } from "@react-oauth/google";
+import GoogleProvider from "@/app/providers/googleProvider";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
@@ -47,26 +48,28 @@ export default function GoogleSignIn({ onSuccess, onError, text = "continue_with
 
   return (
     <div ref={boxRef} className="flex h-11 w-full justify-center">
-      {width > 0 && (
-        <GoogleLogin
-          key={`${width}-${resolvedTheme}`}
-          onSuccess={(credentialResponse) => {
-            if (!credentialResponse.credential) return;
-            onSuccess(credentialResponse.credential);
-          }}
-          onError={() => onError?.()}
-          theme={resolvedTheme === "dark" ? "filled_black" : "outline"}
-          size="large"
-          shape="rectangular"
-          text={text}
-          width={width}
-          // Chrome/Edge show their own Google account sheet (FedCM) instead
-          // of a popup window. On the live site the popup was refused by the
-          // browser ("[GSI_LOGGER]: Failed to open popup window"); browsers
-          // without FedCM still fall back to the popup.
-          use_fedcm_for_button
-        />
-      )}
+      <GoogleProvider>
+        {width > 0 && (
+          <GoogleLogin
+            key={`${width}-${resolvedTheme}`}
+            onSuccess={(credentialResponse) => {
+              if (!credentialResponse.credential) return;
+              onSuccess(credentialResponse.credential);
+            }}
+            onError={() => onError?.()}
+            theme={resolvedTheme === "dark" ? "filled_black" : "outline"}
+            size="large"
+            shape="rectangular"
+            text={text}
+            width={width}
+            // Chrome/Edge show their own Google account sheet (FedCM) instead
+            // of a popup window. On the live site the popup was refused by the
+            // browser ("[GSI_LOGGER]: Failed to open popup window"); browsers
+            // without FedCM still fall back to the popup.
+            use_fedcm_for_button
+          />
+        )}
+      </GoogleProvider>
     </div>
   );
 }

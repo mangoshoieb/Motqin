@@ -59,7 +59,7 @@ export default function Home() {
             className="absolute inset-0 bg-no-repeat bg-right bg-cover opacity-60 pointer-events-none"
             style={{ backgroundImage: "url('/hero-bg.svg')" }}
           />
-          <div className="relative max-w-7xl mx-auto flex flex-col gap-15 items-end my-20 justify-end  px-6 md:px-12">
+          <div className="relative max-w-7xl mx-auto flex flex-col gap-15 items-end rtl:items-start text-right my-20 px-6 md:px-12">
             <Image
               src="/متقن.svg"
               alt="Motqin Logo"
@@ -67,16 +67,16 @@ export default function Home() {
               height={50}
               priority
             />
-            <h1 className="text-4xl font-bold ms-5 text-blue-900 dark:text-blue-200">{t(".أتقن تركيزك. أتقن مستقبلك", "Master your focus. Master your future.")}</h1>
-            <div className="min-w-[30vw] ms-5 flex gap-15 items-end justify-end">
+            <h1 className="text-4xl font-bold text-blue-900 dark:text-blue-200">{t("أتقن تركيزك. أتقن مستقبلك.", "Master your focus. Master your future.")}</h1>
+            <div className="flex flex-wrap gap-4 sm:gap-15 justify-end rtl:justify-start">
               <CustomButton
               title={t("دليل", "Daleel")}
-              className="w-[10vw] text-2xl"
+              className="min-w-[10vw] text-xl sm:text-2xl"
               variant="outline"
               />
               <CustomButton
               title={t("أبدأ الان", "Start now")}
-              className="w-[10vw] text-2xl"
+              className="min-w-[10vw] text-xl sm:text-2xl"
               variant="primary"
               onClick={() => openGate({ kind: "welcome" })}
               />

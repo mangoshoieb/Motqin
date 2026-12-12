@@ -531,15 +531,23 @@ export const ExecutionTaskRow = ({
                     {session.title}
                   </span>
 
-                  {/* The clock — or, once done, how long it took (fitted to its
-                      text) followed by the "done" tag, which then takes the
-                      clock's place and width so the column stays even. */}
+                  {session.status === "completed" && (
+                    <span
+                      title={session.manuallyCompleted ? t("جلسة سُجّلت يدويًا بعد إتمامها", "Session logged by hand after it was done") : undefined}
+                      className="min-w-0 rounded-lg bg-emerald-50 px-1.5 py-0.5 text-center text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                    >
+                      {session.manuallyCompleted ? t("مكتمل يدويًا", "Done by hand") : t("مكتمل", "Done")}
+                      {completedAtLabel(session.endTime) && (
+                        <span className="font-normal tabular-nums"> · {completedAtLabel(session.endTime)}</span>
+                      )}
+                    </span>
+                  )}
+
+                  {/* Keep the time badge beside the controls in every row. */}
                   <span
+                    dir={session.status === "completed" ? "auto" : "ltr"}
                     className={cn(
-                      "shrink-0 rounded-lg px-2 py-0.5 text-center text-xs font-medium tabular-nums",
-                      // One fixed width for the running/upcoming clocks, so
-                      // they line up down the list; a done duration just fits.
-                      session.status !== "completed" && "w-40",
+                      "w-29 shrink-0 rounded-lg px-1 py-0.5 text-center text-xs font-medium whitespace-nowrap tabular-nums",
                       session.status === "active"
                         ? "bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300"
                         : "bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300",
@@ -549,19 +557,6 @@ export const ExecutionTaskRow = ({
                       ? formatDoneDuration(session.sessionDurationMinutes)
                       : <>{formatClock(elapsedSeconds, session.sessionDurationMinutes >= 60)} / {formatClock(session.sessionDurationMinutes * 60)}</>}
                   </span>
-
-                  {/* When it was finished (the server's endTime). */}
-                  {session.status === "completed" && (
-                    <span
-                      title={session.manuallyCompleted ? t("جلسة سُجّلت يدويًا بعد إتمامها", "Session logged by hand after it was done") : undefined}
-                      className="w-40 shrink-0 truncate rounded-lg bg-emerald-50 px-2 py-0.5 text-center text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    >
-                      {session.manuallyCompleted ? t("مكتمل يدويًا", "Done by hand") : t("مكتمل", "Done")}
-                      {completedAtLabel(session.endTime) && (
-                        <span className="font-normal tabular-nums"> · {completedAtLabel(session.endTime)}</span>
-                      )}
-                    </span>
-                  )}
 
                   <button
                     type="button"

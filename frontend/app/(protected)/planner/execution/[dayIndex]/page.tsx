@@ -1185,7 +1185,10 @@ const ExecutionBoardPage = () => {
             task={completedSessionTask}
             boardDate={data.day.date}
             defaultMinutes={sessionMinutes}
-            onCreated={() => void refetchBoard(completedSessionTask.id)}
+            onCreated={() => {
+              void refetchBoard(completedSessionTask.id);
+              void queryClient.invalidateQueries({ queryKey: ["study-plans", "performance"] });
+            }}
             onClose={() => setCompletedSessionTask(null)}
           />
         )}
