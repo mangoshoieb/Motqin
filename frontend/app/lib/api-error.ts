@@ -22,6 +22,27 @@ const codedOf = (data: BackendErrorBody | undefined) => {
   return typeof data.error === "object" && data.error ? data.error : data;
 };
 
+export function getWaitMessage(error: unknown): string | null {
+  if (!axios.isAxiosError(error) || error.response?.status !== 403) return null;
+  const coded = codedOf(error.response.data);
+  if (coded?.code !== "rate_limited" && coded?.code !== "cooldown") return null;
+  const retry = coded.details?.retryAfter;
+  if (typeof retry !== "number" && typeof retry !== "string") return null;
+
+  // Accept seconds, .NET TimeSpan strings, and absolute retry times.
+  const span = String(retry).match(/^(?:(\d+)\.)?(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/);
+  let seconds = Number(retry);
+  if (span) {
+    seconds = Number(span[1] ?? 0) * 86400 + Number(span[2]) * 3600 + Number(span[3]) * 60 + Number(span[4]);
+  } else if (typeof retry === "string" && retry.includes("T")) {
+    seconds = (Date.parse(retry) - Date.now()) / 1000;
+  }
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const minutes = Math.ceil(seconds / 60);
+  if (minutes === 1) return tx("حاول مرة أخرى بعد دقيقة", "Try again in 1 minute");
+  return tx(`حاول مرة أخرى بعد ${minutes} دقيقة`, `Try again in ${minutes} minutes`);
+}
+
 /** The message to show for any API error, in the interface language. */
 export function getApiErrorMessage(error: unknown): string {
   if (!axios.isAxiosError(error)) {
@@ -38,6 +59,11 @@ export function getApiErrorMessage(error: unknown): string {
 
   const { status, data } = axiosError.response;
   const coded = codedOf(data);
+  const wait = getWaitMessage(error);
+  if (wait) return wait;
+  if (coded?.code === "request_in_progress") {
+    return tx("الطلب قيد التنفيذ. انتظر قليلًا ثم حاول مجددًا.", "Your request is still processing. Try again shortly.");
+  }
 
   const catalogued = errorCodeMessage(coded?.code);
   if (catalogued) {

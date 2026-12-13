@@ -304,7 +304,7 @@ function BundleCard({ me, isLoading }: { me: MySubscription | undefined; isLoadi
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-zinc-500">{t("باقتك الحالية", "Your current plan")}</p>
           <h2 className="truncate text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} />
+            <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} titleEn={current.bundleTitleEn} />
           </h2>
         </div>
       </div>

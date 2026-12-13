@@ -124,7 +124,7 @@ export function PartnerReportView({
                   {report.recent.map((sale, i) => (
                     <tr key={i}>
                       <td className="py-2.5 font-semibold text-zinc-900 dark:text-zinc-100">{sale.studentName}</td>
-                      <td className="py-2.5 text-zinc-600 dark:text-zinc-300">{arabicPlanTitle(sale.bundleTitle)}</td>
+                      <td className="py-2.5 text-zinc-600 dark:text-zinc-300">{arabicPlanTitle(sale.bundleTitle, sale.bundleTitleEn)}</td>
                       <td className="py-2.5 font-mono text-xs" dir="ltr">
                         {sale.couponCode ?? "—"}
                       </td>

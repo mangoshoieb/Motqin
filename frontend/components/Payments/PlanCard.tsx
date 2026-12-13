@@ -166,7 +166,7 @@ export function PlanCard({
         </span>
       )}
 
-      <h3 className="text-xl font-bold">{meta?.name ?? bundle.title}</h3>
+      <h3 className="text-xl font-bold">{t(meta?.name ?? bundle.title, bundle.titleEn?.trim() || meta?.name || bundle.title)}</h3>
 
       <div className="mt-6">
         {struck !== null && (
@@ -284,9 +284,10 @@ export function PlanCard({
             {CARD_FEATURES[audience].map((key) => {
               const feature = findFeature(bundle, key);
               if (!feature) return null;
-              const value = rowValue(feature, key, effectiveOff.length > 0 && isLeftOut(bundle, effectiveOff, key));
+              const value = rowValue(feature, key);
+              const dropped = isLeftOut(bundle, effectiveOff, key);
               return (
-                <li key={key} className={cn("flex items-start gap-2", value && !value.on && "opacity-50")}>
+                <li key={key} className={cn("flex items-start gap-2", dropped && "grayscale text-zinc-400 opacity-60", value && !value.on && "opacity-50")}>
                   {value?.on !== false ? (
                     <Check
                       className={cn("mt-0.5 size-4 shrink-0", highlighted ? "text-emerald-300" : "text-emerald-600 dark:text-emerald-400")}
@@ -345,7 +346,7 @@ function GroupCheckbox({
           highlighted ? "accent-white" : "accent-blue-600",
         )}
       />
-      <span className={cn("font-bold", !checked && "line-through opacity-60")}>{label}</span>
+      <span className={cn("font-bold", !checked && "text-zinc-400")}>{label}</span>
     </label>
   );
 }
@@ -354,21 +355,17 @@ function GroupCheckbox({
 const isLeftOut = (bundle: Bundle, off: string[], key: string) =>
   (bundle.groups ?? []).some((g) => off.includes(g.group) && g.features.some((f) => f.feature === key));
 
-// The row's value: the plan's limit — or, when its main feature is taken
-// off, what's left of it (accessIfLeftOut). Performance tracking reads as
-// "لأي فترة" (any range) vs the always-available basic report.
-const rowValue = (feature: BundleFeature | undefined, key: FeatureKey | undefined, leftOut = false) => {
+const rowValue = (feature: BundleFeature | undefined, key: FeatureKey | undefined) => {
   if (!key || !feature) return null;
-  const access = leftOut ? feature.accessIfLeftOut ?? "Off" : feature.access;
-  const limit = leftOut ? feature.limitIfLeftOut ?? null : feature.limit;
-  const on = access !== "Off" && (leftOut || isFeatureOn(feature));
+  const { access, limit } = feature;
+  const on = isFeatureOn(feature);
   if (key === "PerformanceRange") return { text: on ? tx("لأي فترة", "Any period") : tx("أساسي", "Basic"), on: true };
   return { text: featureValueText(feature.type, access, limit), on };
 };
 
 // Student plans: the features grouped by main feature (المخطط، التكرار
 // المتباعد…). A group this plan can drop has a checkbox in its heading;
-// unchecked, its rows show what's left without it.
+// unchecked, its rows keep the original limits.
 function StudentFeatureGroups({
   bundle,
   highlighted,
@@ -396,6 +393,7 @@ function StudentFeatureGroups({
             key={group.title}
             className={cn(
               index > 0 && "border-t pt-5",
+              dropped && "grayscale text-zinc-400 opacity-60",
               highlighted ? "border-white/15" : "border-zinc-100 dark:border-zinc-800",
             )}
           >
@@ -416,10 +414,8 @@ function StudentFeatureGroups({
             <ul className="flex flex-col gap-2">
               {group.rows.map((row) => {
                 const feature = row.feature ? findFeature(bundle, row.feature) : undefined;
-                const value = rowValue(feature, row.feature, dropped && !!feature?.accessIfLeftOut);
-                // Without its main feature, a row with no limit of its own is gone.
-                const gone = dropped && (!value || !feature?.accessIfLeftOut);
-                const off = gone || (value && !value.on);
+                const value = rowValue(feature, row.feature);
+                const off = value && !value.on;
                 const label = Array.isArray(row.label) ? row.label.join(" ← ") : row.label;
                 return (
                   <li key={label} className={cn("flex items-start gap-2 transition-opacity", off && "opacity-50")}>
@@ -441,7 +437,7 @@ function StudentFeatureGroups({
                         <span dir={/^[a-z]/i.test(row.label) ? "ltr" : undefined}>{row.label}</span>
                       )}
                     </span>
-                    {value && !gone && (
+                    {value && (
                       <span
                         className={cn(
                           "shrink-0 font-bold tabular-nums",

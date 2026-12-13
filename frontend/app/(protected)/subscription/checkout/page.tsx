@@ -137,6 +137,7 @@ const CheckoutContent = () => {
 
   const tier = tierOf(bundle);
   const meta = tier ? TIER_META[tier] : undefined;
+  const planTitle = t(meta?.name ?? bundle.title, bundle.titleEn?.trim() || meta?.name || bundle.title);
   const highlighted = tier ? HIGHLIGHTED_TIERS.includes(tier) : false;
   const term = termOf(bundle) ?? 1;
   // The plan lists all 20 features; show its own audience's, as the list does.
@@ -206,7 +207,7 @@ const CheckoutContent = () => {
             <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("ملخص الطلب", "Order summary")}</h2>
 
             <dl className="mt-6 flex flex-col gap-4 text-sm">
-              <Row label={t("الخطة", "Plan")} value={meta?.name ?? bundle.title} />
+              <Row label={t("الخطة", "Plan")} value={planTitle} />
               {bundle.audience && <Row label={t("الفئة", "Audience")} value={AUDIENCE_LABELS[bundle.audience]} />}
               <Row label={t("مدة الاشتراك", "Subscription length")} value={durationLabel(bundle)} />
               {operation && <Row label={t("العملية", "Operation")} value={operation.label} />}
@@ -382,9 +383,9 @@ const CheckoutContent = () => {
                 {t("الأكثر طلباً", "Most popular")}
               </span>
             )}
-            <h2 className="text-xl font-bold">{t(`تفاصيل خطة ${meta?.name ?? bundle.title}`, `${meta?.name ?? bundle.title} plan details`)}</h2>
+            <h2 className="text-xl font-bold">{t(`تفاصيل خطة ${planTitle}`, `${planTitle} plan details`)}</h2>
             <p className={cn("mt-1 text-sm", highlighted ? "text-blue-200" : "text-zinc-500 dark:text-zinc-400")}>
-              {meta?.tagline ?? bundle.description}
+              {t(meta?.tagline ?? bundle.description ?? "", bundle.descriptionEn?.trim() || meta?.tagline || bundle.description || "")}
             </p>
             <div className="mt-6 flex items-baseline gap-1">
               <span className="text-3xl font-extrabold tabular-nums">

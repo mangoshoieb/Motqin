@@ -19,7 +19,7 @@ import {
   FeatureType,
   PurchasePreview,
 } from "../types/payment.types";
-import { dateFormat, tx } from "@/app/lib/i18n";
+import { dateFormat, isEnglish, tx } from "@/app/lib/i18n";
 
 // --- Roles -------------------------------------------------------------------
 
@@ -91,7 +91,8 @@ export const durationLabel = (bundle: Pick<Bundle, "code" | "durationDays">) => 
 };
 
 // "متقن · 6 أشهر"; free/guest and dashboard-made plans fall back sensibly.
-export const bundleName = (bundle: Pick<Bundle, "code" | "durationDays" | "kind" | "title">) => {
+export const bundleName = (bundle: Pick<Bundle, "code" | "durationDays" | "kind" | "title" | "titleEn">) => {
+  if (isEnglish() && bundle.titleEn?.trim()) return bundle.titleEn.trim();
   if (bundle.kind === "Free") return tx("الباقة المجانية", "Free plan");
   if (bundle.kind === "Guest") return tx("تجربة الزائر", "Guest trial");
   const tier = tierOf(bundle);
@@ -115,7 +116,8 @@ const ENGLISH_TIERS: Record<string, string> = {
   supervisor: "M3",
 };
 
-export const arabicPlanTitle = (title: string) => {
+export const arabicPlanTitle = (title: string, titleEn?: string | null) => {
+  if (isEnglish() && titleEn?.trim()) return titleEn.trim();
   const [name, term] = title.split(" · ");
   const tier = ENGLISH_TIERS[name?.trim().toLowerCase() ?? ""];
   const months = Number(term?.match(/\d+/)?.[0]);
@@ -255,13 +257,6 @@ export const keptGroupsParam = (bundle: Bundle, kept: string[]) => {
 };
 
 export const parseGroups = (value: string | null) => (value ? value.split(",").filter(Boolean) : null);
-
-// "15 جلسة شهريًا بدلًا من بلا حدود" — what's left of a feature without its
-// main feature.
-export const leftOutText = (feature: BundleFeature) => {
-  if (!feature.accessIfLeftOut) return null;
-  return featureValueText(feature.type, feature.accessIfLeftOut, feature.limitIfLeftOut ?? null);
-};
 
 // --- Files ---------------------------------------------------------------------
 

@@ -30,11 +30,11 @@ import { useI18n } from "@/app/hooks/useI18n";
 import { tx } from "@/app/lib/i18n";
 import { toastSuccess } from "@/app/lib/success-toast";
 
-// The plan's Arabic name, looked up by id (the subscription only carries
-// the catalogue's English title).
-export function BundleName({ bundleId, kind, title }: { bundleId: number; kind: BundleKind; title: string }) {
+export function BundleName({ bundleId, kind, title, titleEn }: { bundleId: number; kind: BundleKind; title: string; titleEn?: string | null }) {
+  const { isEn } = useI18n();
   const paid = kind === "Paid";
   const { data: bundle } = useBundle(paid ? bundleId : null);
+  if (isEn && titleEn?.trim()) return <>{titleEn.trim()}</>;
   if (!paid) return <>{bundleName({ kind, title, code: null, durationDays: 0 })}</>;
   return <>{bundle ? bundleName(bundle) : bundleName({ kind, title, code: null, durationDays: 0 })}</>;
 }
@@ -79,7 +79,7 @@ export function PlanSummaryCard({ me, showLimitsLink }: { me: MySubscription; sh
         <div className="min-w-0 flex-1">
           <p className="text-sm text-zinc-500">{t("باقتك الحالية", "Your current plan")}</p>
           <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">
-            <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} />
+            <BundleName bundleId={current.bundleId} kind={current.kind} title={current.bundleTitle} titleEn={current.bundleTitleEn} />
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
             {current.kind === "Guest"
