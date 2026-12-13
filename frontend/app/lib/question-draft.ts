@@ -19,6 +19,9 @@ export interface QuestionDraft {
   explanation: string;
   image: File | null;
   audio: File | null;
+  // Edit only: the saved files' links. null once the student removes them.
+  existingImageUrl?: string | null;
+  existingAudioUrl?: string | null;
   mcqText: string;
   options: string[];
   // Index into `options`; the answer is sent as that option's text.
@@ -45,6 +48,36 @@ export const emptyQuestionDraft = (category: QuestionCategoryValue): QuestionDra
   correctTexts: [""],
   caseSensitive: false,
 });
+
+/** A saved point as an editable draft (the edit popup). */
+export function informationToDraft(item: LessonInformation): QuestionDraft {
+  const options = [...(item.mcqCard?.options ?? [])];
+  while (options.length < MIN_OPTIONS) options.push("");
+  const correct = item.mcqCard?.correctAnswer?.trim();
+  const correctIndex = correct ? options.findIndex((o) => o.trim() === correct) : -1;
+  const correctTexts = (item.fibCard?.correctText ?? []).filter((text) => text?.trim());
+
+  return {
+    category:
+      toCategoryKey(item.informationCategoryKey ?? item.informationCategory) ??
+      QUESTION_CATEGORIES[0].value,
+    title: item.title ?? item.infoCard?.title ?? "",
+    description: item.description ?? "",
+    explanation: item.infoCard?.explanation ?? "",
+    image: null,
+    audio: null,
+    existingImageUrl: item.infoCard?.imageUrl ?? null,
+    existingAudioUrl: item.infoCard?.audioUrl ?? null,
+    mcqText: item.mcqCard?.text ?? "",
+    options,
+    correctIndex: correctIndex >= 0 ? correctIndex : null,
+    withFib: !!item.fibCard?.text?.trim(),
+    fibText: item.fibCard?.text ?? "",
+    correctTexts: correctTexts.length ? correctTexts : [""],
+    // → the read answer doesn't send it (backend gap), so it starts off
+    caseSensitive: false,
+  };
+}
 
 export type QuestionDraftErrors = Partial<
   Record<"description" | "explanation" | "mcqText" | "options" | "fibText" | "correctTexts", string>
@@ -98,6 +131,20 @@ export function questionDraftToInput(
       correctText: filled(draft.correctTexts),
       caseSensitive: draft.caseSensitive,
     }),
+  };
+}
+
+/** The edit request: the same fields, plus which saved files to remove. */
+export function questionDraftToUpdateInput(
+  draft: QuestionDraft,
+  lessonId: number,
+  displayOrder: number
+): UpdateUserQuestionInput {
+  return {
+    ...questionDraftToInput(draft, lessonId, displayOrder),
+    // → no new file and the old one removed
+    removeImage: !draft.image && !draft.existingImageUrl,
+    removeAudio: !draft.audio && !draft.existingAudioUrl,
   };
 }
 

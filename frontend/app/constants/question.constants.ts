@@ -58,6 +58,9 @@ export const QUESTION_API_ROUTES = {
   // multipart: image. The AI reads a photo (of a page, a question…) and
   // fills in a question's fields; like the PDF one, nothing is saved.
   FILL_QUESTION_FROM_IMAGE: "/ai/fill-question",
+  // A point the student added: PUT edits it (multipart, full replace),
+  // DELETE removes it. Not theirs → 404.
+  USER_QUESTION: "/questions/user-question",
   // The Language choices above, with Arabic labels.
   INFORMATION_LANGUAGES: "/lookups/information-languages",
 } as const;

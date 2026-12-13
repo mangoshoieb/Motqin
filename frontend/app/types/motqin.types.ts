@@ -159,4 +159,12 @@ interface Lesson {
     correctText?: string[];
     caseSensitive?: boolean;
   }
+
+  // PUT /api/questions/user-question/{id} (multipart): a full replace with
+  // the same fields as add-user-question.
+  // → a file not sent is kept; Remove* true (and no new file) removes it
+  interface UpdateUserQuestionInput extends AddUserQuestionInput {
+    removeImage: boolean;
+    removeAudio: boolean;
+  }
 }

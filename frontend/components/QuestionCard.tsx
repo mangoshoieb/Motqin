@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2 , CircleArrowLeft, ImageIcon, Volume2 } from "lucide-react";
+import { CheckCircle2, CircleArrowLeft, ImageIcon, Pencil, Trash2, Volume2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { useI18n } from "@/app/hooks/useI18n";
 import { textDirOf } from "@/app/lib/text-direction";
@@ -13,12 +13,22 @@ interface QuestionCardProps {
   isIgnoring?: boolean;
   // Opens the question's info card (title, explanation, image, audio).
   onOpen: (information: LessonInformation) => void;
+  // Only for the student's own points (isMine).
+  onEdit?: (information: LessonInformation) => void;
+  onDelete?: (information: LessonInformation) => void;
 }
 
 // One question on the lesson page: its title and description, always shown.
 // The MCQ / fill-in-the-blank cards and their answers belong to the quiz
 // session, not this list — a click opens the info card instead.
-export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: QuestionCardProps) => {
+export const QuestionCard = ({
+  information,
+  onIgnore,
+  isIgnoring,
+  onOpen,
+  onEdit,
+  onDelete,
+}: QuestionCardProps) => {
   const { t } = useI18n();
   const { infoCard, mcqCard } = information;
   const title = information.title || infoCard?.title || mcqCard?.text || t("معلومة بدون عنوان", "Untitled point");
@@ -85,6 +95,39 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
           </div>
         )}
       </div>
+
+      {(onEdit || onDelete) && (
+        <div className="flex shrink-0 items-center gap-1">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(information);
+              }}
+              aria-label={t("تعديل المعلومة", "Edit point")}
+              title={t("تعديل", "Edit")}
+              className="rounded-full p-2 text-zinc-400 transition hover:bg-zinc-100 hover:text-blue-600 dark:hover:bg-zinc-800 dark:hover:text-blue-400"
+            >
+              <Pencil className="size-4" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(information);
+              }}
+              aria-label={t("حذف المعلومة", "Delete point")}
+              title={t("حذف", "Delete")}
+              className="rounded-full p-2 text-zinc-400 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+            >
+              <Trash2 className="size-4" />
+            </button>
+          )}
+        </div>
+      )}
 
       {onIgnore && (
         <button

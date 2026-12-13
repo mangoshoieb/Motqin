@@ -17,6 +17,40 @@ interface ApiEnvelope<T> {
   error: string | null;
 }
 
+// multipart/form-data, field names as the backend binds them. Arrays go over
+// as the same key repeated (AnswerOptions=a&AnswerOptions=b), which is how
+// ASP.NET binds a List<string> from a form. Used by add and edit.
+export async function buildQuestionForm(
+  input: AddUserQuestionInput | UpdateUserQuestionInput
+): Promise<FormData> {
+  const form = new FormData();
+  form.append("LessonID", String(input.lessonID));
+  form.append("QuestionCategory", input.questionCategory);
+  if (input.displayOrder !== undefined) form.append("DisplayOrder", String(input.displayOrder));
+  if (input.title) form.append("Title", input.title);
+  form.append("Description", input.description);
+  form.append("Explanation", input.explanation);
+  // The backend takes question images as JPEG only.
+  if (input.image) form.append("Image", await toJpegFile(input.image));
+  if (input.audio) form.append("Audio", input.audio);
+  form.append("McqText", input.mcqText);
+  input.answerOptions.forEach((option) => form.append("AnswerOptions", option));
+  form.append("CorrectAnswer", input.correctAnswer);
+
+  if (input.fibText) {
+    form.append("FibText", input.fibText);
+    (input.correctText ?? []).forEach((text) => form.append("CorrectText", text));
+    form.append("CaseSensitive", String(!!input.caseSensitive));
+  }
+
+  // → edit only: drop the old file when the student removed it
+  if ("removeImage" in input) {
+    form.append("RemoveImage", String(input.removeImage));
+    form.append("RemoveAudio", String(input.removeAudio));
+  }
+  return form;
+}
+
 export const questionService = {
   // One category of a lesson: the system questions plus the ones this
   // student added. One row per piece of information, each carrying up to
@@ -108,34 +142,23 @@ export const questionService = {
     return response.data.data ?? [];
   },
 
-  // multipart/form-data, field names as the backend binds them. Arrays go
-  // over as the same key repeated (AnswerOptions=a&AnswerOptions=b), which is
-  // how ASP.NET binds a List<string> from a form.
   async addUserQuestion(input: AddUserQuestionInput): Promise<void> {
-    const form = new FormData();
-    form.append("LessonID", String(input.lessonID));
-    form.append("QuestionCategory", input.questionCategory);
-    if (input.displayOrder !== undefined) form.append("DisplayOrder", String(input.displayOrder));
-    if (input.title) form.append("Title", input.title);
-    form.append("Description", input.description);
-    form.append("Explanation", input.explanation);
-    // The backend takes question images as JPEG only.
-    if (input.image) form.append("Image", await toJpegFile(input.image));
-    if (input.audio) form.append("Audio", input.audio);
-    form.append("McqText", input.mcqText);
-    input.answerOptions.forEach((option) => form.append("AnswerOptions", option));
-    form.append("CorrectAnswer", input.correctAnswer);
-
-    if (input.fibText) {
-      form.append("FibText", input.fibText);
-      (input.correctText ?? []).forEach((text) => form.append("CorrectText", text));
-      form.append("CaseSensitive", String(!!input.caseSensitive));
-    }
-
     // Let the browser set the multipart boundary.
-    await axiosInstance.post(API_ROUTES.QUESTIONS.ADD_USER_QUESTION, form, {
+    await axiosInstance.post(API_ROUTES.QUESTIONS.ADD_USER_QUESTION, await buildQuestionForm(input), {
       headers: { "Content-Type": undefined },
     });
+  },
+
+  // Edits a point the student added: every field is sent (full replace).
+  async updateUserQuestion(id: number, input: UpdateUserQuestionInput): Promise<void> {
+    await axiosInstance.put(`${QUESTION_API_ROUTES.USER_QUESTION}/${id}`, await buildQuestionForm(input), {
+      headers: { "Content-Type": undefined },
+    });
+  },
+
+  // Deletes a point the student added (frees its slot in the plan's limit).
+  async deleteUserQuestion(id: number): Promise<void> {
+    await axiosInstance.delete(`${QUESTION_API_ROUTES.USER_QUESTION}/${id}`);
   },
 
   // The AI reads a photo and fills in ONE point. Nothing is saved; the

@@ -3,13 +3,15 @@
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { X } from "lucide-react";
-import { useAddUserQuestion } from "@/app/hooks/useAddQuestion";
-import { getApiErrorMessage } from "@/app/lib/api-error";
+import { useAddUserQuestion, useUpdateUserQuestion } from "@/app/hooks/useAddQuestion";
+import { getApiErrorMessage, getApiErrorStatus } from "@/app/lib/api-error";
 import type { QuestionCategoryValue } from "@/app/constants/question.constants";
 import {
   emptyQuestionDraft,
   hasDraftErrors,
+  informationToDraft,
   questionDraftToInput,
+  questionDraftToUpdateInput,
   validateQuestionDraft,
   type QuestionDraft,
 } from "@/app/lib/question-draft";
@@ -26,36 +28,68 @@ interface AddQuestionDialogProps {
   // Start from a filled-in question (e.g. one the AI read from a photo)
   // instead of an empty form.
   initialDraft?: QuestionDraft;
+  // Edit mode: a point the student added (PUT, full replace).
+  editing?: LessonInformation;
   onCreated: (category: QuestionCategoryValue) => void;
   onCancel: () => void;
 }
 
 // Popup for POST /questions/add-user-question: one information row (title,
 // description, explanation, optional media) with its MCQ card, and an
-// optional fill-in-the-blank card behind a toggle.
+// optional fill-in-the-blank card behind a toggle. With `editing`, the same
+// form edits the student's own point (PUT /questions/user-question/{id}).
 export const AddQuestionDialog = ({
   lessonId,
   defaultCategory,
   displayOrder,
   initialDraft,
+  editing,
   onCreated,
   onCancel,
 }: AddQuestionDialogProps) => {
   const { t } = useI18n();
   const addQuestion = useAddUserQuestion(String(lessonId));
+  const updateQuestion = useUpdateUserQuestion(String(lessonId));
+  const isSaving = addQuestion.isPending || updateQuestion.isPending;
   const [draft, setDraft] = useState<QuestionDraft>(
-    () => initialDraft ?? emptyQuestionDraft(defaultCategory)
+    () =>
+      (editing && informationToDraft(editing)) ?? initialDraft ?? emptyQuestionDraft(defaultCategory)
   );
   // Errors only show once the student has tried to submit — or right away
   // for a prefilled draft, so whatever the AI left out stands out.
-  const [submitted, setSubmitted] = useState(!!initialDraft);
+  const [submitted, setSubmitted] = useState(!!initialDraft || !!editing);
 
   const errors = validateQuestionDraft(draft);
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (hasDraftErrors(errors) || addQuestion.isPending) return;
+    if (hasDraftErrors(errors) || isSaving) return;
+
+    if (editing) {
+      updateQuestion.mutate(
+        {
+          id: editing.informationID,
+          input: questionDraftToUpdateInput(draft, lessonId, editing.displayOrder),
+        },
+        {
+          onSuccess: () => {
+            toastSuccess("تم تعديل المعلومة", "Point updated");
+            onCreated(draft.category);
+          },
+          onError: (error) => {
+            // → deleted elsewhere (or not theirs): close, the list refetches
+            if (getApiErrorStatus(error) === 404) {
+              toast.error(t("هذه المعلومة لم تعد موجودة", "This point no longer exists"));
+              onCancel();
+              return;
+            }
+            toast.error(getApiErrorMessage(error));
+          },
+        }
+      );
+      return;
+    }
 
     addQuestion.mutate(questionDraftToInput(draft, lessonId, displayOrder), {
       onSuccess: () => {
@@ -81,7 +115,11 @@ export const AddQuestionDialog = ({
         {/* Header */}
         <div className="flex items-center justify-between gap-4 border-b border-zinc-100 px-6 py-4 dark:border-zinc-800">
           <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-            {initialDraft ? t("راجع المعلومة قبل الحفظ", "Review the point before saving") : t("إضافة معلومة", "Add a point")}
+            {editing
+              ? t("تعديل المعلومة", "Edit point")
+              : initialDraft
+                ? t("راجع المعلومة قبل الحفظ", "Review the point before saving")
+                : t("إضافة معلومة", "Add a point")}
           </h2>
           <button
             type="button"
@@ -115,10 +153,16 @@ export const AddQuestionDialog = ({
           </button>
           <button
             type="submit"
-            disabled={addQuestion.isPending}
+            disabled={isSaving}
             className="flex-1 rounded-full bg-blue-600 dark:bg-blue-700 px-5 py-2.5 font-semibold text-white transition hover:bg-blue-700 dark:hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {addQuestion.isPending ? t("جاري الإضافة...", "Adding...") : t("إضافة المعلومة", "Add the point")}
+            {editing
+              ? isSaving
+                ? t("جاري الحفظ...", "Saving...")
+                : t("حفظ", "Save")
+              : isSaving
+                ? t("جاري الإضافة...", "Adding...")
+                : t("إضافة المعلومة", "Add the point")}
           </button>
         </div>
       </form>

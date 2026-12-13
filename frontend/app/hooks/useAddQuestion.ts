@@ -16,6 +16,26 @@ export const useAddUserQuestion = (lessonId: string) => {
   });
 };
 
+export const useUpdateUserQuestion = (lessonId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: UpdateUserQuestionInput }) =>
+      questionService.updateUserQuestion(id, input),
+    // → refetch on 404 too: the point is already gone
+    onSettled: () => queryClient.invalidateQueries({ queryKey: lessonInformationKey(lessonId) }),
+  });
+};
+
+export const useDeleteUserQuestion = (lessonId: string) => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: number) => questionService.deleteUserQuestion(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: lessonInformationKey(lessonId) }),
+  });
+};
+
 // Generates the questions and turns them into editable drafts (decoding the
 // images) in one step, so the waiting screen covers both. Nothing to
 // invalidate: they aren't saved yet — they go to the review page first.

@@ -4,10 +4,13 @@ import {
   emptyQuestionDraft,
   readImageAnswer,
   hasDraftErrors,
+  informationToDraft,
   questionDraftToInput,
+  questionDraftToUpdateInput,
   validateQuestionDraft,
   type AiGeneratedQuestion,
 } from "./question-draft";
+import { buildQuestionForm } from "../services/question.service";
 
 // Smallest JPEG header — enough for the signature sniff; the JPEG path
 // never decodes it.
@@ -170,5 +173,74 @@ describe("readImageAnswer", () => {
     expect(readImageAnswer(question)).toEqual([question]);
     expect(readImageAnswer(null)).toEqual([]);
     expect(readImageAnswer({ fileName: "a.jpg" })).toEqual([]);
+  });
+});
+
+describe("editing a saved point", () => {
+  const saved: LessonInformation = {
+    informationID: 9,
+    lessonID: 7,
+    displayOrder: 3,
+    informationCategoryKey: "extra",
+    informationCategory: "extra",
+    title: "Newton",
+    description: "First law",
+    isMine: true,
+    infoCard: {
+      title: "Newton",
+      explanation: "A body keeps its motion.",
+      imageUrl: "https://cdn/x.jpg",
+      audioUrl: null,
+      videoUrl: null,
+    },
+    mcqCard: { text: "What is inertia?", options: ["a", "b", "c"], correctAnswer: "b" },
+    fibCard: { text: "Inertia ____", correctText: ["resists"] },
+  };
+
+  it("fills the form from the saved point", () => {
+    const draft = informationToDraft(saved);
+
+    expect(draft).toMatchObject({
+      category: "extra",
+      title: "Newton",
+      description: "First law",
+      explanation: "A body keeps its motion.",
+      existingImageUrl: "https://cdn/x.jpg",
+      existingAudioUrl: null,
+      options: ["a", "b", "c"],
+      correctIndex: 1,
+      withFib: true,
+      correctTexts: ["resists"],
+    });
+    expect(hasDraftErrors(validateQuestionDraft(draft))).toBe(false);
+  });
+
+  it("keeps a saved file, removes it once cleared, and never removes a replaced one", () => {
+    const draft = informationToDraft(saved);
+
+    expect(questionDraftToUpdateInput(draft, 7, 3).removeImage).toBe(false);
+    expect(questionDraftToUpdateInput({ ...draft, existingImageUrl: null }, 7, 3).removeImage).toBe(true);
+
+    const replaced = { ...draft, existingImageUrl: null, image: new File(["x"], "n.jpg") };
+    expect(questionDraftToUpdateInput(replaced, 7, 3).removeImage).toBe(false);
+  });
+
+  it("sends every field plus the remove flags (full replace)", async () => {
+    const input = questionDraftToUpdateInput({ ...informationToDraft(saved), existingImageUrl: null }, 7, 3);
+    const form = await buildQuestionForm(input);
+
+    expect(form.get("LessonID")).toBe("7");
+    expect(form.get("QuestionCategory")).toBe("extra");
+    expect(form.get("Description")).toBe("First law");
+    expect(form.getAll("AnswerOptions")).toEqual(["a", "b", "c"]);
+    expect(form.get("CorrectAnswer")).toBe("b");
+    expect(form.getAll("CorrectText")).toEqual(["resists"]);
+    expect(form.get("RemoveImage")).toBe("true");
+    expect(form.get("RemoveAudio")).toBe("true");
+  });
+
+  it("sends no remove flags when adding", async () => {
+    const form = await buildQuestionForm(questionDraftToInput(informationToDraft(saved), 7, 3));
+    expect(form.has("RemoveImage")).toBe(false);
   });
 });

@@ -50,12 +50,15 @@ export function useImagePreview(file: File | null) {
 
 // Optional single-file picker (image / audio). Shows the chosen file — with
 // a thumbnail for images — and lets the student replace or clear it.
+// Editing: the saved file (existingUrl) shows until replaced or removed.
 const FilePicker = ({
   label,
   accept,
   icon,
   file,
   preview,
+  existingUrl,
+  onClearExisting,
   onChange,
 }: {
   label: string;
@@ -63,16 +66,21 @@ const FilePicker = ({
   icon: ReactNode;
   file: File | null;
   preview?: boolean;
+  existingUrl?: string | null;
+  onClearExisting?: () => void;
   onChange: (file: File | null) => void;
 }) => {
   const { t } = useI18n();
-  const url = useImagePreview(preview ? file : null);
+  const localUrl = useImagePreview(preview ? file : null);
+  // → a new file wins; otherwise the saved one
+  const url = file ? localUrl : preview ? (existingUrl ?? null) : null;
+  const name = file?.name ?? t("الملف الحالي", "Current file");
   const [enlarged, setEnlarged] = useState(false);
 
   return (
     <div className={labelClass}>
       {label}
-      {file ? (
+      {file || existingUrl ? (
         <div className="mt-1 flex items-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800">
           {url ? (
             <button
@@ -98,13 +106,13 @@ const FilePicker = ({
               className="flex-1 truncate text-start font-normal hover:text-blue-600 dark:hover:text-blue-400"
               dir="auto"
             >
-              {file.name}
+              {name}
             </button>
           ) : (
-            <span className="flex-1 truncate font-normal" dir="auto">{file.name}</span>
+            <span className="flex-1 truncate font-normal" dir="auto">{name}</span>
           )}
           {url && enlarged && (
-            <ImageLightbox src={url} caption={file.name} onClose={() => setEnlarged(false)} />
+            <ImageLightbox src={url} caption={name} onClose={() => setEnlarged(false)} />
           )}
           <label className="cursor-pointer text-xs font-medium text-blue-600 hover:text-blue-700 dark:hover:text-blue-300 dark:text-blue-400">
             {t("تغيير", "Change")}
@@ -117,7 +125,8 @@ const FilePicker = ({
           </label>
           <button
             type="button"
-            onClick={() => onChange(null)}
+            // → a new file goes back to the saved one; then the saved one goes
+            onClick={() => (file ? onChange(null) : onClearExisting?.())}
             aria-label={t(`إزالة ${label}`, `Remove ${label}`)}
             className="rounded-full p-1 text-zinc-400 transition hover:bg-zinc-200 hover:text-zinc-700 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
           >
@@ -248,6 +257,8 @@ export const QuestionFields = ({
                 icon={<ImageIcon className="size-4 shrink-0" />}
                 file={draft.image}
                 preview
+                existingUrl={draft.existingImageUrl}
+                onClearExisting={() => onChange({ existingImageUrl: null })}
                 onChange={(image) => onChange({ image })}
               />
               <FilePicker
@@ -255,6 +266,8 @@ export const QuestionFields = ({
                 accept="audio/*"
                 icon={<Music className="size-4 shrink-0" />}
                 file={draft.audio}
+                existingUrl={draft.existingAudioUrl}
+                onClearExisting={() => onChange({ existingAudioUrl: null })}
                 onChange={(audio) => onChange({ audio })}
               />
             </div>

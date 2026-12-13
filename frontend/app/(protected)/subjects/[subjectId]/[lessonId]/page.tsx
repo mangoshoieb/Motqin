@@ -12,7 +12,10 @@ import { InfoCardDialog } from "@/components/InfoCardDialog";
 import { StartQuizButton } from "@/components/StartQuizButton";
 import { IgnoredQuestions } from "@/components/IgnoredQuestions";
 import { useIgnoreQuestion, useRestoreQuestion } from "@/app/hooks/useIgnoredQuestions";
-import { getApiErrorMessage } from "@/app/lib/api-error";
+import { getApiErrorMessage, getApiErrorStatus } from "@/app/lib/api-error";
+import { useDeleteUserQuestion } from "@/app/hooks/useAddQuestion";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { toastSuccess } from "@/app/lib/success-toast";
 import { AddQuestionDialog } from "@/components/AddQuestionDialog";
 import { AiQuestionsDialog, type GeneratedQuestion } from "@/components/AiQuestionsDialog";
 import { useAiQuestionsReviewStore } from "@/app/lib/ai-questions-review.store";
@@ -50,6 +53,9 @@ const LessonQuestionsPage = () => {
   );
   const [openInfo, setOpenInfo] = useState<LessonInformation | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  // The student's own point being edited / about to be deleted.
+  const [editing, setEditing] = useState<LessonInformation | null>(null);
+  const [deleting, setDeleting] = useState<LessonInformation | null>(null);
   // A question the AI filled in from a photo, opened in the add popup.
   const [prefilledDraft, setPrefilledDraft] = useState<QuestionDraft | null>(null);
   const startReview = useAiQuestionsReviewStore((state) => state.start);
@@ -73,6 +79,21 @@ const LessonQuestionsPage = () => {
   const ignoreQuestion = useIgnoreQuestion(lessonId);
   const restoreQuestion = useRestoreQuestion(lessonId);
   const canIgnore = (item: LessonInformation) => !lesson?.isMine && item.isMine !== true;
+
+  // The student's own points: edit / delete instead of ignore.
+  const deleteQuestion = useDeleteUserQuestion(lessonId);
+  const confirmDelete = () => {
+    if (!deleting) return;
+    deleteQuestion.mutate(deleting.informationID, {
+      onSuccess: () => toastSuccess("تم حذف المعلومة", "Point deleted"),
+      // → 404: already gone; the list refetches either way
+      onError: (error) =>
+        getApiErrorStatus(error) === 404
+          ? toast.error(t("هذه المعلومة لم تعد موجودة", "This point no longer exists"))
+          : toast.error(getApiErrorMessage(error)),
+    });
+    setDeleting(null);
+  };
   const handleIgnore = (item: LessonInformation) =>
     ignoreQuestion.mutate(item, {
       onSuccess: () =>
@@ -253,6 +274,8 @@ const LessonQuestionsPage = () => {
                 ignoreQuestion.variables?.informationID === item.informationID
               }
               onOpen={setOpenInfo}
+              onEdit={item.isMine ? setEditing : undefined}
+              onDelete={item.isMine ? setDeleting : undefined}
             />
           ))
         )}
@@ -272,6 +295,34 @@ const LessonQuestionsPage = () => {
             setActiveCategory(category);
           }}
           onCancel={closeAddDialog}
+        />
+      )}
+
+      {editing && (
+        <AddQuestionDialog
+          lessonId={Number(lessonId)}
+          defaultCategory={activeCategory}
+          displayOrder={editing.displayOrder}
+          editing={editing}
+          onCreated={(category) => {
+            setEditing(null);
+            setActiveCategory(category);
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title={t("حذف المعلومة؟", "Delete this point?")}
+          message={t(
+            "ستُحذف المعلومة وأسئلتها من الدرس، ولا يمكن التراجع عن ذلك.",
+            "The point and its questions leave the lesson. This can't be undone."
+          )}
+          confirmLabel={t("حذف", "Delete")}
+          cancelLabel={t("إلغاء", "Cancel")}
+          onConfirm={confirmDelete}
+          onCancel={() => setDeleting(null)}
         />
       )}
 
