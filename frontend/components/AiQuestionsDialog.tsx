@@ -2,12 +2,13 @@
 
 import { useState, type DragEvent } from "react";
 import { toast } from "sonner";
-import { ImageIcon, Sparkles, UploadCloud, X } from "lucide-react";
+import { Crop, ImageIcon, Sparkles, UploadCloud, X } from "lucide-react";
 import { useGenerateQuestionFromImage } from "@/app/hooks/useAddQuestion";
 import type { QuestionDraft } from "@/app/lib/question-draft";
 import { getApiErrorMessage, isAuthGateError } from "@/app/lib/api-error";
 import { cn } from "@/app/lib/utils";
 import { useI18n } from "@/app/hooks/useI18n";
+import { PhotoFocusEditor } from "@/components/PhotoFocusEditor";
 
 // A photo the AI reads (a textbook page, a worksheet question…).
 const ACCEPT = "image/*";
@@ -32,6 +33,8 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
   const { t } = useI18n();
   const generate = useGenerateQuestionFromImage();
   const [file, setFile] = useState<File | null>(null);
+  // The photo in the focus editor (crop + pen) before it's used.
+  const [focusing, setFocusing] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
 
   const pickFile = (picked: File | null | undefined) => {
@@ -40,7 +43,8 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
       toast.error(t("الملف غير مدعوم. اختر صورة.", "This file isn't supported. Choose an image."));
       return;
     }
-    setFile(picked);
+    // → the focus editor first; its result becomes the file
+    setFocusing(picked);
   };
 
   const handleDrop = (event: DragEvent) => {
@@ -79,7 +83,10 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
       <div
         onClick={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.key === "Escape" && close()}
-        className="w-full max-w-md overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50 shadow-xl shadow-indigo-500/10 dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-zinc-900 dark:to-blue-950/40"
+        className={cn(
+          "w-full overflow-hidden rounded-3xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50 shadow-xl shadow-indigo-500/10 dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-zinc-900 dark:to-blue-950/40",
+          focusing ? "max-w-2xl" : "max-w-md"
+        )}
       >
         <div className="flex items-start justify-between gap-4 px-6 pt-6">
           <div className="flex items-center gap-3">
@@ -107,12 +114,32 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
         </div>
 
         <div className="px-6 py-5">
-          {file ? (
+          {focusing ? (
+            <PhotoFocusEditor
+              file={focusing}
+              onDone={(focused) => {
+                setFile(focused);
+                setFocusing(null);
+              }}
+              onCancel={() => setFocusing(null)}
+            />
+          ) : file ? (
             <div className="flex items-center gap-3 rounded-2xl border border-indigo-200 bg-white/80 px-4 py-3 dark:border-indigo-900 dark:bg-zinc-900/60">
               <ImageIcon className="size-5 shrink-0 text-indigo-600 dark:text-indigo-400" />
               <span className="flex-1 truncate text-sm text-zinc-800 dark:text-zinc-200" dir="auto">
                 {file.name}
               </span>
+              {!generate.isPending && (
+                <button
+                  type="button"
+                  onClick={() => setFocusing(file)}
+                  aria-label={t("تعديل التركيز", "Edit the focus")}
+                  title={t("قصّ وتغطية", "Crop and cover")}
+                  className="rounded-full p-1 text-zinc-400 transition hover:bg-zinc-100 hover:text-indigo-600 dark:hover:bg-zinc-800 dark:hover:text-indigo-400"
+                >
+                  <Crop className="size-4" />
+                </button>
+              )}
               {!generate.isPending && (
                 <button
                   type="button"
@@ -143,7 +170,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
               <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                 {t("اسحب الصورة هنا أو اضغط للاختيار", "Drag the image here or click to choose")}
               </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("ركز على المعلومة التي تريدها", "Focus on the point you want")}</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("بعد الاختيار: قصّ الصورة وغطِّ النص غير المهم", "Next: crop it and cover the text you don't need")}</span>
               <input
                 type="file"
                 accept={ACCEPT}
@@ -154,7 +181,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
           )}
         </div>
 
-        <div className="px-6 pb-6">
+        <div className={cn("px-6 pb-6", focusing && "hidden")}>
           <button
             type="button"
             onClick={handleGenerate}
