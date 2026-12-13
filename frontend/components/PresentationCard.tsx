@@ -26,11 +26,13 @@ export const PresentationCard = ({ item, className }: PresentationCardProps) => 
       </span>
 
       {item.title && (
-        <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-3">{item.title}</p>
+        <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-3" dir="auto">
+          {item.title}
+        </p>
       )}
 
       {item.description && (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4 whitespace-pre-wrap">
+        <p className="text-sm text-zinc-600 dark:text-zinc-400 mb-4 whitespace-pre-wrap" dir="auto">
           {item.description}
         </p>
       )}

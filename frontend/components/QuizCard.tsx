@@ -102,7 +102,7 @@ export const QuizCard = ({
             )}
           </div>
 
-          <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-6">
+          <p className="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-6" dir="auto">
             {form.questionType === "FillInTheBlankQuestion" ? (
               <FibPrompt text={form.questionText} />
             ) : (
@@ -116,6 +116,7 @@ export const QuizCard = ({
                 <button
                   key={option}
                   type="button"
+                  dir="auto"
                   onClick={() => onAnswerChange(option)}
                   className={cn(
                     "text-start px-4 py-3 rounded-xl border transition",
@@ -130,6 +131,7 @@ export const QuizCard = ({
             ) : (
               <input
                 type="text"
+                dir="auto"
                 value={answer}
                 onChange={(e) => onAnswerChange(e.target.value)}
                 onKeyDown={(e) => {
@@ -165,7 +167,9 @@ export const QuizCard = ({
 
           <div className="flex-1 flex flex-col gap-4">
             {question.description && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-400">{question.description}</p>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400" dir="auto">
+                {question.description}
+              </p>
             )}
 
             {question.imageUrl && (

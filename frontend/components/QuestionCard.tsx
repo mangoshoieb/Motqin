@@ -3,6 +3,7 @@
 import { CheckCircle2 , CircleArrowLeft, ImageIcon, Volume2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { useI18n } from "@/app/hooks/useI18n";
+import { textDirOf } from "@/app/lib/text-direction";
 
 interface QuestionCardProps {
   information: LessonInformation;
@@ -21,7 +22,8 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
   const { t } = useI18n();
   const { infoCard, mcqCard } = information;
   const title = information.title || infoCard?.title || mcqCard?.text || t("معلومة بدون عنوان", "Untitled fact");
-  const description = infoCard?.explanation;
+  // → the card shows the Description; the Explanation is in the info card
+  const description = information.description?.trim() || infoCard?.explanation;
   const finished = !!information.isFinished;
 
   return (
@@ -50,7 +52,8 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
       )}
 
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
+        {/* → the title line (with its pill) sits on its text's side */}
+        <div className="flex flex-wrap items-center gap-2" dir={textDirOf(title)}>
           <span className="font-medium text-zinc-900 dark:text-zinc-100" dir="auto">
             {title}
           </span>

@@ -88,16 +88,22 @@ interface Lesson {
     informationID: number;
     lessonID: number;
     displayOrder: number;
+    // basics / important / extra, as the backend sends it.
+    informationCategoryKey?: string;
+    // The tab it was loaded for (set by questionService, a key too).
     informationCategory: string | null;
     title: string | null;
+    // The short text shown on the lesson card (the Explanation is the
+    // info card's).
+    description?: string | null;
     infoCard: LessonInfoCard | null;
     mcqCard: LessonMcqCard | null;
     fibCard: LessonFibCard | null;
     // Whether this student has already finished the question (sent by
     // /questions/customized-by-category-and-lesson).
     isFinished?: boolean;
-    // A question the student added themselves. Not sent yet — when it is,
-    // only the other (system) questions can be ignored.
+    // A point the student added themselves: they can edit / delete it;
+    // only the other (system) points can be ignored.
     isMine?: boolean;
   }
 
