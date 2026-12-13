@@ -35,7 +35,7 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       >
         <EyeOff className="size-4 text-zinc-400" />
         <span className="flex-1 text-start">
-          {t("المعلومات المتجاهلة", "Ignored facts")} <span className="tabular-nums text-zinc-400">({ignored.length})</span>
+          {t("المعلومات المتجاهلة", "Ignored points")} <span className="tabular-nums text-zinc-400">({ignored.length})</span>
         </span>
         <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
           {open ? t("إخفاء", "Hide") : t("عرض", "Show")}
@@ -46,12 +46,12 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
       {open && (
         <div className="flex flex-col gap-3 border-t border-dashed border-zinc-300 px-5 pb-5 pt-4 dark:border-zinc-700">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {t("المعلومات التي تستعيدها تعود إلى قائمة الدرس مع أسئلتها، وتُضاف إلى المراجعة الحالية.", "Facts you restore go back to the lesson list with their questions and join the current review.")}
+            {t("المعلومات التي تستعيدها تعود إلى قائمة الدرس مع أسئلتها، وتُضاف إلى المراجعة الحالية.", "Points you restore go back to the lesson list with their questions and join the current review.")}
           </p>
 
           {ignored.map((question) => {
             const title =
-              question.title || question.infoCard?.title || question.mcqCard?.text || t("معلومة بدون عنوان", "Untitled fact");
+              question.title || question.infoCard?.title || question.mcqCard?.text || t("معلومة بدون عنوان", "Untitled point");
             const restoring = restore.isPending && restore.variables?.informationID === question.informationID;
 
             return (
@@ -74,7 +74,7 @@ export const IgnoredQuestions = ({ lessonId, category }: IgnoredQuestionsProps) 
                   disabled={restoring}
                   onClick={() =>
                     restore.mutate(question, {
-                      onSuccess: () => toastSuccess("تمت استعادة المعلومة", "Fact restored"),
+                      onSuccess: () => toastSuccess("تمت استعادة المعلومة", "Point restored"),
                       onError: (error) => toast.error(getApiErrorMessage(error)),
                     })
                   }

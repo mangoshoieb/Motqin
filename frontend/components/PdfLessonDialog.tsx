@@ -47,7 +47,7 @@ export const PdfLessonDialog = ({ isPending = false, onSubmit, onCancel }: PdfLe
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">{t("إنشاء درس من PDF", "Create a lesson from a PDF")}</h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t("الخطوة 1 من 2: عنوان الدرس، ثم ترفع الملف ويستخرج الذكاء الاصطناعي المعلومات وأسئلتها.", "Step 1 of 2: the lesson title; then you upload the file and AI extracts the facts and their questions.")}
+                {t("الخطوة 1 من 2: عنوان الدرس، ثم ترفع الملف ويستخرج الذكاء الاصطناعي المعلومات وأسئلتها.", "Step 1 of 2: the lesson title; then you upload the file and AI extracts the points and their questions.")}
               </p>
             </div>
           </div>

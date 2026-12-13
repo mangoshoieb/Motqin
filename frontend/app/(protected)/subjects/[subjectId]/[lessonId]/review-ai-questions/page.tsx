@@ -221,7 +221,7 @@ const ReviewAiQuestionsPage = () => {
     const removed = remove(key);
     if (!removed) return;
     if (key === activeKey) setActiveKey(neighbour?.key ?? null);
-    toast(t("تم حذف المعلومة", "Fact deleted"), {
+    toast(t("تم حذف المعلومة", "Point deleted"), {
       action: {
         label: t("تراجع", "Undo"),
         onClick: () => {
@@ -311,9 +311,9 @@ const ReviewAiQuestionsPage = () => {
         <span className="flex size-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300">
           <Sparkles className="size-6" />
         </span>
-        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد معلومات للمراجعة", "No facts to review")}</h1>
+        <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد معلومات للمراجعة", "No points to review")}</h1>
         <p className="max-w-sm text-sm text-zinc-500 dark:text-zinc-400">
-          {t("المعلومات المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.", "Generated facts only stay here until you save them, and the page was closed or refreshed before saving. You can generate them again from the lesson page.")}
+          {t("المعلومات المولّدة تبقى هنا حتى تحفظها فقط، وقد أُغلقت الصفحة أو حُدّثت قبل الحفظ. يمكنك توليدها مرة أخرى من صفحة الدرس.", "Generated points only stay here until you save them, and the page was closed or refreshed before saving. You can generate them again from the lesson page.")}
         </p>
         <Link
           href={lessonHref}
@@ -333,7 +333,7 @@ const ReviewAiQuestionsPage = () => {
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold text-blue-950 dark:text-blue-100">
               <Sparkles className="size-6 text-indigo-500 dark:text-indigo-400" />
-              {t("مراجعة المعلومات المولّدة", "Review the generated facts")}
+              {t("مراجعة المعلومات المولّدة", "Review the generated points")}
             </h1>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               {lessonTitle && <>{t("درس:", "Lesson:")} {lessonTitle} · </>}
@@ -345,7 +345,7 @@ const ReviewAiQuestionsPage = () => {
               )}
             </p>
             <p className="mt-1 text-xs text-zinc-400">
-              {t("هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي معلومة من القائمة، وعدّل أي نص فيها مباشرة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.", "This is how each fact will look in a review session. Scroll through the cards or jump to any fact from the list, edit any text right in place, open the questions under any card to edit them, then save to add them to the lesson.")}
+              {t("هكذا ستظهر كل معلومة في جلسة المراجعة. مرّر بين البطاقات أو انتقل إلى أي معلومة من القائمة، وعدّل أي نص فيها مباشرة، وافتح الأسئلة تحت أي بطاقة لتعديلها، ثم احفظ لتُضاف إلى الدرس.", "This is how each point will look in a review session. Scroll through the cards or jump to any point from the list, edit any text right in place, open the questions under any card to edit them, then save to add them to the lesson.")}
             </p>
           </div>
 
@@ -356,7 +356,7 @@ const ReviewAiQuestionsPage = () => {
           <div className="flex flex-col gap-12 pb-8">
             {visible.length === 0 ? (
               <p className="py-8 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                {t("لا توجد معلومات في هذا التصنيف.", "No facts in this category.")}
+                {t("لا توجد معلومات في هذا التصنيف.", "No points in this category.")}
               </p>
             ) : (
               visible.map((item) => (
@@ -419,13 +419,13 @@ const ReviewAiQuestionsPage = () => {
             <div
               ref={navRef}
               role="tablist"
-              aria-label={t("المعلومات", "Facts")}
+              aria-label={t("المعلومات", "Points")}
               aria-orientation="vertical"
               className="flex gap-1.5 overflow-x-auto pb-1 lg:min-h-0 lg:flex-1 lg:flex-col lg:gap-1 lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0"
             >
               {visible.map((item) => {
                 const isActive = item.key === active?.key;
-                const title = item.draft.title.trim() || item.draft.mcqText.trim() || t("معلومة بدون عنوان", "Untitled fact");
+                const title = item.draft.title.trim() || item.draft.mcqText.trim() || t("معلومة بدون عنوان", "Untitled point");
                 return (
                   <button
                     key={item.key}
@@ -527,8 +527,8 @@ const ReviewAiQuestionsPage = () => {
 
       {confirmCancel && (
         <ConfirmDialog
-          title={t("تجاهل المعلومات المولّدة؟", "Discard the generated facts?")}
-          message={t("لن تُحفظ هذه المعلومات وأسئلتها، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا.", "These facts and their questions won't be saved, and you'll need to generate them again if you want them later.")}
+          title={t("تجاهل المعلومات المولّدة؟", "Discard the generated points?")}
+          message={t("لن تُحفظ هذه المعلومات وأسئلتها، وستحتاج إلى توليدها من جديد إذا أردتها لاحقًا.", "These points and their questions won't be saved, and you'll need to generate them again if you want them later.")}
           confirmLabel={t("تجاهل", "Discard")}
           cancelLabel={t("متابعة المراجعة", "Keep reviewing")}
           onConfirm={() => discardAndLeave(lessonHref)}
@@ -539,7 +539,7 @@ const ReviewAiQuestionsPage = () => {
       {pendingHref && (
         <ConfirmDialog
           title={t("مغادرة دون حفظ؟", "Leave without saving?")}
-          message={t("المعلومات المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة.", "The generated facts aren't saved yet, and you'll lose them if you leave this page.")}
+          message={t("المعلومات المولّدة لم تُحفظ بعد، وستفقدها إذا غادرت هذه الصفحة.", "The generated points aren't saved yet, and you'll lose them if you leave this page.")}
           confirmLabel={t("مغادرة", "Leave")}
           cancelLabel={t("البقاء", "Stay")}
           onConfirm={() => {

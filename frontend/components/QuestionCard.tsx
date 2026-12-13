@@ -21,7 +21,7 @@ interface QuestionCardProps {
 export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: QuestionCardProps) => {
   const { t } = useI18n();
   const { infoCard, mcqCard } = information;
-  const title = information.title || infoCard?.title || mcqCard?.text || t("معلومة بدون عنوان", "Untitled fact");
+  const title = information.title || infoCard?.title || mcqCard?.text || t("معلومة بدون عنوان", "Untitled point");
   // → the card shows the Description; the Explanation is in the info card
   const description = information.description?.trim() || infoCard?.explanation;
   const finished = !!information.isFinished;
@@ -65,7 +65,7 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
         </div>
 
         <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400" dir="auto">
-          {description || t("لا يوجد شرح لهذه المعلومة", "This fact has no explanation")}
+          {description || t("لا يوجد وصف لهذه المعلومة", "This point has no description")}
         </p>
 
         {(infoCard?.imageUrl || infoCard?.audioUrl) && (
@@ -96,7 +96,7 @@ export const QuestionCard = ({ information, onIgnore, isIgnoring, onOpen }: Ques
           }}
           className="shrink-0 rounded-full px-3 py-1.5 text-xs font-medium text-red-800 transition hover:bg-red-200 hover:text-zinc-800 disabled:opacity-50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
-          {isIgnoring ? t("جاري التجاهل...", "Ignoring...") : t("تجاهل هذه المعلومة", "Ignore this fact")}
+          {isIgnoring ? t("جاري التجاهل...", "Ignoring...") : t("تجاهل هذه المعلومة", "Ignore this point")}
         </button>
       )}
     </div>

@@ -158,11 +158,11 @@ export const STUDENT_CARD_GROUPS: { group: string; title: string; rows: CardFeat
     rows: [
       { get label() { return tx("فترات تكرار حسب المادة", "Review intervals per subject"); } },
       {
-        get label(): [string, string] { return [tx("صورة", "Image"), tx("معلومة", "fact")]; },
+        get label(): [string, string] { return [tx("صورة", "Image"), tx("معلومة", "point")]; },
         feature: "AiImageQuestion",
       },
       {
-        get label(): [string, string] { return ["PDF", tx("معلومات جاهزة", "ready facts")]; },
+        get label(): [string, string] { return ["PDF", tx("معلومات جاهزة", "ready points")]; },
         feature: "AiPdfQuestions",
       },
       { get label() { return tx("إنشاء مواد مخصصة", "Create your own subjects"); }, feature: "CustomSubjects" },

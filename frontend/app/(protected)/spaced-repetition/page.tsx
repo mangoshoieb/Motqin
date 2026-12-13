@@ -404,7 +404,7 @@ export default function SpacedRepetitionTablePage() {
             <BrainCircuit className="size-8 text-violet-500 dark:text-violet-400" />
             <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("لا توجد مراجعات متباعدة بعد", "No spaced reviews yet")}</p>
             <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              {t("عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا في الأوقات المناسبة لتثبيت المعلومة.", "When you finish a session on any lesson, we schedule its reviews here at the right times to lock in the facts.")}
+              {t("عندما تُنهي جلسة على أي درس، سنجدول مراجعاته هنا في الأوقات المناسبة لتثبيت المعلومة.", "When you finish a session on any lesson, we schedule its reviews here at the right times to lock in the points.")}
             </p>
           </div>
         ) : shown.length === 0 ? (

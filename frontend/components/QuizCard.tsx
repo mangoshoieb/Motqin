@@ -94,7 +94,7 @@ export const QuizCard = ({
               <button
                 type="button"
                 onClick={() => setIsFlipped(true)}
-                title={t("عرض المعلومات المساعدة", "Show the helper facts")}
+                title={t("عرض المعلومات المساعدة", "Show the helper points")}
                 className="flex items-center justify-center size-9 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-blue-600 transition dark:hover:bg-zinc-800 dark:hover:text-blue-400 shrink-0"
               >
                 <Eye className="size-5" />
@@ -152,13 +152,13 @@ export const QuizCard = ({
         >
           <div className="flex items-start justify-between gap-3 mb-4">
             <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              {t("معلومات مساعدة", "Helper facts")}
+              {t("معلومات مساعدة", "Helper points")}
             </h3>
 
             <button
               type="button"
               onClick={() => setIsFlipped(false)}
-              title={t("العودة إلى المعلومة", "Back to the fact")}
+              title={t("العودة إلى المعلومة", "Back to the point")}
               className="flex items-center justify-center size-9 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-blue-600 transition dark:hover:bg-zinc-800 dark:hover:text-blue-400 shrink-0"
             >
               <EyeOff className="size-5" />
@@ -185,7 +185,7 @@ export const QuizCard = ({
 
             {!hasInfo && (
               <p className="text-sm text-zinc-400 dark:text-zinc-500">
-                {t("لا توجد معلومات إضافية لهذا السؤال", "No extra facts for this question")}
+                {t("لا توجد معلومات إضافية لهذا السؤال", "No extra points for this question")}
               </p>
             )}
           </div>

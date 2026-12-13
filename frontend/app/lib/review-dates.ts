@@ -36,5 +36,5 @@ export const daysPhrase = (n: number): string =>
 export const informationPhrase = (n: number): string =>
   tx(
     n === 1 ? "معلومة واحدة" : n === 2 ? "معلومتان" : n <= 10 ? `${n} معلومات` : `${n} معلومة`,
-    n === 1 ? "1 fact" : `${n} facts`,
+    n === 1 ? "1 point" : `${n} points`,
   );

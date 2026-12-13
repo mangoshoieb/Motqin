@@ -110,7 +110,7 @@ export const StartQuizButton = ({
             <span>
               <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{mainLabel}</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                {hasProgress ? t("تابع من حيث توقفت", "Pick up where you left off") : t("ابدأ معلومات هذه الفئة", "Start this category's facts")}
+                {hasProgress ? t("تابع من حيث توقفت", "Pick up where you left off") : t("ابدأ معلومات هذه الفئة", "Start this category's points")}
               </span>
             </span>
           </Link>
@@ -127,7 +127,7 @@ export const StartQuizButton = ({
             <span>
               <span className="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{t("البدء من جديد", "Start over")}</span>
               <span className="block text-xs text-zinc-500 dark:text-zinc-400">
-                {t("تعود كل معلومات هذه الفئة إلى غير مكتملة", "Every fact in this category goes back to not done")}
+                {t("تعود كل معلومات هذه الفئة إلى غير مكتملة", "Every point in this category goes back to not done")}
               </span>
             </span>
           </button>
@@ -137,7 +137,7 @@ export const StartQuizButton = ({
       {confirmRestart && (
         <ConfirmDialog
           title={t("البدء من جديد؟", "Start over?")}
-          message={t("ستعود كل المعلومات التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ من أولها. موعد مراجعتك القادمة لن يتغير.", "Every fact you finished in this category goes back to not done and you start from the beginning. Your next review date won't change.")}
+          message={t("ستعود كل المعلومات التي أنهيتها في هذه الفئة إلى غير مكتملة، وتبدأ من أولها. موعد مراجعتك القادمة لن يتغير.", "Every point you finished in this category goes back to not done and you start from the beginning. Your next review date won't change.")}
           confirmLabel={t("ابدأ من جديد", "Start over")}
           cancelLabel={t("إلغاء", "Cancel")}
           onConfirm={handleRestart}

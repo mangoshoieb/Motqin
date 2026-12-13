@@ -81,7 +81,7 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
   const endConfirmation = confirmEnd && (
     <ConfirmDialog
       title={t("إنهاء الجلسة الآن؟", "End the session now?")}
-      message={t("لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في المعلومات التي لم تُتقنها، ويُحفظ فقط ما أتقنته.", "You haven't finished the session. If you end it now, your progress on facts you haven't mastered won't be saved; only what you mastered is.")}
+      message={t("لم تُكمل الجلسة بعد. إذا أنهيتها الآن فلن يُحفظ تقدمك في المعلومات التي لم تُتقنها، ويُحفظ فقط ما أتقنته.", "You haven't finished the session. If you end it now, your progress on points you haven't mastered won't be saved; only what you mastered is.")}
       confirmLabel={t("إنهاء الجلسة", "End the session")}
       cancelLabel={t("متابعة الجلسة", "Continue the session")}
       onConfirm={() => {
@@ -108,9 +108,9 @@ const QuizPageContent = ({ onNextRound }: { onNextRound: () => void }) => {
           <span className="flex size-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-300">
             <CheckCircle2 className="size-7" />
           </span>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("أحسنت! أنهيت كل المعلومات", "Well done! You finished every fact")}</h1>
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">{t("أحسنت! أنهيت كل المعلومات", "Well done! You finished every point")}</h1>
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            {t("لا توجد معلومات متبقية في هذه الفئة لهذه المراجعة.", "No facts are left in this category for this review.")}
+            {t("لا توجد معلومات متبقية في هذه الفئة لهذه المراجعة.", "No points are left in this category for this review.")}
           </p>
           <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
             <Link

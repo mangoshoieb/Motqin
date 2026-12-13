@@ -54,7 +54,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
     generate.mutate(file, {
       onSuccess: (generated) => {
         if (generated.length === 0) {
-          toast.error(t("لم نتمكن من استخراج معلومة من هذه الصورة. جرّب صورة أوضح.", "We couldn't extract a fact from this image. Try a clearer one."));
+          toast.error(t("لم نتمكن من استخراج معلومة من هذه الصورة. جرّب صورة أوضح.", "We couldn't extract a point from this image. Try a clearer one."));
           return;
         }
         onGenerated(generated);
@@ -88,10 +88,10 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                {t("إضافة معلومة من صورة", "Add a fact from an image")}
+                {t("إضافة معلومة من صورة", "Add a point from an image")}
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                {t("ارفع صورة وسيستخرج الذكاء الاصطناعي المعلومة وأسئلتها، ثم تراجعها قبل الحفظ.", "Upload an image and AI extracts the fact and its questions; you review them before saving.")}
+                {t("ارفع صورة وسيستخرج الذكاء الاصطناعي المعلومة وأسئلتها، ثم تراجعها قبل الحفظ.", "Upload an image and AI extracts the point and its questions; you review them before saving.")}
               </p>
             </div>
           </div>
@@ -143,7 +143,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
               <span className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                 {t("اسحب الصورة هنا أو اضغط للاختيار", "Drag the image here or click to choose")}
               </span>
-              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("ركز على المعلومة التي تريدها", "Focus on the fact you want")}</span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">{t("ركز على المعلومة التي تريدها", "Focus on the point you want")}</span>
               <input
                 type="file"
                 accept={ACCEPT}
@@ -165,7 +165,7 @@ export const AiQuestionsDialog = ({ onGenerated, onCancel }: AiQuestionsDialogPr
               <span className="absolute inset-y-0 -left-1/2 w-1/2 animate-shimmer bg-gradient-to-r from-transparent via-white/40 to-transparent" />
             )}
             <Sparkles className={cn("size-5", generate.isPending && "animate-spin")} />
-            {generate.isPending ? t("جاري قراءة الصورة...", "Reading the image...") : t("استخراج المعلومة", "Extract the fact")}
+            {generate.isPending ? t("جاري قراءة الصورة...", "Reading the image...") : t("استخراج المعلومة", "Extract the point")}
           </button>
         </div>
       </div>

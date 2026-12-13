@@ -208,7 +208,7 @@ export const SubjectPage = () => {
           title={t("حذف الدرس؟", "Delete the lesson?")}
           message={t(
             `سيُزال "${deleting.title}" من قائمتك، وتظل الخطط والجلسات والمعلومات المرتبطة به تعمل كما هي.`,
-            `"${deleting.title}" leaves your list; plans, sessions and facts tied to it keep working as they are.`,
+            `"${deleting.title}" leaves your list; plans, sessions and points tied to it keep working as they are.`,
           )}
           confirmLabel={t("حذف", "Delete")}
           cancelLabel={t("إلغاء", "Cancel")}

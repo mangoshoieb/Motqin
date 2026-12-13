@@ -88,7 +88,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
               ? t("أداء ممتاز! أكملت الجلسة", "Excellent! You finished the session")
               : t("أحسنت! أكملت الجلسة", "Well done! You finished the session")
             : early
-              ? t("أنهيت كل المعلومات", "You finished every fact")
+              ? t("أنهيت كل المعلومات", "You finished every point")
               : summary.isLastBlock
                 ? t("انتهت الجلسة", "Session over")
                 : t("انتهت المجموعة", "Set over")}
@@ -111,7 +111,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
         <div className="grid grid-cols-3 gap-4 w-full text-start">
           <Stat
             value={`${summary.blockDoneCount}/${summary.blockQuestionCount}`}
-            label={t("معلومات منجزة", "Facts done")}
+            label={t("معلومات منجزة", "Points done")}
             accent="text-blue-600 dark:text-blue-400"
           />
           <Stat value={blockStats.correct} label={t("إجابات صحيحة", "Correct answers")} accent="text-emerald-600 dark:text-emerald-400" />
@@ -129,7 +129,7 @@ export const SessionSummary = ({ summary, backHref, onContinue, outcome, onNextR
             className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-blue-600 dark:bg-blue-700 text-white font-semibold hover:bg-blue-700 dark:hover:bg-blue-800 transition"
           >
             <PlayCircle className="size-4" />
-            {t("متابعة المعلومات المتبقية", "Continue the remaining facts")}
+            {t("متابعة المعلومات المتبقية", "Continue the remaining points")}
           </button>
           <Link
             href={backHref}
@@ -229,7 +229,7 @@ function Outcome({ outcome }: { outcome: SessionOutcome }) {
           {result.nextReviewDate
             ? t(`موعد هذه المراجعة ${formatReviewDate(result.nextReviewDate)}. `, `This review is due ${formatReviewDate(result.nextReviewDate)}. `)
             : ""}
-          {t("المعلومات وأسئلتها متاحة لك من جديد للتدرّب حتى ذلك اليوم.", "The facts and their questions are open again for practice until that day.")}
+          {t("المعلومات وأسئلتها متاحة لك من جديد للتدرّب حتى ذلك اليوم.", "The points and their questions are open again for practice until that day.")}
         </p>
       </Note>
     );

@@ -23,7 +23,7 @@ const isPdf = (file: File) =>
 const WAITING_STEPS: Bilingual[] = [
   { ar: "جاري رفع الملف...", en: "Uploading the file..." },
   { ar: "جاري قراءة صفحات الملف...", en: "Reading the file's pages..." },
-  { ar: "جاري استخراج المعلومات...", en: "Extracting the facts..." },
+  { ar: "جاري استخراج المعلومات...", en: "Extracting the points..." },
   { ar: "جاري صياغة الأسئلة والخيارات...", en: "Writing the questions and options..." },
   { ar: "اللمسات الأخيرة...", en: "Final touches..." },
 ];
@@ -114,7 +114,7 @@ export const PdfQuestionsDialog = ({
       {
         onSuccess: (generated) => {
           if (generated.length === 0) {
-            toast.error(t("لم نتمكن من استخراج معلومات من هذا الملف. جرّب ملفًا آخر.", "We couldn't extract facts from this file. Try another one."));
+            toast.error(t("لم نتمكن من استخراج معلومات من هذا الملف. جرّب ملفًا آخر.", "We couldn't extract points from this file. Try another one."));
             return;
           }
           const stamp = Date.now();
@@ -146,7 +146,7 @@ export const PdfQuestionsDialog = ({
   };
 
   const step = isLeaving
-    ? t("جاري فتح المعلومات للمراجعة...", "Opening the facts for review...")
+    ? t("جاري فتح المعلومات للمراجعة...", "Opening the points for review...")
     : t(WAITING_STEPS[Math.min(Math.floor(elapsed / STEP_SECONDS), WAITING_STEPS.length - 1)]);
 
   return (
@@ -167,12 +167,12 @@ export const PdfQuestionsDialog = ({
             </span>
             <div>
               <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                {t("استخراج المعلومات من PDF", "Extract facts from a PDF")}
+                {t("استخراج المعلومات من PDF", "Extract points from a PDF")}
               </h2>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {lessonTitle
-                  ? t(`ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلومات "${lessonTitle}" مع أسئلة لكل منها.`, `Upload the lesson file and AI extracts the facts of "${lessonTitle}" with questions for each.`)
-                  : t("ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلوماته مع أسئلة لكل منها.", "Upload the lesson file and AI extracts its facts with questions for each.")}
+                  ? t(`ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلومات "${lessonTitle}" مع أسئلة لكل منها.`, `Upload the lesson file and AI extracts the points of "${lessonTitle}" with questions for each.`)
+                  : t("ارفع ملف الدرس وسيستخرج الذكاء الاصطناعي معلوماته مع أسئلة لكل منها.", "Upload the lesson file and AI extracts its points with questions for each.")}
               </p>
             </div>
           </div>
@@ -200,7 +200,7 @@ export const PdfQuestionsDialog = ({
             </div>
 
             <div>
-              <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("جاري استخراج المعلومات", "Extracting the facts")}</p>
+              <p className="font-bold text-zinc-900 dark:text-zinc-100">{t("جاري استخراج المعلومات", "Extracting the points")}</p>
               <p key={step} className="mt-1 text-sm text-indigo-700 animate-in fade-in dark:text-indigo-300">
                 {step}
               </p>
@@ -268,7 +268,7 @@ export const PdfQuestionsDialog = ({
 
               {/* Language */}
               <label className="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                {t("لغة المعلومات والأسئلة", "Language of the facts and questions")}
+                {t("لغة المعلومات والأسئلة", "Language of the points and questions")}
                 <select
                   value={language}
                   onChange={(event) => setLanguage(Number(event.target.value))}
@@ -318,7 +318,7 @@ export const PdfQuestionsDialog = ({
                 className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-indigo-600 dark:from-indigo-800 to-blue-400 dark:to-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-indigo-500/25 transition-all hover:shadow-indigo-500/40 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <Sparkles className="size-5" />
-                {t("استخراج المعلومات", "Extract the facts")}
+                {t("استخراج المعلومات", "Extract the points")}
               </button>
             </div>
           </>

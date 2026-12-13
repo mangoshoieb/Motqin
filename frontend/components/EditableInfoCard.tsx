@@ -51,7 +51,7 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
-          {t("معلومة", "Fact")}
+          {t("معلومة", "Point")}
         </span>
         <span className="flex items-center gap-1 text-[11px] text-zinc-400">
           <Pencil className="size-3" />
@@ -64,8 +64,8 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
         rows={1}
         value={draft.title}
         onChange={(event) => onChange({ title: event.target.value })}
-        placeholder={t("أضف عنوانًا للمعلومة (اختياري)", "Add a title for the fact (optional)")}
-        aria-label={t("عنوان المعلومة", "Fact title")}
+        placeholder={t("أضف عنوانًا للمعلومة (اختياري)", "Add a title for the point (optional)")}
+        aria-label={t("عنوان المعلومة", "Point title")}
         className={cn(inlineTextClass, "mb-2 text-lg font-semibold text-zinc-900 dark:text-zinc-100")}
       />
 
@@ -74,8 +74,8 @@ export const EditableInfoCard = ({ draft, onChange, errors, disabled }: Editable
         rows={2}
         value={draft.explanation}
         onChange={(event) => onChange({ explanation: event.target.value })}
-        placeholder={t("اكتب شرح المعلومة هنا", "Write the fact's explanation here")}
-        aria-label={t("شرح المعلومة", "Fact explanation")}
+        placeholder={t("اكتب شرح المعلومة هنا", "Write the point's explanation here")}
+        aria-label={t("شرح المعلومة", "Point explanation")}
         aria-invalid={!!errors.explanation}
         className={cn(
           inlineTextClass,

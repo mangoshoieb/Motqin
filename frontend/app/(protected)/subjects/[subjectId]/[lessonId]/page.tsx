@@ -76,7 +76,7 @@ const LessonQuestionsPage = () => {
   const handleIgnore = (item: LessonInformation) =>
     ignoreQuestion.mutate(item, {
       onSuccess: () =>
-        toast(t("تم تجاهل المعلومة", "Fact ignored"), {
+        toast(t("تم تجاهل المعلومة", "Point ignored"), {
           action: {
             label: t("تراجع", "Undo"),
             onClick: () =>
@@ -138,7 +138,7 @@ const LessonQuestionsPage = () => {
   if (isLoading) {
     return (
       <div className="p-10 text-zinc-500 dark:text-zinc-400">
-        {t("جاري تحميل المعلومات...", "Loading the facts...")}
+        {t("جاري تحميل المعلومات...", "Loading the points...")}
       </div>
     );
   }
@@ -146,7 +146,7 @@ const LessonQuestionsPage = () => {
   if (error) {
     return (
       <div className="p-10 text-red-600 dark:text-red-400">
-        {t("حدث خطأ أثناء تحميل المعلومات", "Something went wrong while loading the facts")}
+        {t("حدث خطأ أثناء تحميل المعلومات", "Something went wrong while loading the points")}
       </div>
     );
   }
@@ -156,7 +156,7 @@ const LessonQuestionsPage = () => {
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <h1 className="text-3xl font-bold text-blue-950 dark:text-blue-100">
-          {lessonTitle ?? t("معلومات الدرس", "Lesson facts")}
+          {lessonTitle ?? t("معلومات الدرس", "Lesson points")}
         </h1>
 
         <div className="flex flex-wrap items-center gap-4">
@@ -209,7 +209,7 @@ const LessonQuestionsPage = () => {
             className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-dashed border-blue-400 text-blue-600 font-medium transition hover:bg-blue-50 dark:border-blue-500 dark:text-blue-400 dark:hover:bg-blue-950/40"
           >
             <Plus className="size-4" />
-            {t("إضافة معلومة", "Add a fact")}
+            {t("إضافة معلومة", "Add a point")}
           </button>
 
           <button
@@ -218,7 +218,7 @@ const LessonQuestionsPage = () => {
             className="group inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 font-semibold transition hover:border-indigo-300 dark:hover:border-indigo-500/40 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-300 dark:hover:bg-indigo-950/70"
           >
             <ImageIcon className="size-4" />
-            {t("اضافة معلومة من صورة", "Add a fact from an image")}
+            {t("اضافة معلومة من صورة", "Add a point from an image")}
             <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" />
           </button>
 
@@ -230,7 +230,7 @@ const LessonQuestionsPage = () => {
             {/* Light sweep on hover */}
             <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 bg-gradient-to-r from-transparent via-white/30 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer" />
             <FileText className="size-4" />
-            {t("معلومات PDF", "PDF facts")}
+            {t("معلومات PDF", "PDF points")}
             <Sparkles className="size-3.5 transition-transform group-hover:rotate-12" />
           </button>
         </div>
@@ -240,7 +240,7 @@ const LessonQuestionsPage = () => {
       <div className="flex flex-col gap-4">
         {categoryQuestions.length === 0 ? (
           <p className="text-zinc-500 dark:text-zinc-400 py-6">
-            {t("لا توجد معلومات مضافة بعد", "No facts added yet")}
+            {t("لا توجد معلومات مضافة بعد", "No points added yet")}
           </p>
         ) : (
           categoryQuestions.map((item) => (

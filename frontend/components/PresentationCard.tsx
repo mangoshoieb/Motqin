@@ -22,7 +22,7 @@ export const PresentationCard = ({ item, className }: PresentationCardProps) => 
       )}
     >
       <span className="self-start px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 mb-4">
-        {t("معلومة", "Fact")}
+        {t("معلومة", "Point")}
       </span>
 
       {item.title && (

@@ -80,7 +80,7 @@ export const ReviewQuestionView = ({
       {/* Where we are, and what this question is */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-          {t("المعلومة", "Fact")} <span className="tabular-nums">{number}</span> {t("من", "of")}{" "}
+          {t("المعلومة", "Point")} <span className="tabular-nums">{number}</span> {t("من", "of")}{" "}
           <span className="tabular-nums">{total}</span>
         </span>
         <span
@@ -117,7 +117,7 @@ export const ReviewQuestionView = ({
           className="ms-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-zinc-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-40 dark:text-zinc-400 dark:hover:bg-red-950/40 dark:hover:text-red-300"
         >
           <Trash2 className="size-3.5" />
-          {t("حذف المعلومة", "Delete the fact")}
+          {t("حذف المعلومة", "Delete the point")}
         </button>
       </div>
 
@@ -147,10 +147,10 @@ export const ReviewQuestionView = ({
           <AlertCircle className="mt-0.5 size-4 shrink-0" />
           <p>
             {item.saveError
-              ? t(`تعذّر حفظ هذه المعلومة: ${item.saveError}`, `Couldn't save this fact: ${item.saveError}`)
+              ? t(`تعذّر حفظ هذه المعلومة: ${item.saveError}`, `Couldn't save this point: ${item.saveError}`)
               : t(
                   `ينقص هذه المعلومة: ${missing.join("، ")}.${needsEditor ? " افتح الأسئلة لإكمالها." : ""}`,
-                  `This fact is missing: ${missing.join(", ")}.${needsEditor ? " Open the questions to finish it." : ""}`,
+                  `This point is missing: ${missing.join(", ")}.${needsEditor ? " Open the questions to finish it." : ""}`,
                 )}
           </p>
         </div>

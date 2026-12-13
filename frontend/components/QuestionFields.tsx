@@ -181,7 +181,7 @@ export const QuestionFields = ({
 
   return (
     <div className="flex flex-col gap-5">
-      <Section title={t("المعلومة", "Fact")}>
+      <Section title={t("المعلومة", "Point")}>
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={labelClass}>
             {t("الفئة", "Category")}
@@ -220,7 +220,7 @@ export const QuestionFields = ({
             onChange={(event) => onChange({ description: event.target.value })}
             className={cn(inputClass, "resize-y")}
           />
-          <span className={hintClass}>{t("يظهر عند الضغط على المعلومة في صفحة الدرس.", "Shows when the fact is clicked on the lesson page.")}</span>
+          <span className={hintClass}>{t("يظهر عند الضغط على المعلومة في صفحة الدرس.", "Shows when the point is clicked on the lesson page.")}</span>
           {showError(errors.description)}
         </label>
 
@@ -236,7 +236,7 @@ export const QuestionFields = ({
                 className={cn(inputClass, "resize-y")}
               />
               <span className={hintClass}>
-                {t("شرح تفصيلي يساعد على فهم المعلومة، ويظهر في بطاقتها أثناء جلسة المراجعة.", "A detailed explanation that helps understand the fact; it shows on its card during the review session.")}
+                {t("شرح تفصيلي يساعد على فهم المعلومة، ويظهر في بطاقتها أثناء جلسة المراجعة.", "A detailed explanation that helps understand the point; it shows on its card during the review session.")}
               </span>
               {showError(errors.explanation)}
             </label>
