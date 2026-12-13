@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import ReactCrop, { type PercentCrop } from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import { Crop, Eraser, PenLine, Undo2 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
+import { useImagePreview } from "@/components/QuestionFields";
 import { useI18n } from "@/app/hooks/useI18n";
 import {
   cropToPixels,
@@ -30,8 +31,8 @@ interface PhotoFocusEditorProps {
 // the text around it. "Use this image" → one JPEG (≤ 6 MB).
 export const PhotoFocusEditor = ({ file, onDone, onCancel }: PhotoFocusEditorProps) => {
   const { t } = useI18n();
-  const url = useMemo(() => URL.createObjectURL(file), [file]);
-  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  // → a data URL (an object URL got revoked by the dev double effect)
+  const url = useImagePreview(file);
 
   const [step, setStep] = useState<"crop" | "pen">("crop");
   const [crop, setCrop] = useState<PercentCrop>(FULL_CROP);
@@ -148,8 +149,10 @@ export const PhotoFocusEditor = ({ file, onDone, onCancel }: PhotoFocusEditorPro
         </span>
       </div>
 
-      <div className="flex justify-center rounded-2xl bg-zinc-100 p-2 dark:bg-zinc-800/60">
+      {/* → a block, not flex: a flex item would squeeze the image to 0 */}
+      <div className="rounded-2xl bg-zinc-100 p-2 text-center dark:bg-zinc-800/60">
         {step === "crop" ? (
+          url &&
           <ReactCrop crop={crop} onChange={(_, percent) => setCrop(percent)} keepSelection ruleOfThirds>
             {/* eslint-disable-next-line @next/next/no-img-element -- a local photo */}
             <img ref={imageRef} src={url} alt="" className="max-h-[50vh] w-auto" />
@@ -158,12 +161,15 @@ export const PhotoFocusEditor = ({ file, onDone, onCancel }: PhotoFocusEditorPro
           <canvas
             ref={canvasRef}
             aria-label={t("الصورة، ارسم فوق النص غير المهم", "The image; draw over the text you don't need")}
-            className="max-h-[50vh] max-w-full cursor-crosshair touch-none rounded-lg"
+            className="inline-block max-h-[50vh] max-w-full cursor-crosshair touch-none rounded-lg"
             onPointerDown={(event) => {
               if (!widths) return;
               event.currentTarget.setPointerCapture(event.pointerId);
               drawing.current = true;
-              setStrokes((prev) => startStroke(prev, widths[widthIndex], toCanvas(event)));
+              // → read the point now: React clears currentTarget after the handler
+              const at = toCanvas(event);
+              const width = widths[widthIndex];
+              setStrokes((prev) => startStroke(prev, width, at));
             }}
             onPointerMove={(event) => {
               if (!drawing.current) return;
@@ -212,7 +218,7 @@ export const PhotoFocusEditor = ({ file, onDone, onCancel }: PhotoFocusEditorPro
         <button
           type="button"
           onClick={step === "crop" ? goToPen : exportImage}
-          disabled={isExporting}
+          disabled={isExporting || !url}
           className="flex-1 rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50 dark:bg-indigo-700 dark:hover:bg-indigo-800"
         >
           {step === "crop" ? t("التالي", "Next") : t("استخدم هذه الصورة", "Use this image")}
