@@ -12,6 +12,15 @@ export const LANGUAGE_COOKIE = "motqin-lang";
 
 export const isAppLanguage = (value: unknown): value is AppLanguage => value === "ar" || value === "en";
 
+// The app opens web pages with ?lang=ar|en so they match its language.
+export const LANGUAGE_QUERY = "lang";
+
+/** The language a ?lang= value asks for, or null when it isn't one. */
+export const languageFromQuery = (value: string | null | undefined): AppLanguage | null => {
+  const lang = value?.trim().toLowerCase();
+  return isAppLanguage(lang) ? lang : null;
+};
+
 export const dirOf = (lang: AppLanguage) => (lang === "ar" ? "rtl" : "ltr");
 
 // Dates and numbers: Arabic month and day names with Western digits (what the

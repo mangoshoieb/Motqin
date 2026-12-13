@@ -7,6 +7,8 @@ import {
   type AppLanguage,
   type Bilingual,
   dirOf,
+  LANGUAGE_QUERY,
+  languageFromQuery,
   localeOf,
   setActiveLanguage,
   txIn,
@@ -57,6 +59,17 @@ export function I18nProvider({
     html.dir = dirOf(lang);
     writeLanguageCookie(lang);
   }, [lang]);
+
+  // Opened from the app with ?lang= → take it (this device only, no account
+  // PUT: the app already saved it), then drop it from the address.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const fromApp = languageFromQuery(url.searchParams.get(LANGUAGE_QUERY));
+    if (!fromApp) return;
+    useAppearanceStore.getState().adoptLanguage(fromApp);
+    url.searchParams.delete(LANGUAGE_QUERY);
+    window.history.replaceState(window.history.state, "", url);
+  }, []);
 
   const value = useMemo(() => make(lang), [lang]);
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
