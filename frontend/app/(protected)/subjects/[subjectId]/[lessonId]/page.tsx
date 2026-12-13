@@ -22,7 +22,6 @@ import { cn } from "@/app/lib/utils";
 import {
   QUESTION_CATEGORIES as CATEGORY_TABS,
   type QuestionCategoryValue as CategoryValue,
-  toCategoryKey,
 } from "@/app/constants/question.constants";
 import { useI18n } from "@/app/hooks/useI18n";
 
@@ -130,7 +129,7 @@ const LessonQuestionsPage = () => {
   // already left out by the backend.
   const categoryQuestions = useMemo(() => {
     return (information ?? [])
-      .filter((item) => toCategoryKey(item.informationCategory) === activeCategory)
+      .filter((item) => item.informationCategory === activeCategory)
       .sort((a, b) => a.displayOrder - b.displayOrder);
   }, [information, activeCategory]);
 
@@ -172,9 +171,6 @@ const LessonQuestionsPage = () => {
           <StartQuizButton
             lessonId={lessonId}
             category={activeCategory}
-            // activeCategory is Arabic text — it must be percent-encoded, or it
-            // ends up raw in an HTTP header and throws
-            // "Cannot convert argument to a ByteString".
             quizHref={`/subjects/${subjectIdSlug}/${lessonId}/quiz?category=${encodeURIComponent(
               activeCategory
             )}`}

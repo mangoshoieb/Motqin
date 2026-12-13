@@ -357,13 +357,27 @@ html[data-text-size="xl"] {
 }
 .rich-text ul,
 .rich-text ol {
-  padding-inline-start: 1.5rem;
+  padding-inline: 0;
 }
-.rich-text ul {
-  list-style: disc;
+.rich-text ul:not([data-type="taskList"]) > li {
+  list-style-type: disc;
 }
-.rich-text ol {
-  list-style: decimal;
+.rich-text ol > li {
+  list-style-type: decimal;
+}
+.rich-text :is(ul:not([data-type="taskList"]), ol) > li {
+  display: list-item;
+  margin-inline-start: 1.5rem;
+}
+/* The item's first paragraph resolves dir="auto" from its text. Use that
+   direction for the list marker and checkbox too. */
+.rich-text li:has(> p:first-child:dir(ltr)),
+.rich-text ul[data-type="taskList"] > li:has(> div > p:first-child:dir(ltr)) {
+  direction: ltr;
+}
+.rich-text li:has(> p:first-child:dir(rtl)),
+.rich-text ul[data-type="taskList"] > li:has(> div > p:first-child:dir(rtl)) {
+  direction: rtl;
 }
 .rich-text li + li {
   margin-top: 0.15rem;
@@ -372,24 +386,26 @@ html[data-text-size="xl"] {
   list-style: none;
   padding-inline-start: 0;
 }
-.rich-text ul[data-type="taskList"] li {
+.rich-text ul[data-type="taskList"] > li {
   display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
   align-items: flex-start;
   gap: 0.5rem;
 }
-.rich-text ul[data-type="taskList"] li > label {
+.rich-text ul[data-type="taskList"] > li > label {
   flex: 0 0 auto;
   margin-top: 0.15rem;
 }
-.rich-text ul[data-type="taskList"] li > label input[type="checkbox"] {
+.rich-text ul[data-type="taskList"] > li > label input[type="checkbox"] {
   accent-color: var(--color-blue-600);
   cursor: pointer;
 }
-.rich-text ul[data-type="taskList"] li > div {
-  flex: 1 1 auto;
+.rich-text ul[data-type="taskList"] > li > div {
+  flex: 0 1 auto;
   min-width: 0;
 }
-.rich-text ul[data-type="taskList"] li[data-checked="true"] > div {
+.rich-text ul[data-type="taskList"] > li[data-checked="true"] > div {
   text-decoration: line-through;
   opacity: 0.6;
 }

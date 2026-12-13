@@ -45,7 +45,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
   // falls back to the account's own plans.
   const own = audienceForUser(user);
   const audience = picked && allowed.includes(picked) ? picked : allowed.includes(own) ? own : allowed[0];
-  const [term, setTerm] = useState<TermMonths>(1);
+  const [term, setTerm] = useState<TermMonths>(6);
   const { data: bundles, isLoading } = useBundles(audience);
   const { data: subscription } = useMySubscription(kind !== "none");
 
@@ -112,7 +112,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
               })}
             </select>
           </div>
-          <div className="sm:order-1">
+          <div className="sm:order-1 ltr:sm:order-3">
           <CouponBox
             // Remounts on a coupon applied from outside (the announcement),
             // so the field shows it.
@@ -123,7 +123,7 @@ export function PlansSection({ coupon, onCoupon }: { coupon: string; onCoupon: (
             status={couponStatus}
           />
           </div>
-          <div className="hidden sm:order-3 sm:block" aria-hidden />
+          <div className="hidden sm:order-3 ltr:sm:order-1 sm:block" aria-hidden />
         </div>
       </div>
 

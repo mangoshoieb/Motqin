@@ -21,7 +21,8 @@ export const questionService = {
   // One category of a lesson: the system questions plus the ones this
   // student added. One row per piece of information, each carrying up to
   // three cards (info / MCQ / fill-in-the-blank) — see LessonInformation.
-  // The category is Arabic text; axios percent-encodes it for us.
+  // The request's category key identifies the tab, even if the row's
+  // category is localized or missing.
   async getCustomizedInformation(
     lessonId: string | number,
     category: string
@@ -33,7 +34,10 @@ export const questionService = {
       }
     );
 
-    return response.data?.data ?? [];
+    return (response.data?.data ?? []).map((information) => ({
+      ...information,
+      informationCategory: category,
+    }));
   },
 
   // The batch a quiz session runs on — see SESSION_QUESTIONS. Only the
@@ -75,7 +79,10 @@ export const questionService = {
       { params: { lessonId, category } }
     );
 
-    return response.data?.data ?? [];
+    return (response.data?.data ?? []).map((information) => ({
+      ...information,
+      informationCategory: category,
+    }));
   },
 
   // The endpoint is per category, so the whole lesson is one call per

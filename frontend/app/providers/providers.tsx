@@ -3,7 +3,6 @@
 import { ThemeProvider } from "next-themes";
 import { DirectionProvider } from "@base-ui/react/direction-provider";
 import QueryProvider from "./queryProvider";
-import GoogleProvider from "./googleProvider";
 import AuthProvider from "./authProvider";
 import ErrorCodesLoader from "./ErrorCodesLoader";
 import AppearanceSync from "./AppearanceSync";
@@ -35,12 +34,10 @@ export function Providers({
           <AppearanceSync />
           <QueryProvider>
             <ErrorCodesLoader />
-            <GoogleProvider>
-              <AuthProvider>
-                <LanguageSync />
-                {children}
-              </AuthProvider>
-            </GoogleProvider>
+            <AuthProvider>
+              <LanguageSync />
+              {children}
+            </AuthProvider>
           </QueryProvider>
         </Direction>
       </I18nProvider>
