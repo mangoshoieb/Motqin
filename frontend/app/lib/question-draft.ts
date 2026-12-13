@@ -105,6 +105,9 @@ export function questionDraftToInput(
 // fields as a regular question, plus where in the PDF it came from. Any of
 // them may be missing or null; a missing one just leaves its field empty.
 export interface AiGeneratedQuestion {
+  // basics / important / extra (GeneratedPdfQuestionDto.QuestionCategoryKey).
+  questionCategoryKey?: string | null;
+  // Old name, read only as a fallback.
   questionCategory?: string | null;
   displayOrder?: number | null;
   title?: string | null;
@@ -119,6 +122,23 @@ export interface AiGeneratedQuestion {
   pageNumber?: number | null;
   region?: number | null;
   imageBase64?: string | null;
+}
+
+/**
+ * The questions in POST /ai/fill-question's `data`.
+ * → the backend sends `{ question, fileName }` (one point per photo)
+ * → a list or `{ questions }` still read, just in case
+ */
+export function readImageAnswer(data: unknown): AiGeneratedQuestion[] {
+  if (Array.isArray(data)) return data as AiGeneratedQuestion[];
+  if (!data || typeof data !== "object") return [];
+  const record = data as Record<string, unknown>;
+  if (record.question && typeof record.question === "object") {
+    return [record.question as AiGeneratedQuestion];
+  }
+  if (Array.isArray(record.questions)) return record.questions as AiGeneratedQuestion[];
+  // → a bare question object
+  return "mcqText" in record || "title" in record ? [record as AiGeneratedQuestion] : [];
 }
 
 export async function aiQuestionToDraft(
@@ -142,7 +162,9 @@ export async function aiQuestionToDraft(
   }
 
   return {
-    category: toCategoryKey(question.questionCategory) ?? QUESTION_CATEGORIES[0].value,
+    category:
+      toCategoryKey(question.questionCategoryKey ?? question.questionCategory) ??
+      QUESTION_CATEGORIES[0].value,
     title: question.title ?? "",
     description: question.description ?? "",
     explanation: question.explanation ?? "",

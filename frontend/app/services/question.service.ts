@@ -2,7 +2,7 @@ import { API_ROUTES } from "../constants/planner.constants";
 import { QUESTION_API_ROUTES, QUESTION_CATEGORIES } from "../constants/question.constants";
 import axiosInstance from "../lib/axios";
 import { toJpegFile } from "../lib/image";
-import type { AiGeneratedQuestion } from "../lib/question-draft";
+import { readImageAnswer, type AiGeneratedQuestion } from "../lib/question-draft";
 
 export interface GenerateQuestionsFromPdfInput {
   pdf: File;
@@ -138,23 +138,19 @@ export const questionService = {
     });
   },
 
-  // The AI reads a photo and fills in a question — nothing is saved; the
-  // student checks it first. Swagger documents no response body, so a
-  // single question, a list, or { questions: [...] } are all accepted.
+  // The AI reads a photo and fills in ONE point. Nothing is saved; the
+  // student checks it first. The answer is { question, fileName }.
   async generateFromImage(image: File): Promise<AiGeneratedQuestion[]> {
     const form = new FormData();
     form.append("image", await toJpegFile(image));
 
-    const response = await axiosInstance.post<
-      ApiEnvelope<AiGeneratedQuestion | AiGeneratedQuestion[] | { questions?: AiGeneratedQuestion[] } | null>
-    >(QUESTION_API_ROUTES.FILL_QUESTION_FROM_IMAGE, form, {
-      headers: { "Content-Type": undefined },
-    });
+    const response = await axiosInstance.post<ApiEnvelope<unknown>>(
+      QUESTION_API_ROUTES.FILL_QUESTION_FROM_IMAGE,
+      form,
+      { headers: { "Content-Type": undefined } }
+    );
 
-    const data = response.data?.data;
-    if (Array.isArray(data)) return data;
-    if (data && "questions" in data && Array.isArray(data.questions)) return data.questions;
-    return data && typeof data === "object" ? [data as AiGeneratedQuestion] : [];
+    return readImageAnswer(response.data?.data);
   },
 
   // The AI reads the PDF and answers with one question per piece of

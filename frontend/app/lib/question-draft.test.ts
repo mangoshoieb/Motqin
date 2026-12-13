@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   aiQuestionToDraft,
   emptyQuestionDraft,
+  readImageAnswer,
   hasDraftErrors,
   questionDraftToInput,
   validateQuestionDraft,
@@ -13,7 +14,7 @@ import {
 const JPEG_BASE64 = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8U";
 
 const aiQuestion: AiGeneratedQuestion = {
-  questionCategory: "أساسيات",
+  questionCategoryKey: "basics",
   displayOrder: 1,
   title: "Classical Physics",
   description: "Definition of Classical Physics.",
@@ -59,8 +60,21 @@ describe("aiQuestionToDraft", () => {
     expect(Object.keys(errors).sort()).toEqual(["description", "explanation", "mcqText", "options"]);
   });
 
+  it("reads the category key the backend sends", async () => {
+    const draft = await aiQuestionToDraft({ ...aiQuestion, questionCategoryKey: "important" }, 0);
+    expect(draft.category).toBe("important");
+  });
+
+  it("still reads the old Arabic category name", async () => {
+    const draft = await aiQuestionToDraft(
+      { ...aiQuestion, questionCategoryKey: undefined, questionCategory: "معلومات إضافية" },
+      0
+    );
+    expect(draft.category).toBe("extra");
+  });
+
   it("falls back to the first category for one it doesn't know", async () => {
-    const draft = await aiQuestionToDraft({ ...aiQuestion, questionCategory: "Basics" }, 0);
+    const draft = await aiQuestionToDraft({ ...aiQuestion, questionCategoryKey: "Basics" }, 0);
     expect(draft.category).toBe("basics");
   });
 
@@ -137,5 +151,24 @@ describe("questionDraftToInput", () => {
     const input = questionDraftToInput(draft, 7, 12);
     expect(input.fibText).toBeUndefined();
     expect(input.correctText).toBeUndefined();
+  });
+});
+
+describe("readImageAnswer", () => {
+  const question = { title: "T", mcqText: "Q?" };
+
+  it("reads the backend's { question, fileName }", () => {
+    expect(readImageAnswer({ question, fileName: "a.jpg" })).toEqual([question]);
+  });
+
+  it("still reads a list or { questions }", () => {
+    expect(readImageAnswer([question])).toEqual([question]);
+    expect(readImageAnswer({ questions: [question] })).toEqual([question]);
+  });
+
+  it("reads a bare question, and nothing from empty answers", () => {
+    expect(readImageAnswer(question)).toEqual([question]);
+    expect(readImageAnswer(null)).toEqual([]);
+    expect(readImageAnswer({ fileName: "a.jpg" })).toEqual([]);
   });
 });
