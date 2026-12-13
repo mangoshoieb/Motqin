@@ -3,27 +3,26 @@ import { toast } from "sonner";
 import { API_ROUTES } from "@/app/constants/planner.constants";
 import { authStorage } from "./auth-storage";
 import { apiData } from "./api-envelope";
-import { getApiErrorMessage, getApiErrorStatus, getAuthGateError, getPlanLimitError } from "./api-error";
+import { getWaitMessage, getAuthGateError, getPlanLimitError } from "./api-error";
 import { useAuthGate } from "./auth-gate.store";
 import { useGuestStore } from "./guest.store";
 import { tx } from "./i18n";
 import { noteSuccessCode } from "./success-toast";
 
-// Catch-all toast for every failed API call — 400/401/403/500/network/etc.
-// Shows whatever message the backend sent back (or a generic Arabic
-// fallback per status code) so we can see real backend messages during
-// development. Tune per-endpoint later by handling specific errors in a
-// mutation's onError before it reaches here, or by checking status/message
-// here and special-casing it.
+// Give feature-specific error handlers the first chance to show the wait.
 const showApiErrorToast = (error: unknown) => {
   if (typeof window === "undefined" || axios.isCancel(error)) return;
 
-  const status = getApiErrorStatus(error);
-  const message = getApiErrorMessage(error);
-
-  // toast.error(message, {
-  //   description: status ? `Status: ${status}` : undefined, className: "!bg-red-200/80  !max-w-[500px]",
-  // });
+  const wait = getWaitMessage(error);
+  if (wait) {
+    window.setTimeout(() => {
+      const shown = toast.getToasts().some((item) =>
+        ("title" in item && item.title === wait) || ("description" in item && item.description === wait)
+      );
+      if (!shown) toast.error(wait, { id: "feature-wait" });
+    }, 0);
+    return;
+  }
   console.log(error)
 };
 

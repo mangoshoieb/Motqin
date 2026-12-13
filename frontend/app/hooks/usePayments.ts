@@ -8,6 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useAuth } from "@/app/(public)/context/auth.context";
 import { paymentService as api } from "@/app/services/payment.service";
 import {
   RECHARGE_FAST_POLL_FOR_MS,
@@ -15,7 +16,7 @@ import {
   RECHARGE_SLOW_POLL_MS,
   WALLET_PAGE_SIZE,
 } from "@/app/constants/payment.constants";
-import { BundleAudience } from "@/app/types/payment.types";
+import { BundleAudience, RechargeMethod } from "@/app/types/payment.types";
 import { getApiErrorStatus } from "@/app/lib/api-error";
 
 export const PAYMENT_KEYS = {
@@ -92,7 +93,13 @@ export const useTransaction = (id: number | null, enabled: boolean) =>
   });
 
 // Errors are shown inside the top-up dialog.
-export const useStartRecharge = () => useMutation({ mutationFn: api.startRecharge });
+export const useStartRecharge = () => {
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: (input: { amount: number; method?: RechargeMethod }) =>
+      api.startRecharge(String(user?.id), input),
+  });
+};
 
 // Where a top-up stands — the only way to learn the money arrived. Polled
 // quickly for the first minutes while pending, then more slowly.
@@ -155,10 +162,11 @@ export const useCouponPreviews = (bundleIds: number[], coupon: string, enabled: 
   });
 
 export const usePurchase = () => {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ bundleId, coupon, groups }: { bundleId: number; coupon: string | null; groups: string[] | null }) =>
-      api.purchase(bundleId, coupon, groups),
+      api.purchase(String(user?.id), bundleId, coupon, groups),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["payments"] }),
   });
 };

@@ -225,7 +225,7 @@ function HistoryRow({ row }: { row: UserSubscription }) {
     <li className="flex flex-wrap items-center gap-3 px-6 py-3.5 text-sm">
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-zinc-900 dark:text-zinc-100">
-          <BundleName bundleId={row.bundleId} kind={row.kind} title={row.bundleTitle} />
+          <BundleName bundleId={row.bundleId} kind={row.kind} title={row.bundleTitle} titleEn={row.bundleTitleEn} />
         </p>
         <p className="text-xs text-zinc-500">
           {row.endDate ? `${formatDay(row.startDate)} — ${formatDay(row.endDate)}` : t(`منذ ${formatDay(row.startDate)}`, `since ${formatDay(row.startDate)}`)}

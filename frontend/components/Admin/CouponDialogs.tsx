@@ -396,7 +396,7 @@ export function UsageDialog({ kind, id, title, onClose }: { kind: "coupon" | "ba
                     <tr key={i}>
                       <td className="py-2 font-semibold">{item.studentName}</td>
                       <td className="py-2 font-mono text-xs" dir="ltr">{item.code}</td>
-                      <td className="py-2 text-zinc-600 dark:text-zinc-300">{arabicPlanTitle(item.bundleTitle)}</td>
+                      <td className="py-2 text-zinc-600 dark:text-zinc-300">{arabicPlanTitle(item.bundleTitle, item.bundleTitleEn)}</td>
                       <td className="py-2 text-end tabular-nums">{formatEgp(item.discountAmount)}</td>
                       <td className="py-2 text-end tabular-nums">{formatEgp(item.pricePaid)}</td>
                       <td className="py-2 text-end text-xs text-zinc-500">{formatDateTime(item.redeemedAt)}</td>

@@ -3,7 +3,8 @@
 // catalogue (GET /lookups/error-codes), with the API guides' copy for codes
 // the catalogue doesn't list yet.
 import { describe, expect, it } from "vitest";
-import { getApiErrorMessage } from "./api-error";
+import { getApiErrorMessage, getPlanLimitError } from "./api-error";
+import { setActiveLanguage } from "./i18n";
 import { setErrorCatalogue } from "./error-codes";
 
 // The bit of an AxiosError getApiErrorMessage reads.
@@ -13,6 +14,18 @@ const apiError = (status: number, data: unknown) => ({
 });
 
 describe("getApiErrorMessage with coded errors", () => {
+  it.each([["rate_limited", 121], ["cooldown", "00:02:01"]])("shows the rounded wait for %s without offering plans", (code, retryAfter) => {
+    const error = apiError(403, { error: { code, details: { retryAfter } } });
+    expect(getPlanLimitError(error)).toBeNull();
+    try {
+      setActiveLanguage("en");
+      expect(getApiErrorMessage(error)).toBe("Try again in 3 minutes");
+    } finally {
+      setActiveLanguage("ar");
+    }
+    expect(getApiErrorMessage(error)).toContain("3");
+  });
+
   it("shows the catalogue's Arabic message, never the English one", () => {
     setErrorCatalogue([
       { code: "blocker_locked", status: 400, group: "Mentors", message: "إعدادات مانع التشتت مقفلة" },

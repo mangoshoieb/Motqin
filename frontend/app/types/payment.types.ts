@@ -59,8 +59,10 @@ export interface BundleGroup {
 // GET /bundles, /bundles/{id}, /admin/bundles
 export interface Bundle {
   id: number;
-  title: string; // "Plus · 1 month" (English, from the catalogue)
+  title: string;
+  titleEn?: string | null;
   description: string | null;
+  descriptionEn?: string | null;
   price: number;
   durationDays: number;
   kind: BundleKind;
@@ -133,6 +135,7 @@ export interface UserSubscription {
   id: number;
   bundleId: number;
   bundleTitle: string;
+  bundleTitleEn?: string | null;
   kind: BundleKind;
   status: SubscriptionStatus;
   replacedReason: "Upgrade" | "Superseded" | null;
@@ -224,6 +227,7 @@ export interface SalesLine {
 export interface RecentSale {
   studentName: string;
   bundleTitle: string;
+  bundleTitleEn?: string | null;
   pricePaid: number;
   commission: number;
   couponCode: string | null;
@@ -285,6 +289,7 @@ export interface SaveBundleBody {
 
 export interface CatalogueEntry {
   code: string;
+  titleEn?: string | null;
   title: string;
   bundleId: number | null;
   status: "Unchanged" | "Updated" | "Created" | string;
@@ -295,7 +300,7 @@ export interface CatalogueReport {
   dryRun: boolean;
   systemBundles: CatalogueEntry[];
   plans: CatalogueEntry[];
-  notInCatalogue: { bundleId: number; title: string; code: string | null; isActive: boolean; retired: boolean }[];
+  notInCatalogue: { bundleId: number; title: string; titleEn?: string | null; code: string | null; isActive: boolean; retired: boolean }[];
 }
 
 export interface Coupon {
@@ -365,6 +370,7 @@ export interface CouponRedemptionItem {
   studentName: string;
   bundleId: number;
   bundleTitle: string;
+  bundleTitleEn?: string | null;
   listPrice: number;
   discountAmount: number;
   pricePaid: number;

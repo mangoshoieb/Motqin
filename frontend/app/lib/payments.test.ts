@@ -1,7 +1,8 @@
 // "اشتراكك على كيفك" prices, checked against the examples in the Payments
 // and Customisable Plans guides (S2 · 1 month, 179 EGP).
 import { describe, expect, it } from "vitest";
-import { customPrice, fromPrice, keptGroupsParam, perMonthPrice, pricedPlan } from "./payments";
+import { arabicPlanTitle, bundleName, customPrice, fromPrice, keptGroupsParam, perMonthPrice, pricedPlan } from "./payments";
+import { setActiveLanguage } from "./i18n";
 import { Bundle, BundleGroup } from "../types/payment.types";
 
 const group = (name: string, discountPercent: number | null): BundleGroup => ({
@@ -22,6 +23,19 @@ const s2 = {
     group("Mentor", 10),
   ],
 } as unknown as Bundle;
+
+it("prefers supplied English names while retaining catalogue fallbacks", () => {
+  const bundle = { ...s2, kind: "Paid" as const, code: "S2-6M", title: "متقن", titleEn: "Study Plus" };
+  try {
+    setActiveLanguage("en");
+    expect(bundleName(bundle)).toBe("Study Plus");
+    expect(bundleName({ ...bundle, titleEn: " " })).toContain("Motqin");
+    expect(arabicPlanTitle("عنوان", "Custom title")).toBe("Custom title");
+  } finally {
+    setActiveLanguage("ar");
+  }
+  expect(arabicPlanTitle("عنوان", "Custom title")).toBe("عنوان");
+});
 
 describe("customPrice", () => {
   it("is the full price with nothing taken off", () => {

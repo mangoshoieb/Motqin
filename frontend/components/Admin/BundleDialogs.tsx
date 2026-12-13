@@ -380,7 +380,7 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
               <div className="flex flex-wrap gap-1.5">
                 {report.notInCatalogue.map((b) => (
                   <span key={b.bundleId} className="rounded-lg bg-zinc-100 px-2.5 py-1 text-xs text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300">
-                    {b.title}
+                    {t(b.title, b.titleEn?.trim() || b.title)}
                     {b.retired ? t(" · أُوقفت", " · stopped now") : !b.isActive ? t(" · موقوفة", " · stopped") : ""}
                   </span>
                 ))}
@@ -394,11 +394,12 @@ export function CatalogueDialog({ onClose }: { onClose: () => void }) {
 }
 
 function CatalogueRow({ entry }: { entry: CatalogueEntry }) {
+  const { t } = useI18n();
   return (
     <li className="px-4 py-2.5">
       <p className="flex items-center gap-2 font-semibold text-zinc-900 dark:text-zinc-100">
         {entry.status === "Created" && <PlusCircle size={14} className="text-emerald-600 dark:text-emerald-400" />}
-        <span dir="ltr" className="font-mono text-xs">{entry.code}</span> {entry.title}
+        <span dir="ltr" className="font-mono text-xs">{entry.code}</span> {t(entry.title, entry.titleEn?.trim() || entry.title)}
         <span className="text-xs font-normal text-zinc-500">{entry.status === "Created" ? tx("جديدة", "New") : tx("تحديث", "Update")}</span>
       </p>
       {entry.changes.length > 0 && (

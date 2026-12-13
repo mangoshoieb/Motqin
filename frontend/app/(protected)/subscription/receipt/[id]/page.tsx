@@ -113,7 +113,7 @@ export default function ReceiptPage() {
                           <p className="font-semibold">
                             {TRANSACTION_TYPE_LABELS[transaction.type]}:{" "}
                             {subscription ? (
-                              <BundleName bundleId={subscription.bundleId} kind={subscription.kind} title={subscription.bundleTitle} />
+                              <BundleName bundleId={subscription.bundleId} kind={subscription.kind} title={subscription.bundleTitle} titleEn={subscription.bundleTitleEn} />
                             ) : (
                               t("باقة", "Plan")
                             )}

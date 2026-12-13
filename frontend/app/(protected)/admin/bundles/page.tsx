@@ -122,7 +122,7 @@ export default function AdminBundlesPage() {
                   <td className="px-5 py-3">
                     <p className="font-semibold text-zinc-900 dark:text-zinc-100">{bundleName(bundle)}</p>
                     <p className="text-xs text-zinc-500" dir="auto">
-                      {bundle.title} · #{bundle.id}
+                      {t(bundle.title, bundle.titleEn?.trim() || bundle.title)} · #{bundle.id}
                       {partner && ` · ${partner.name}`}
                     </p>
                   </td>
