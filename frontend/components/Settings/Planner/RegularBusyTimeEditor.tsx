@@ -80,15 +80,17 @@ export const RegularBusyTimeEditor = () => {
     };
 
     if (draft.mode === "range") {
-      payload.startTime = draft.startTime;
-      payload.endTime = draft.endTime;
+      // → one wire format: TimeOnly "HH:mm:ss"
+      payload.startTime = `${wallClock(draft.startTime)}:00`;
+      payload.endTime = `${wallClock(draft.endTime)}:00`;
     } else {
       payload.durationInMinutes = Number(draft.durationInMinutes);
     }
 
     if (draft.isRepeated) {
-      payload.startDate = draft.startDate;
-      payload.endDate = draft.endDate;
+      // → no dates = open: repeats every week with no end (the server keeps null)
+      if (draft.startDate) payload.startDate = draft.startDate;
+      if (draft.endDate) payload.endDate = draft.endDate;
     } else {
       // A one-off happens on exactly one day.
       payload.startDate = draft.date;
@@ -107,10 +109,11 @@ export const RegularBusyTimeEditor = () => {
       if (draft.mode === "duration" && Number(draft.durationInMinutes) <= 0) {
         throw new Error("invalid-duration");
       }
-      if (draft.isRepeated && (!draft.startDate || !draft.endDate)) {
+      // → both dates or none (none = open, the server's default)
+      if (draft.isRepeated && !draft.startDate !== !draft.endDate) {
         throw new Error("dates-required");
       }
-      if (draft.isRepeated && draft.startDate > draft.endDate) {
+      if (draft.isRepeated && draft.startDate && draft.startDate > draft.endDate) {
         throw new Error("invalid-date-range");
       }
       if (!draft.isRepeated && !draft.date) {
@@ -134,7 +137,7 @@ export const RegularBusyTimeEditor = () => {
         "title-required": t("العنوان مطلوب.", "The title is required."),
         "invalid-time-range": t("وقت النهاية يجب أن يكون بعد وقت البداية.", "The end time must be after the start time."),
         "invalid-duration": t("المدة يجب أن تكون أكبر من صفر.", "The duration must be more than zero."),
-        "dates-required": t("يرجى تحديد تاريخ البداية والنهاية للتكرار.", "Set the start and end dates for the repeat."),
+        "dates-required": t("حدد تاريخي البداية والنهاية معًا، أو اتركهما فارغين.", "Set both the start and end dates, or leave both empty."),
         "invalid-date-range": t("تاريخ النهاية يجب أن يكون بعد تاريخ البداية.", "The end date must be after the start date."),
         "date-required": t("يرجى اختيار اليوم.", "Choose the day."),
       };
@@ -155,7 +158,8 @@ export const RegularBusyTimeEditor = () => {
     setEditingId(item.id);
     setDraft({
       title: item.title,
-      mode: item.durationInMinutes !== undefined ? "duration" : "range",
+      // → the server sends null for the unused one: a null check, not undefined
+      mode: item.durationInMinutes != null && !item.startTime ? "duration" : "range",
       startTime: wallClock(item.startTime) || "09:00",
       endTime: wallClock(item.endTime) || "10:00",
       durationInMinutes: String(item.durationInMinutes ?? 120),
