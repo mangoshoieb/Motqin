@@ -5,7 +5,7 @@
 // worked. These tests are timezone-independent: every expectation is built
 // from a UTC instant.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { elapsedSinceStart, parseServerDate } from "./session-clock";
+import { elapsedSinceStart, extraMinutesFor, parseServerDate } from "./session-clock";
 
 const STARTED_AT = Date.UTC(2026, 8, 26, 17, 20, 58, 348); // 2026-09-26T17:20:58.348Z
 
@@ -53,3 +53,14 @@ describe("elapsedSinceStart", () => {
     expect(elapsedSinceStart(null)).toBeNull();
   });
 });
+
+describe("extraMinutesFor", () => {
+  it("rounds like the server (over 20 s makes a minute)", () => {
+    expect(extraMinutesFor(20)).toBe(0);
+    expect(extraMinutesFor(21)).toBe(1);
+    expect(extraMinutesFor(80)).toBe(1);
+    expect(extraMinutesFor(81)).toBe(2);
+    expect(extraMinutesFor(-5)).toBe(0);
+  });
+});
+

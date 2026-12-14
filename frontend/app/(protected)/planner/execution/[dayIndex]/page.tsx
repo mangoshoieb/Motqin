@@ -31,7 +31,7 @@ import {
   sortSessionsByOrder,
   studySessionToExecutionSession,
 } from "@/app/lib/study-plan";
-import { clearSessionClock, elapsedSinceStart, saveSessionClock } from "@/app/lib/session-clock";
+import { clearSessionClock, elapsedSinceStart, extraMinutesFor, saveSessionClock } from "@/app/lib/session-clock";
 import { notifyBreakFinished, primeSessionAlerts, startBreakRing } from "@/app/lib/session-alerts";
 import {
   onSessionStoppedOnServer,
@@ -618,12 +618,23 @@ const ExecutionBoardPage = () => {
   const saveOvertime = async (sessionId: string) => {
     if (sessionId !== extraSessionId) return;
     // Saving is allowed at any point: the server settles the seconds itself
-    // (under 20 s doesn't make a minute, from 20 s up it does), so this only
-    // proposes the rounded figure — at least 1, the API's minimum.
-    const minutesToAdd = Math.max(1, Math.floor(extraSeconds / 60) + (extraSeconds % 60 >= 20 ? 1 : 0));
+    // (a part over 20 s makes a minute), so this proposes the same figure.
+    const minutesToAdd = extraMinutesFor(extraSeconds);
     const before = sessionsRef.current.find((s) => s.id === sessionId);
 
     const restore = hideExtra();
+    // → under 21 s the server refuses add-time (400): nothing to add, just close the timer
+    if (minutesToAdd === 0) {
+      try {
+        await studySessionsService.ignoreAdditionalTime(Number(sessionId));
+        queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
+        toastSuccess("تم الحفظ — أقل من 21 ثانية لا تُحتسب دقيقة", "Saved. Under 21 seconds doesn't count as a minute");
+      } catch (error) {
+        restore();
+        toastApiError(t("تعذر حفظ الوقت الإضافي", "Couldn't save the extra time"), error);
+      }
+      return;
+    }
     try {
       const updated = await studySessionsService.addTime(Number(sessionId), minutesToAdd);
       // What the server actually added (its new duration), not what was asked.
@@ -648,7 +659,7 @@ const ExecutionBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ADDITIONAL_TIME_KEY });
       if (added > 0)
         toastSuccess(`تمت إضافة ${formatMinutes(added)} إلى الجلسة`, `Added ${formatMinutes(added)} to the session`);
-      else toastSuccess("تم الحفظ — أقل من 20 ثانية لا تُحتسب دقيقة", "Saved. Under 20 seconds doesn't count as a minute");
+      else toastSuccess("تم الحفظ — أقل من 21 ثانية لا تُحتسب دقيقة", "Saved. Under 21 seconds doesn't count as a minute");
     } catch (error) {
       // Bring the timer back so nothing the student worked is lost.
       restore();

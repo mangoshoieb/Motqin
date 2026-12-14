@@ -66,3 +66,14 @@ export const elapsedSinceStart = (startTime?: string | null): number | null => {
   if (started === null) return null;
   return Math.max(0, Math.floor((Date.now() - started) / 1000));
 };
+
+/**
+ * Whole minutes the server adds for `seconds` of extra time
+ * (`StudySessionService` rounding: a part over 20 s makes a minute).
+ * → 0 means "nothing to add": the server refuses add-time then (400)
+ */
+export const extraMinutesFor = (seconds: number) => {
+  const s = Math.max(0, Math.floor(seconds));
+  return Math.floor(s / 60) + (s % 60 > 20 ? 1 : 0);
+};
+
