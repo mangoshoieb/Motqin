@@ -211,7 +211,8 @@ export const StudyPlanItemStatus = {
   Upcoming: 0,
   InProgress: 1,
   Completed: 2,
-  Missed: 4,
+  // → 3 = Missed on the server (4 is ManuallyCompleted)
+  Missed: 3,
 } as const;
 export type StudyPlanItemStatus = (typeof StudyPlanItemStatus)[keyof typeof StudyPlanItemStatus];
 
