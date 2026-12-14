@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, PencilRuler, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
+import { isAuthGateError } from "@/app/lib/api-error";
 import DayCard from "@/components/DayCard";
 import { weekData } from "@/app/data/days";
 import { StudyPlanDuration, studyPlansService } from "@/app/services/motqin";
@@ -230,7 +231,7 @@ const Planner = () => {
         toastSuccess(`تم نقل المهمة إلى ${formatPlannerDate(targetDate)}`, `Task moved to ${formatPlannerDate(targetDate)}`);
     } catch (error) {
       // The refetch below puts the task back where the server kept it.
-      toast.error(
+      if (!isAuthGateError(error)) toast.error(
         studyPlanErrorMessage(
           error,
           dateChanged ? t("تعذر نقل المهمة إلى هذا اليوم", "Couldn't move the task to this day") : t("تعذر حفظ ترتيب الأولويات", "Couldn't save the priority order"),

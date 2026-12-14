@@ -38,7 +38,7 @@ import {
   trackSessionStart,
   waitForSessionStart,
 } from "@/app/lib/session-requests";
-import { getApiErrorStatus, toastApiError } from "@/app/lib/api-error";
+import { getApiErrorStatus, isAuthGateError, toastApiError } from "@/app/lib/api-error";
 import { elapsedSecondsOf, useSessionTimerStore } from "@/app/lib/session-timer.store";
 import { formatMinutes } from "@/app/lib/duration";
 import {
@@ -985,7 +985,7 @@ const ExecutionBoardPage = () => {
       // "block until plan is completed" is on): nothing moved, so the task
       // stays on this day. Otherwise keep it visible on tomorrow's board.
       if (getApiErrorStatus(error) !== 400) addPostponedTask(targetDayIndex, { ...task, completed: false });
-      toast.error(studyPlanErrorMessage(error, t("تعذر إرسال المهمة إلى الغد", "Couldn't move the task to tomorrow")));
+      if (!isAuthGateError(error)) toast.error(studyPlanErrorMessage(error, t("تعذر إرسال المهمة إلى الغد", "Couldn't move the task to tomorrow")));
     });
   };
 
@@ -997,7 +997,9 @@ const ExecutionBoardPage = () => {
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
       toastSuccess("تم حذف المهمة", "Task deleted");
     // Refused (e.g. today's task while the block is on): the task stays.
-    }).catch((error) => toast.error(studyPlanErrorMessage(error, t("تعذر حذف المهمة", "Couldn't delete the task"))));
+    }).catch((error) => {
+      if (!isAuthGateError(error)) toast.error(studyPlanErrorMessage(error, t("تعذر حذف المهمة", "Couldn't delete the task")));
+    });
   };
 
   const reorderTasks = (draggedId: string, targetId: string) => {
