@@ -9,6 +9,7 @@ import { isAuthGateError } from "@/app/lib/api-error";
 import DayCard from "@/components/DayCard";
 import { weekData } from "@/app/data/days";
 import { StudyPlanDuration, studyPlansService } from "@/app/services/motqin";
+import { LoadError } from "@/components/Planner/LoadError";
 import {
   applyStudyPlansToDay,
   currentWeekDates,
@@ -80,7 +81,7 @@ const Planner = () => {
   // hours badge on each day card.
   const { limits: hourLimits } = useWorkHourLimits();
   const weekQueryKey = ["study-plans", "week", weekOffset, dates[0], dates[6]];
-  const { data: studyPlans, isLoading, isFetching } = useQuery({
+  const { data: studyPlans, isLoading, isFetching, isError, refetch } = useQuery({
     queryKey: weekQueryKey,
     // GET /study-plan/filter with the week's own bounds (CustomRange), so the
     // board shows exactly the days it lays out, whatever the week's first day.
@@ -357,6 +358,14 @@ const Planner = () => {
           <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
             {t("جاري تحميل مهام الأسبوع...", "Loading the week's tasks...")}
           </p>
+        )}
+
+        {/* A failed load says so (with a retry) instead of an empty week. */}
+        {isError && !isFetching && (
+          <LoadError
+            message={t("تعذر تحميل مهام الأسبوع.", "Couldn't load the week's tasks.")}
+            onRetry={() => void refetch()}
+          />
         )}
 
         <BoardDragGhost drag={boardDrag} />

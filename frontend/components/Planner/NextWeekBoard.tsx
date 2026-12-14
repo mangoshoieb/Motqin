@@ -31,6 +31,7 @@ import type { BoardDrag, DropResolution } from "@/components/DayCard";
 import { ConfirmDialog } from "@/components/ExecutionBoard/ConfirmDialog";
 import { useI18n } from "@/app/hooks/useI18n";
 import { toastSuccess } from "@/app/lib/success-toast";
+import { LoadError } from "@/components/Planner/LoadError";
 
 const inputClass =
   "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100";
@@ -490,8 +491,11 @@ export default function NextWeekBoard() {
     null,
   );
 
-  const queryKey = ["study-plans", "week", 1, dates[0], dates[6]];
-  const { data, isLoading } = useQuery({
+  // Its own key: the top board paging to next week asks with another
+  // duration (CustomRange), so a shared key let one overwrite the other.
+  // Still under "study-plans", so every invalidation reaches it.
+  const queryKey = ["study-plans", "next-week", dates[0], dates[6]];
+  const { data, isLoading, isError, isFetching, refetch } = useQuery({
     queryKey,
     queryFn: () =>
       studyPlansService.filter({
@@ -608,6 +612,13 @@ export default function NextWeekBoard() {
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
           {t("جاري تحميل مهام الأسبوع القادم...", "Loading next week's tasks...")}
         </p>
+      )}
+
+      {isError && !isFetching && (
+        <LoadError
+          message={t("تعذر تحميل مهام الأسبوع القادم.", "Couldn't load next week's tasks.")}
+          onRetry={() => void refetch()}
+        />
       )}
 
       {pendingDelete && (
