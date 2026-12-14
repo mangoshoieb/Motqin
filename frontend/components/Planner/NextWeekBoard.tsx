@@ -72,6 +72,9 @@ function NextWeekTaskForm({
 
   const mutation = useMutation({
     mutationFn: async () => {
+      // → lesson first: without one the title is empty too, and "pick a lesson" is the real fix
+      if (!item && source === "systematic" && (!subjectId || !lessonId))
+        throw new Error("lesson-required");
       if (!resolvedTitle) throw new Error("title-required");
       if (!duration || Number(duration) <= 0)
         throw new Error("duration-required");
@@ -84,9 +87,6 @@ function NextWeekTaskForm({
           ...(countsInPerformance !== savedCounts ? { countsInPerformance } : {}),
         });
       }
-      if (source === "systematic" && (!subjectId || !lessonId))
-        throw new Error("lesson-required");
-
       const payload: CreateStudyPlanPayload = {
         date,
         title: resolvedTitle,
