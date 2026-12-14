@@ -205,7 +205,12 @@ export const completedSessionMinutes = (items: StudyPlanItem[]) =>
     (sum, item) =>
       sum +
       item.studySessions
-        .filter((session) => session.status === StudySessionStatus.Completed)
+        // → logged sessions (ManuallyCompleted) count too, like the session count
+        .filter(
+          (session) =>
+            session.status === StudySessionStatus.Completed ||
+            session.status === StudySessionStatus.ManuallyCompleted,
+        )
         .reduce((total, session) => total + session.durationInMinutes, 0),
     0,
   );
