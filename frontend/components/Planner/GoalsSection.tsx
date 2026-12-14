@@ -26,79 +26,26 @@ import {
 } from "@/components/ui/select";
 import { useGetSubjects } from "@/app/hooks/useGetSubjects";
 import { useGetLessons } from "@/app/hooks/useGetLessons";
-import { goalPriorityOptions, WEEKDAY_NAMES } from "@/app/constants/goal.constants";
-import { Goal, GoalSource, GoalSubTask } from "@/app/types/goal.types";
+import { goalPriorityOptions } from "@/app/constants/goal.constants";
+import { Goal, GoalSource } from "@/app/types/goal.types";
 import { TaskPriority } from "@/app/types/planner.types";
 import { GoalPicker } from "@/components/Planner/GoalPicker";
 import { PerformanceSwitch } from "@/components/ui/PerformanceSwitch";
 import { studyPlanErrorMessage } from "@/app/lib/study-plan-errors";
-import { aiService, AiPlanResult, ToBePlannedPlanPayload } from "@/app/services/motqin";
+import { aiService, AiPlanResult } from "@/app/services/motqin";
+import { useUserPreferences } from "@/app/hooks/useUserPreferences";
+import {
+  checkGoalSplit,
+  FALLBACK_SESSION_MINUTES,
+  goalToPlanItem,
+  MAX_SPLIT_DAYS,
+} from "@/app/lib/ai-goals";
 import { AiPlanResultDialog } from "@/components/Planner/AiPlanResultDialog";
 import { useI18n } from "@/app/hooks/useI18n";
-import { tx } from "@/app/lib/i18n";
 import { toastSuccess } from "@/app/lib/success-toast";
-
-const importanceFor: Record<TaskPriority, string> = {
-  low: "low",
-  medium: "medium",
-  high: "high",
-};
-
-const splitNotes = (notes: string) =>
-  notes
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-
-// The AI endpoint has no date field — it decides placement itself — so a
-// goal the user split into N parts goes over as N separate items (each with
-// its own title and share of the time) rather than one big block.
-const goalToPlanItems = (goal: Goal): ToBePlannedPlanPayload[] => {
-  const base = {
-    subjectId: goal.subjectId,
-    lessonId: goal.lessonId,
-    goalCategoryId: goal.goalCategoryId,
-    importance: importanceFor[goal.priority],
-    userNotes: splitNotes(goal.notes),
-    countsInPerformance: goal.countsInPerformance ?? true,
-  };
-
-  if (goal.subTasks.length > 1) {
-    return goal.subTasks.map((st) => ({
-      ...base,
-      title: st.title,
-      durationInMinutes: st.estimatedMinutes,
-    }));
-  }
-
-  return [
-    {
-      ...base,
-      title: goal.title,
-      durationInMinutes: Math.round(goal.estimatedHours * 60),
-    },
-  ];
-};
 
 let goalIdCounter = 0;
 const nextGoalId = () => `goal-${Date.now()}-${goalIdCounter++}`;
-
-const buildSubTasks = (
-  breakdownCount: number,
-  estimatedHours: number,
-  title: string
-): GoalSubTask[] => {
-  const count = Math.max(breakdownCount, 1);
-  const totalMinutes = Math.max(estimatedHours, 0) * 60;
-  const perTaskMinutes = Math.round(totalMinutes / count);
-
-  return Array.from({ length: count }, (_, i) => ({
-    id: `sub-${i}`,
-    title: count > 1 ? tx(`${title} - المهمة ${i + 1}`, `${title} - Task ${i + 1}`) : title,
-    dayIndex: (i % WEEKDAY_NAMES.length) + 1,
-    estimatedMinutes: perTaskMinutes,
-  }));
-};
 
 function NumberStepper({
   value,
@@ -165,7 +112,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
   const [priority, setPriority] = useState<TaskPriority>("medium");
   const [notes, setNotes] = useState("");
   const [countsInPerformance, setCountsInPerformance] = useState(true);
-  const [subTasks, setSubTasks] = useState<GoalSubTask[]>([]);
 
   const [goals, setGoals] = useState<Goal[]>([]);
   // What the AI planner answered — shown in a popup; closing it moves on to
@@ -173,7 +119,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
   const [planResult, setPlanResult] = useState<AiPlanResult | null>(null);
 
   const generatePlan = useMutation({
-    mutationFn: (items: Goal[]) => aiService.planWithAi(items.flatMap(goalToPlanItems)),
+    mutationFn: (items: Goal[]) => aiService.planWithAi(items.map(goalToPlanItem)),
     onSuccess: (result) => {
       setGoals([]);
       queryClient.invalidateQueries({ queryKey: ["study-plans"] });
@@ -201,21 +147,14 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
   const resolvedTitle =
     source === "systematic" ? selectedLesson?.title ?? "" : regularTitle.trim();
 
-  const regenerateSubTasks = (next: {
-    breakdownCount?: number;
-    estimatedHours?: number;
-    title?: string;
-  }) => {
-    setSubTasks(
-      buildSubTasks(
-        next.breakdownCount ?? breakdownCount,
-        next.estimatedHours ?? estimatedHours,
-        (next.title ?? resolvedTitle) || t("مهمة", "Task")
-      )
-    );
-  };
+  // The saved session length: a split needs at least one session a day.
+  const { data: preferences } = useUserPreferences();
+  const sessionMinutes = preferences?.pomodoroWorkingMinutes || FALLBACK_SESSION_MINUTES;
+  const splitError = checkGoalSplit(Math.round(estimatedHours * 60), breakdownCount, sessionMinutes);
+  const daysLabel = (n: number) =>
+    t(n === 1 ? "يوم واحد" : n === 2 ? "يومين" : `${n} أيام`, n === 1 ? "1 day" : `${n} days`);
 
-  const isValid = resolvedTitle.length > 0 && estimatedHours > 0;
+  const isValid = resolvedTitle.length > 0 && estimatedHours > 0 && splitError === null;
 
   const resetForm = () => {
     setSubjectId("");
@@ -228,7 +167,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
     setPriority("medium");
     setNotes("");
     setCountsInPerformance(true);
-    setSubTasks([]);
   };
 
   const handleSubmit = () => {
@@ -249,7 +187,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
       breakdownCount,
       priority,
       rolloverToNextWeek: false,
-      subTasks,
       countsInPerformance,
     };
 
@@ -259,12 +196,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
   const handleRemove = (goalId: string) => {
     setGoals((prev) => prev.filter((g) => g.id !== goalId));
-  };
-
-  const updateSubTask = (index: number, patch: Partial<GoalSubTask>) => {
-    setSubTasks((prev) =>
-      prev.map((st, i) => (i === index ? { ...st, ...patch } : st))
-    );
   };
 
   return (
@@ -308,7 +239,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               type="button"
               onClick={() => {
                 setSource("systematic");
-                regenerateSubTasks({ title: selectedLesson?.title ?? "" });
               }}
               className={cn(
                 "rounded-xl px-4 py-2 text-sm font-bold transition-all",
@@ -323,7 +253,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               type="button"
               onClick={() => {
                 setSource("regular");
-                regenerateSubTasks({ title: regularTitle.trim() });
               }}
               className={cn(
                 "rounded-xl px-4 py-2 text-sm font-bold transition-all",
@@ -347,7 +276,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                   onValueChange={(v) => {
                     setSubjectId(v ?? "");
                     setLessonId("");
-                    regenerateSubTasks({ title: "" });
                   }}
                 >
                   <SelectTrigger className="w-full">
@@ -379,14 +307,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                 </label>
                 <Select
                   value={lessonId}
-                  onValueChange={(v) => {
-                    const next = v ?? "";
-                    setLessonId(next);
-                    const lesson = lessonsData?.lessons?.find(
-                      (l) => String(l.lessonId) === next
-                    );
-                    regenerateSubTasks({ title: lesson?.title ?? "" });
-                  }}
+                  onValueChange={(v) => setLessonId(v ?? "")}
                   disabled={!subjectId}
                 >
                   <SelectTrigger className="w-full">
@@ -428,7 +349,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                 value={regularTitle}
                 onChange={(e) => {
                   setRegularTitle(e.target.value);
-                  regenerateSubTasks({ title: e.target.value.trim() });
                 }}
                 placeholder={t("مثال: مراجعة الفصل الثاني", "e.g. Review chapter two")}
                 className="w-full rounded-xl border border-zinc-200 bg-transparent px-3 py-2 text-sm text-zinc-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 dark:border-zinc-700 dark:text-zinc-100 dark:focus:ring-blue-950"
@@ -464,7 +384,6 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
               value={estimatedHours}
               onChange={(v) => {
                 setEstimatedHours(v);
-                regenerateSubTasks({ estimatedHours: v });
               }}
               min={0.5}
               max={40}
@@ -475,17 +394,16 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
 
           <div className="flex items-center justify-between">
             <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-              {t("تقسيم المهام (عدد الأيام)", "Split into tasks (number of days)")}
+              {t("التقسيم على عدد أيام", "Split into N days")}
             </label>
             <NumberStepper
               value={breakdownCount}
               onChange={(v) => {
                 const next = Math.round(v);
                 setBreakdownCount(next);
-                regenerateSubTasks({ breakdownCount: next });
               }}
               min={1}
-              max={WEEKDAY_NAMES.length}
+              max={MAX_SPLIT_DAYS}
             />
           </div>
 
@@ -535,61 +453,18 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
         </div>
       </div>
 
-      {/* المهام التفصيلية */}
-      {subTasks.length > 0 && resolvedTitle && (
-        <div className="mt-6 space-y-2">
-          <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300">
-            {t("المهام التفصيلية", "Detailed tasks")}
-          </h3>
-
-          <div className="space-y-2">
-            {subTasks.map((st, i) => (
-              <div
-                key={st.id}
-                className="flex flex-wrap items-center gap-2 rounded-xl bg-zinc-50 p-2 dark:bg-zinc-800/60"
-              >
-                <input
-                  value={st.title}
-                  onChange={(e) => updateSubTask(i, { title: e.target.value })}
-                  className="min-w-40 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1.5 text-sm text-zinc-900 outline-none focus:border-blue-400 dark:text-zinc-100"
-                />
-
-                <Select
-                  value={String(st.dayIndex)}
-                  onValueChange={(v) => updateSubTask(i, { dayIndex: Number(v) })}
-                >
-                  <SelectTrigger size="sm">
-                    <SelectValue>
-                      {(v: string | null) =>
-                        v ? WEEKDAY_NAMES[Number(v) - 1] : undefined
-                      }
-                    </SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {WEEKDAY_NAMES.map((dayName, dayIdx) => (
-                      <SelectItem key={dayName} value={String(dayIdx + 1)}>
-                        {dayName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <input
-                  type="number"
-                  min={0}
-                  value={st.estimatedMinutes}
-                  onChange={(e) =>
-                    updateSubTask(i, {
-                      estimatedMinutes: Math.max(0, Number(e.target.value)),
-                    })
-                  }
-                  className="w-20 rounded-lg border border-zinc-200 bg-transparent px-2 py-1.5 text-center text-sm text-zinc-900 outline-none focus:border-blue-400 dark:border-zinc-700 dark:text-zinc-100"
-                />
-                <span className="text-xs text-zinc-400">{t("دقيقة", "min")}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+      {splitError && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+          {splitError === "fewerDays"
+            ? t(
+                `الوقت قليل على ${daysLabel(breakdownCount)}: كل يوم يحتاج جلسة تركيز واحدة على الأقل (${sessionMinutes} دقيقة). اختر أيامًا أقل أو ساعات أكثر.`,
+                `Too little time for ${daysLabel(breakdownCount)}: each day needs at least one focus session (${sessionMinutes} min). Choose fewer days or more hours.`,
+              )
+            : t(
+                "أكثر من 12 ساعة في اليوم: اختر أيامًا أكثر أو ساعات أقل.",
+                "More than 12 hours a day: choose more days or fewer hours.",
+              )}
+        </p>
       )}
 
       <div className="mt-6 flex justify-end">
@@ -647,7 +522,7 @@ export default function GoalsSection({ onPlanned, onBack }: GoalsSectionProps) {
                         }
                       </span>
                       <span className="rounded-full bg-white px-2.5 py-1 text-xs font-semibold text-zinc-500 shadow-sm dark:bg-zinc-800 dark:text-zinc-400">
-                        {t(`${goal.estimatedHours} س · مقسم إلى ${goal.breakdownCount}`, `${goal.estimatedHours} h · split into ${goal.breakdownCount}`)}
+                        {t(`${goal.estimatedHours} س · مقسم على ${daysLabel(goal.breakdownCount)}`, `${goal.estimatedHours} h · split into ${daysLabel(goal.breakdownCount)}`)}
                       </span>
                       {goal.countsInPerformance === false && (
                         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">

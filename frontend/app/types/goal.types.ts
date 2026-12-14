@@ -2,13 +2,6 @@ import { TaskPriority } from "./planner.types";
 
 export type GoalSource = "systematic" | "regular";
 
-export interface GoalSubTask {
-  id: string;
-  title: string;
-  dayIndex: number;
-  estimatedMinutes: number;
-}
-
 export interface Goal {
   id: string;
   title: string;
@@ -28,11 +21,10 @@ export interface Goal {
   notes: string;
 
   estimatedHours: number;
+  // "Split into N days" (1–7): sent as `splitDays`; the server makes the parts.
   breakdownCount: number;
   priority: TaskPriority;
   rolloverToNextWeek: boolean;
-
-  subTasks: GoalSubTask[];
 
   // false: the tasks planned from it don't count in performance.
   countsInPerformance?: boolean;

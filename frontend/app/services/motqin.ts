@@ -172,6 +172,9 @@ export interface ToBePlannedPlanPayload {
   goalCategoryId: number | null;
   importance?: string;
   countsInPerformance?: boolean;
+  // Days to spread the goal over (1–7, default 1): the server plans
+  // "Part i of N" on consecutive days, one part a day.
+  splitDays?: number;
 }
 
 export interface StudyPlanItem extends CreateStudyPlanPayload {
