@@ -11,6 +11,8 @@ interface CourseSchedulePayload {
 
 export interface CourseSchedule extends CourseSchedulePayload {
   id: number;
+  // The server's name for the subject (also for subjects not in the picker's list).
+  subjectName?: string;
 }
 
 export type BusyTimeMode = "range" | "duration";

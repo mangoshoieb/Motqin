@@ -214,8 +214,11 @@ export const CourseScheduleEditor = () => {
     });
   };
 
-  const subjectName = (id: number) =>
-    subjects?.find((subject) => subject.subjectID === id)?.name ?? t(`مادة ${id}`, `Subject ${id}`);
+  // → the response's own name first (the picker's list may not hold that subject)
+  const subjectName = (schedule: CourseSchedule) =>
+    schedule.subjectName?.trim() ||
+    subjects?.find((subject) => subject.subjectID === schedule.subjectId)?.name ||
+    t(`مادة ${schedule.subjectId}`, `Subject ${schedule.subjectId}`);
 
   const byDay = WEEKDAYS.map(({ key, label }) => ({
     key,
@@ -286,7 +289,7 @@ export const CourseScheduleEditor = () => {
                     >
                       <BookOpen size={15} className="shrink-0 text-blue-600 dark:text-blue-400" />
                       <span className="min-w-0 flex-1 truncate font-medium text-zinc-800 dark:text-zinc-200">
-                        {subjectName(schedule.subjectId)}
+                        {subjectName(schedule)}
                       </span>
                       <span className="flex shrink-0 items-center gap-1 rounded-md bg-white px-2 py-0.5 text-xs tabular-nums text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
                         <Clock size={12} />
